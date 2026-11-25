@@ -30,9 +30,12 @@ endif()
 
 # ---- library ------------------------------------------------------------------------------------
 find_package(CUDAToolkit REQUIRED)
-add_library(merkle STATIC src/io.cpp src/merkle_naive.cu src/merkle_api.cu)
+add_library(merkle STATIC src/io.cpp src/merkle_naive.cu src/merkle_fused.cu src/merkle_api.cu)
 target_include_directories(merkle PUBLIC include)
 target_link_libraries(merkle PUBLIC CUDA::cudart) # merkle.h uses cudaStream_t
+# Fused kernel register cap (see src/merkle_fused.cu): 2 = <= 64 registers per thread, 1 = no cap (ablation).
+set(MERKLE_FUSED_MIN_BLOCKS 2 CACHE STRING "fused kernel: min blocks of 512 threads per SM (__launch_bounds__)")
+target_compile_definitions(merkle PRIVATE ZKLA_FUSED_MIN_BLOCKS=${MERKLE_FUSED_MIN_BLOCKS})
 
 # ---- tests --------------------------------------------------------------------------------------
 # params/poseidon2_bn254_w2.h is generated from zk_interface.json and committed; fail if it is stale.

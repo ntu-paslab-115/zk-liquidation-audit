@@ -59,3 +59,22 @@ cudaError_t merkle_naive_launch(const Account* d_accounts, uint32_t n, Fr* d_tre
   }
   return cudaSuccess;
 }
+
+// Record the naive launches into a CUDA Graph. Capture needs a non-default stream; the captured
+// kernels are not executed during capture, only recorded.
+cudaError_t merkle_naive_graph_create(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaGraphExec_t* out) {
+  cudaStream_t s;
+  cudaError_t e = cudaStreamCreateWithFlags(&s, cudaStreamNonBlocking);
+  if (e != cudaSuccess) return e;
+  cudaGraph_t g = nullptr;
+  e = cudaStreamBeginCapture(s, cudaStreamCaptureModeThreadLocal);
+  if (e == cudaSuccess) {
+    cudaError_t launch = merkle_naive_launch(d_accounts, n, d_tree, s);
+    e = cudaStreamEndCapture(s, &g);  // always end the capture, even if a launch failed
+    if (e == cudaSuccess) e = launch;
+  }
+  if (e == cudaSuccess) e = cudaGraphInstantiate(out, g, 0);
+  if (g) cudaGraphDestroy(g);  // the executable graph keeps its own copy
+  cudaStreamDestroy(s);
+  return e;
+}

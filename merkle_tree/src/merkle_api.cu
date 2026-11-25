@@ -19,11 +19,27 @@ struct DeviceBuffer {
 
 }  // namespace
 
-extern "C" int build_merkle(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream) {
+int build_merkle_with(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream,
+                      const MerkleOptions& opt) {
   if (!d_accounts || !d_tree || !valid_n(n)) return MERKLE_ERR_INVALID;
-  // The only builder so far. TODO(phase 2): select naive / fused here (and expose the choice for
-  // the ablation benchmarks).
-  return merkle_naive_launch(d_accounts, n, d_tree, stream) == cudaSuccess ? MERKLE_OK : MERKLE_ERR_CUDA;
+  cudaError_t e;
+  switch (opt.variant) {
+    case MERKLE_NAIVE:
+      e = merkle_naive_launch(d_accounts, n, d_tree, stream);
+      break;
+    case MERKLE_FUSED:
+      if (opt.tile < 2 || opt.tile > kMaxTile || (opt.tile & (opt.tile - 1))) return MERKLE_ERR_INVALID;
+      e = merkle_fused_launch(d_accounts, n, d_tree, stream, opt.tile, opt.compact);
+      break;
+    default:
+      return MERKLE_ERR_INVALID;
+  }
+  return e == cudaSuccess ? MERKLE_OK : MERKLE_ERR_CUDA;
+}
+
+// Default: fused, tile 256, compact (see MerkleOptions; chosen from bench_merkle results).
+extern "C" int build_merkle(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream) {
+  return build_merkle_with(d_accounts, n, d_tree, stream, MerkleOptions{});
 }
 
 extern "C" int build_merkle_host(const Account* h_accounts, uint32_t n, Fr* h_root, Fr* h_tree) {
