@@ -37,6 +37,11 @@ target_link_libraries(merkle PUBLIC CUDA::cudart) # merkle.h uses cudaStream_t
 set(MERKLE_FUSED_MIN_BLOCKS 2 CACHE STRING "fused kernel: min blocks of 512 threads per SM (__launch_bounds__)")
 target_compile_definitions(merkle PRIVATE ZKLA_FUSED_MIN_BLOCKS=${MERKLE_FUSED_MIN_BLOCKS})
 
+# ---- benchmark ----------------------------------------------------------------------------------
+# bench/bench_merkle.cu: timing of every builder variant, CSV out (see scripts/run_bench.sh).
+add_executable(bench_merkle bench/bench_merkle.cu)
+target_link_libraries(bench_merkle PRIVATE merkle)
+
 # ---- tests --------------------------------------------------------------------------------------
 # params/poseidon2_bn254_w2.h is generated from zk_interface.json and committed; fail if it is stale.
 if(Python3_Interpreter_FOUND)
