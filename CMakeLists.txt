@@ -57,7 +57,7 @@ find_package(Python3 3.12 COMPONENTS Interpreter)
 
 # ---- modules (one folder each; add yours here) --------------------------------------------------
 add_subdirectory(witness) # member 2
-# add_subdirectory(merkle)  # member 1
+add_subdirectory(merkle_tree) # member 1
 # add_subdirectory(prover)  # member 3
 # add_subdirectory(pipeline) # member 4
 # add_subdirectory(baseline) # member 6

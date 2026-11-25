@@ -1,0 +1,38 @@
+# Member 1: GPU Poseidon2 Merkle tree.
+#
+# Normal build: from the repo root (top-level CMakeLists.txt has add_subdirectory(merkle_tree)),
+# which sets the CUDA architectures, C++17, ZKLA_INTERFACES and enable_testing().
+#
+# Standalone dev build of this module only (does not need the other modules to exist):
+#   source env.sh
+#   cmake -S merkle_tree -B build-merkle && cmake --build build-merkle -j && ctest --test-dir build-merkle
+# Standalone mode builds for the local GPU only (`native`); official numbers use the top-level build.
+cmake_minimum_required(VERSION 3.28)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  # ---- standalone: minimal copy of the top-level setup -----------------------------------------
+  if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+    set(CMAKE_CUDA_ARCHITECTURES native)
+  endif()
+  project(zkla_merkle_tree LANGUAGES CXX CUDA)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  set(CMAKE_CUDA_STANDARD 17)
+  set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+  if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+  endif()
+  set(ZKLA_INTERFACES ${CMAKE_CURRENT_SOURCE_DIR}/../interfaces)
+  enable_testing()
+  find_package(Python3 3.12 COMPONENTS Interpreter)
+  message(STATUS "merkle_tree standalone: CUDA ${CMAKE_CUDA_COMPILER_VERSION}, architectures: ${CMAKE_CUDA_ARCHITECTURES}")
+endif()
+
+# ---- tests --------------------------------------------------------------------------------------
+# params/poseidon2_bn254_w2.h is generated from zk_interface.json and committed; fail if it is stale.
+if(Python3_Interpreter_FOUND)
+  add_test(NAME merkle_params_up_to_date
+           COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/gen_params.py
+                   --json ${ZKLA_INTERFACES}/zk_interface.json
+                   --out ${CMAKE_CURRENT_SOURCE_DIR}/params/poseidon2_bn254_w2.h --check)
+endif()
