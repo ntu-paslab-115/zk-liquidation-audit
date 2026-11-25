@@ -58,7 +58,11 @@ if(Python3_Interpreter_FOUND)
                      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_test_vectors.py ${ZKLA_INTERFACES}/zk_interface.json
                      COMMENT "Generating spec test vectors from zk_interface.json")
   add_executable(test_merkle tests/test_merkle.cu ${SPEC_VECTORS})
-  target_include_directories(test_merkle PRIVATE include ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  target_include_directories(test_merkle PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  target_link_libraries(test_merkle PRIVATE merkle)
+  target_compile_definitions(test_merkle PRIVATE
+                             ZKLA_TEST_VECTOR_DIR="${ZKLA_INTERFACES}/test_vectors"
+                             ZKLA_EXAMPLE_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../example.json")
   add_test(NAME merkle_test_merkle COMMAND test_merkle)
 else()
   message(WARNING "merkle_tree: Python 3.12 not found, skipping tests that need generated vectors")

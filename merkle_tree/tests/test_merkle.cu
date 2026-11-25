@@ -4,10 +4,17 @@
 //   1. Montgomery-form round keys in __constant__ == to_mont(standard-form keys from the json)
 //   2. permutation_vectors: poseidon2_permute on CPU and GPU
 //   3. compress_vectors:    poseidon2_compress on CPU and GPU
+//   4. account_vectors:     merkle_load_accounts (io.cpp) on each source file + pack on CPU and GPU
+//   5. example.json padding (n = 1024, 2 listed) and io validation of bad inputs
 // Exit code 0 = all passed.
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <string>
+#include <vector>
 
+#include "merkle.h"
+#include "pack.cuh"
 #include "poseidon2.cuh"
 #include "test_vectors.h"
 
@@ -122,15 +129,164 @@ static void test_compress() {
   for (int i = 0; i < NUM_COMPRESS_VECS; i++) check("compress gpu", i, out[i].out, COMPRESS_VECS[i].out);
 }
 
+// ---- io.cpp + pack -----------------------------------------------------------------------------
+static void check_u64(const char* what, int i, uint64_t got, uint64_t want) {
+  g_checks++;
+  if (got == want) return;
+  g_fail++;
+  fprintf(stderr, "FAIL %s [%d]: got %llu want %llu\n", what, i, (unsigned long long)got, (unsigned long long)want);
+}
+
+__global__ void k_pack(const Account* a, HashOut* o, uint32_t n) {
+  uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i < n) fr_to_u64x4(account_pack(a[i]), o[i].out);
+}
+
+// For each account vector: load its source accounts file with merkle_load_accounts, compare every
+// (padded) account field and the pack (CPU and GPU) with zk_interface.json.
+static void test_accounts_and_pack() {
+  for (int v = 0; v < NUM_ACCOUNT_VECS; v++) {
+    const AccountVec& av = ACCOUNT_VECS[v];
+    std::string path = std::string(ZKLA_TEST_VECTOR_DIR) + "/" + av.source;
+    Account* acc = nullptr;
+    uint32_t n = 0;
+    char err[256];
+    int rc = merkle_load_accounts(path.c_str(), &acc, &n, err, sizeof err);
+    g_checks++;
+    if (rc != MERKLE_OK) {
+      g_fail++;
+      fprintf(stderr, "FAIL load %s: %s\n", path.c_str(), err);
+      continue;
+    }
+    check_u64("n", v, n, av.n);
+    if (n != av.n) {
+      free(acc);
+      continue;
+    }
+
+    std::vector<HashOut> gpu(n);
+    run_on_gpu(k_pack, acc, gpu.data(), (int)n);
+    for (uint32_t i = 0; i < n; i++) {
+      const AccountVecEntry& e = av.accounts[i];
+      check_u64("collateral", i, acc[i].collateral, e.collateral);
+      check_u64("size_abs", i, acc[i].size_abs, e.size_abs);
+      check_u64("entry_price", i, acc[i].entry_price, e.entry_price);
+      check_u64("id", i, acc[i].id, e.id);
+      check_u64("is_short", i, acc[i].is_short, e.is_short);
+      uint64_t p[4];
+      fr_to_u64x4(account_pack(acc[i]), p);
+      check("pack cpu", i, p, e.pack);
+      check("pack gpu", i, gpu[i].out, e.pack);
+    }
+    free(acc);
+  }
+}
+
+// example.json: n = 1024 but only 2 accounts listed -> 1022 padded zero accounts with id = index.
+static void test_padding_example_json() {
+  Account* acc = nullptr;
+  uint32_t n = 0;
+  char err[256];
+  int rc = merkle_load_accounts(ZKLA_EXAMPLE_JSON, &acc, &n, err, sizeof err);
+  g_checks++;
+  if (rc != MERKLE_OK) {
+    g_fail++;
+    fprintf(stderr, "FAIL load example.json: %s\n", err);
+    return;
+  }
+  check_u64("example n", 0, n, 1024);
+  check_u64("example[1].is_short", 1, acc[1].is_short, 1);
+  check_u64("example[1].size_abs", 1, acc[1].size_abs, 800000);
+  int bad = 0;
+  for (uint32_t i = 2; i < n; i++)
+    bad += acc[i].id != i || acc[i].collateral || acc[i].size_abs || acc[i].entry_price || acc[i].is_short;
+  check_u64("example padded accounts not (0,0,0,id=i,0)", 0, bad, 0);
+  free(acc);
+}
+
+// Inputs that must be rejected (or accepted) by merkle_parse_accounts.
+static void test_io_validation() {
+  const std::string head = "{\"version\":1,\"n\":4,\"accounts\":[";
+  auto one = [](const char* id, const char* col, const char* size, const char* ep) {
+    return std::string("{\"id\":") + id + ",\"collateral\":\"" + col + "\",\"size\":\"" + size +
+           "\",\"entry_price\":\"" + ep + "\"}";
+  };
+  struct Case {
+    const char* name;
+    std::string json;
+    int want;
+  };
+  const Case cases[] = {
+      {"minimal ok", head + one("0", "1", "2", "3") + "]}", MERKLE_OK},
+      {"out of order + gap ok", head + one("3", "1", "2", "3") + "," + one("1", "1", "2", "3") + "]}", MERKLE_OK},
+      {"max values ok", head + one("0", "18446744073709551615", "-18446744073709551615", "18446744073709551615") + "]}",
+       MERKLE_OK},
+      {"collateral = 2^64", head + one("0", "18446744073709551616", "0", "0") + "]}", MERKLE_ERR_INVALID},
+      {"|size| = 2^64", head + one("0", "0", "-18446744073709551616", "0") + "]}", MERKLE_ERR_INVALID},
+      {"negative collateral", head + one("0", "-1", "0", "0") + "]}", MERKLE_ERR_INVALID},
+      {"size with +", head + one("0", "0", "+5", "0") + "]}", MERKLE_ERR_INVALID},
+      {"amount as JSON number", "{\"version\":1,\"n\":2,\"accounts\":[{\"id\":0,\"collateral\":5,\"size\":\"0\",\"entry_price\":\"0\"}]}",
+       MERKLE_ERR_INVALID},
+      {"empty amount", head + one("0", "", "0", "0") + "]}", MERKLE_ERR_INVALID},
+      {"id >= n", head + one("4", "0", "0", "0") + "]}", MERKLE_ERR_INVALID},
+      {"duplicate id", head + one("1", "0", "0", "0") + "," + one("1", "0", "0", "0") + "]}", MERKLE_ERR_INVALID},
+      {"id not integer", head + one("1.0", "0", "0", "0") + "]}", MERKLE_ERR_INVALID},
+      {"n not power of two", "{\"version\":1,\"n\":6,\"accounts\":[]}", MERKLE_ERR_INVALID},
+      {"n = 0", "{\"version\":1,\"n\":0,\"accounts\":[]}", MERKLE_ERR_INVALID},
+      {"n > 2^16", "{\"version\":1,\"n\":131072,\"accounts\":[]}", MERKLE_ERR_INVALID},
+      {"n = 2^16 ok", "{\"version\":1,\"n\":65536,\"accounts\":[]}", MERKLE_OK},
+      {"wrong version", "{\"version\":2,\"n\":4,\"accounts\":[]}", MERKLE_ERR_INVALID},
+      {"missing field", "{\"version\":1,\"n\":4,\"accounts\":[{\"id\":0,\"collateral\":\"1\",\"size\":\"1\"}]}",
+       MERKLE_ERR_INVALID},
+      {"missing n", "{\"version\":1,\"accounts\":[]}", MERKLE_ERR_INVALID},
+      {"trailing comma", head + one("0", "0", "0", "0") + ",]}", MERKLE_ERR_PARSE},
+      {"trailing garbage", "{\"version\":1,\"n\":4,\"accounts\":[]} x", MERKLE_ERR_PARSE},
+      {"truncated", head + one("0", "0", "0", "0"), MERKLE_ERR_PARSE},
+      {"empty input", "", MERKLE_ERR_PARSE},
+  };
+  for (const Case& c : cases) {
+    Account* acc = nullptr;
+    uint32_t n = 0;
+    char err[256];
+    int rc = merkle_parse_accounts(c.json.data(), c.json.size(), &acc, &n, err, sizeof err);
+    g_checks++;
+    if (rc != c.want) {
+      g_fail++;
+      fprintf(stderr, "FAIL io case \"%s\": rc %d want %d (%s)\n", c.name, rc, c.want, err);
+    }
+    free(acc);
+  }
+  // "-0" is size 0 and not short; out-of-order accounts land at index = id.
+  std::string j = head + one("3", "7", "-0", "9") + "," + one("1", "5", "-6", "8") + "]}";
+  Account* acc = nullptr;
+  uint32_t n = 0;
+  if (merkle_parse_accounts(j.data(), j.size(), &acc, &n, nullptr, 0) == MERKLE_OK) {
+    check_u64("-0 is_short", 3, acc[3].is_short, 0);
+    check_u64("placed by id", 3, acc[3].collateral, 7);
+    check_u64("placed by id", 1, acc[1].size_abs, 6);
+    check_u64("placed by id is_short", 1, acc[1].is_short, 1);
+    check_u64("padded id", 2, acc[2].id, 2);
+    free(acc);
+  } else {
+    g_checks++;
+    g_fail++;
+    fprintf(stderr, "FAIL io placement case did not parse\n");
+  }
+}
+
 int main() {
   test_round_keys();
   test_permutation();
   test_compress();
+  test_accounts_and_pack();
+  test_padding_example_json();
+  test_io_validation();
   if (g_fail) {
     fprintf(stderr, "test_merkle: %d of %d checks failed\n", g_fail, g_checks);
     return 1;
   }
-  printf("test_merkle: all %d checks passed (round keys, %d permutation, %d compress vectors; CPU+GPU)\n",
-         g_checks, NUM_PERM_VECS, NUM_COMPRESS_VECS);
+  printf("test_merkle: all %d checks passed (round keys, %d permutation, %d compress, %d account vectors "
+         "incl. pack, example.json padding, io validation; CPU+GPU)\n",
+         g_checks, NUM_PERM_VECS, NUM_COMPRESS_VECS, NUM_ACCOUNT_VECS);
   return 0;
 }

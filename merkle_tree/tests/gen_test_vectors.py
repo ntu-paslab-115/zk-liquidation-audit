@@ -50,6 +50,23 @@ def main():
         L.append("    {" + ", ".join(u64x4(fe(v[k])) for k in ("left", "right", "out")) + "},")
     L += ["};", ""]
 
+    # account_vectors: the accounts file each vector was made from, and every (padded) account
+    av = d["account_vectors"]
+    L += ["struct AccountVecEntry { uint64_t collateral, size_abs, entry_price; uint32_t id, is_short; uint64_t pack[4]; };",
+          "struct AccountVec { const char* source; uint32_t n; const AccountVecEntry* accounts; };"]
+    for i, v in enumerate(av):
+        assert len(v["accounts"]) == v["n"], "account_vectors must list all n (padded) accounts"
+        L.append(f"static const AccountVecEntry ACCOUNT_VEC_{i}[{v['n']}] = {{")
+        for x in v["accounts"]:
+            L.append(f"    {{{x['collateral']}ull, {x['size_abs']}ull, {x['entry_price']}ull, {x['id']}u, {x['is_short']}u, "
+                     f"{u64x4(fe(x['pack']))}}},")
+        L.append("};")
+    L += [f"static const int NUM_ACCOUNT_VECS = {len(av)};",
+          f"static const AccountVec ACCOUNT_VECS[{len(av)}] = {{"]
+    for i, v in enumerate(av):
+        L.append(f"    {{\"{v['source']}\", {v['n']}u, ACCOUNT_VEC_{i}}},")
+    L += ["};", ""]
+
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text("\n".join(L))
 
