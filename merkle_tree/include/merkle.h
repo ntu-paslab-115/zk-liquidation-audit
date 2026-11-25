@@ -1,11 +1,12 @@
 /* Public C interface of the GPU Poseidon2 Merkle tree module (member 1).
  *
  * Spec: interfaces/zk_interface.json (hash, leaf encoding, tree) and example.json (accounts.json).
- * Usable from C and C++; no CUDA types except where noted.
+ * Usable from C and C++. Needs the CUDA runtime headers (for cudaStream_t) but no CUDA compiler.
  */
 #ifndef ZKLA_MERKLE_H
 #define ZKLA_MERKLE_H
 
+#include <cuda_runtime_api.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -38,7 +39,34 @@ enum {
   MERKLE_ERR_PARSE = 2,   /* not valid JSON */
   MERKLE_ERR_INVALID = 3, /* valid JSON but violates the accounts.json format or limits */
   MERKLE_ERR_ALLOC = 4,   /* out of host memory */
+  MERKLE_ERR_CUDA = 5,    /* a CUDA call failed (launch, device allocation, copy, ...) */
 };
+
+/* Spec limit: ids are < 2^16, so a tree has at most 2^16 leaves. */
+#define MERKLE_MAX_N (1u << 16)
+
+/* ---- tree building (src/merkle_api.cu) ---------------------------------------------------------
+ * Tree layout of d_tree / h_tree: 2n - 1 nodes, level by level: the n leaves first, then n/2
+ * level-1 nodes, ..., the root last (index 2n - 2). Every node in standard form.
+ *
+ * build_merkle: device memory in and out, for the pipeline (member 4).
+ *   d_accounts: exactly n accounts in device memory, already padded (account i has id i).
+ *   n:          a power of two, 1 <= n <= MERKLE_MAX_N.
+ *   d_tree:     device memory for 2n - 1 Fr, allocated by the caller.
+ * Only enqueues work on `stream`: no synchronization, no allocation, so it can overlap with other
+ * work. Errors in the arguments or in launching are returned; errors during execution surface at
+ * the caller's next synchronization. Account contents are not checked here (no extra pass over
+ * device memory): use build_merkle_host or merkle_load_accounts to validate.
+ * TODO(待確認: 成員 4 是否同意這個介面；成員 3/5 是否需要 Merkle 路徑) */
+int build_merkle(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream);
+
+/* build_merkle_host: host memory in and out, synchronous, for tests and comparisons (member 6).
+ *   h_accounts: exactly n accounts in host memory, already padded. Checked on the host first:
+ *               id == index, is_short is 0 or 1.
+ *   h_root:     receives the root.
+ *   h_tree:     optional (may be NULL): receives all 2n - 1 nodes.
+ * Uses the current CUDA device; allocates and frees its own device memory. */
+int build_merkle_host(const Account* h_accounts, uint32_t n, Fr* h_root, Fr* h_tree);
 
 /* ---- accounts.json -> Account array (src/io.cpp, host only) -----------------------------------
  * On success returns MERKLE_OK, *n = "n" and *accounts = malloc'd array of exactly n entries,

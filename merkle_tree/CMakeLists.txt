@@ -29,8 +29,10 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 # ---- library ------------------------------------------------------------------------------------
-add_library(merkle STATIC src/io.cpp)
+find_package(CUDAToolkit REQUIRED)
+add_library(merkle STATIC src/io.cpp src/merkle_naive.cu src/merkle_api.cu)
 target_include_directories(merkle PUBLIC include)
+target_link_libraries(merkle PUBLIC CUDA::cudart) # merkle.h uses cudaStream_t
 
 # ---- tests --------------------------------------------------------------------------------------
 # params/poseidon2_bn254_w2.h is generated from zk_interface.json and committed; fail if it is stale.
