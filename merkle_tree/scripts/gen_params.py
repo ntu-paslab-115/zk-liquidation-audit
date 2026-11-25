@@ -51,6 +51,12 @@ def limbs(v: int) -> str:
     return "{" + ", ".join(f"0x{x:016x}ull" for x in parts) + "}"
 
 
+def mont32(v: int) -> str:
+    """int -> fr_t brace initializer of v * 2^256 mod p as 8 little-endian uint32 limbs."""
+    m = (v << 256) % P
+    return "{{" + ", ".join(f"0x{(m >> (32 * i)) & 0xFFFFFFFF:08x}u" for i in range(8)) + "}}"
+
+
 def generate(json_path: Path) -> str:
     raw = json_path.read_bytes()
     params = json.loads(raw)["params"]
@@ -82,7 +88,8 @@ def generate(json_path: Path) -> str:
     w("//")
     w("// Poseidon2 over the BN254 scalar field: width 2, S-box x^5,")
     w(f"// {n_full} full rounds ({half} before + {half} after) and {n_part} partial rounds.")
-    w("// Every element: standard (non-Montgomery) form, 4 x uint64_t little-endian limbs.")
+    w("// Arrays: standard (non-Montgomery) form, 4 x uint64_t little-endian limbs.")
+    w("// *_MONT_INIT macros: the same keys in Montgomery form for the kernels.")
     w("#pragma once")
     w("#include <stdint.h>")
     w("")
@@ -104,6 +111,19 @@ def generate(json_path: Path) -> str:
     for i, a in enumerate(partial):
         w(f"    {limbs(a)},  // round {half + i}")
     w("};")
+    w("")
+    # Montgomery form for the kernels: lets poseidon2.cuh initialize its __constant__ arrays at
+    # compile time (no runtime upload, works on every GPU without per-device setup).
+    w("// Same keys in Montgomery form (x * 2^256 mod p), 8 x uint32_t little-endian limbs: brace")
+    w("// initializers for fr_t (include/fr.cuh), same order as above.")
+    w("#define POSEIDON2_RC_FULL_MONT_INIT { \\")
+    for a, b in full:
+        w(f"    {{{mont32(a)}, {mont32(b)}}}, \\")
+    w("}")
+    w("#define POSEIDON2_RC_PARTIAL_MONT_INIT { \\")
+    for a in partial:
+        w(f"    {mont32(a)}, \\")
+    w("}")
     w("")
     return "\n".join(out)
 

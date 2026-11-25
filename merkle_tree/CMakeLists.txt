@@ -45,6 +45,17 @@ if(Python3_Interpreter_FOUND)
   add_executable(test_fr tests/test_fr.cu ${FR_VECTORS})
   target_include_directories(test_fr PRIVATE include ${CMAKE_CURRENT_BINARY_DIR}/generated)
   add_test(NAME merkle_test_fr COMMAND test_fr)
+
+  # test_merkle: hash (and later pack / tree levels) vs the test vectors in zk_interface.json
+  set(SPEC_VECTORS ${CMAKE_CURRENT_BINARY_DIR}/generated/test_vectors.h)
+  add_custom_command(OUTPUT ${SPEC_VECTORS}
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_test_vectors.py
+                             --json ${ZKLA_INTERFACES}/zk_interface.json --out ${SPEC_VECTORS}
+                     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_test_vectors.py ${ZKLA_INTERFACES}/zk_interface.json
+                     COMMENT "Generating spec test vectors from zk_interface.json")
+  add_executable(test_merkle tests/test_merkle.cu ${SPEC_VECTORS})
+  target_include_directories(test_merkle PRIVATE include ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  add_test(NAME merkle_test_merkle COMMAND test_merkle)
 else()
   message(WARNING "merkle_tree: Python 3.12 not found, skipping tests that need generated vectors")
 endif()
