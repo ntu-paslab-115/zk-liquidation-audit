@@ -6,9 +6,11 @@
 //   3. compress_vectors:    poseidon2_compress on CPU and GPU
 //   4. account_vectors:     merkle_load_accounts (io.cpp) on each source file + pack on CPU and GPU
 //   5. example.json padding (n = 1024, 2 listed) and io validation of bad inputs
-//   6. build_merkle (naive): every level + root of account_vectors (n = 2, 4) vs zk_interface.json;
+//   6. build_merkle (default variant): every level + root of account_vectors (n = 2, 4) vs zk_interface.json;
 //      example.json (n = 1024) GPU vs CPU build of the same code
 //   7. build_merkle_host (root + tree) vs spec vectors; argument checks of both entry points
+//   8. every builder variant (naive, naive + CUDA Graph, fused for every tile size, compact and
+//      strided): every level vs account_vectors, and every node vs naive for n = 2^0 .. 2^16
 // Exit code 0 = all passed.
 #include <cstdio>
 #include <cstdlib>
@@ -279,9 +281,18 @@ static void test_io_validation() {
 }
 
 // ---- tree builders -----------------------------------------------------------------------------
-// Build the tree of `n` host accounts with build_merkle on a non-default stream, the way the
-// pipeline calls it (async copies on the same stream, one sync at the end); returns the 2n-1 nodes.
-static std::vector<Fr> gpu_tree(const Account* acc, uint32_t n) {
+// Which builder gpu_tree runs: the public build_merkle (default options), explicit options, or the
+// naive CUDA Graph comparison version.
+struct Builder {
+  const char* name;
+  enum { API, OPTIONS, GRAPH } kind;
+  MerkleOptions opt;
+};
+static const Builder kApi = {"build_merkle", Builder::API, {}};
+
+// Build the tree of `n` host accounts on a non-default stream, the way the pipeline calls it (async
+// copies on the same stream, one sync at the end); returns the 2n-1 nodes.
+static std::vector<Fr> gpu_tree(const Account* acc, uint32_t n, const Builder& b = kApi) {
   Account* d_acc;
   Fr* d_tree;
   cudaStream_t s;
@@ -291,14 +302,22 @@ static std::vector<Fr> gpu_tree(const Account* acc, uint32_t n) {
   CUDA_CHECK(cudaMalloc(&d_tree, sizeof(Fr) * tree.size()));
   CUDA_CHECK(cudaMemsetAsync(d_tree, 0xff, sizeof(Fr) * tree.size(), s));  // garbage, so unwritten nodes show up
   CUDA_CHECK(cudaMemcpyAsync(d_acc, acc, sizeof(Account) * n, cudaMemcpyHostToDevice, s));
-  int rc = build_merkle(d_acc, n, d_tree, s);
+  int rc = MERKLE_OK;
+  cudaGraphExec_t exec = nullptr;
+  if (b.kind == Builder::API) rc = build_merkle(d_acc, n, d_tree, s);
+  if (b.kind == Builder::OPTIONS) rc = build_merkle_with(d_acc, n, d_tree, s, b.opt);
+  if (b.kind == Builder::GRAPH) {
+    rc = merkle_naive_graph_create(d_acc, n, d_tree, &exec) == cudaSuccess ? MERKLE_OK : MERKLE_ERR_CUDA;
+    if (rc == MERKLE_OK) CUDA_CHECK(cudaGraphLaunch(exec, s));
+  }
   g_checks++;
   if (rc != MERKLE_OK) {
     g_fail++;
-    fprintf(stderr, "FAIL build_merkle n=%u returned %d\n", n, rc);
+    fprintf(stderr, "FAIL %s n=%u returned %d\n", b.name, n, rc);
   }
   CUDA_CHECK(cudaMemcpyAsync(tree.data(), d_tree, sizeof(Fr) * tree.size(), cudaMemcpyDeviceToHost, s));
   CUDA_CHECK(cudaStreamSynchronize(s));
+  if (exec) cudaGraphExecDestroy(exec);
   cudaFree(d_acc);
   cudaFree(d_tree);
   cudaStreamDestroy(s);
@@ -424,6 +443,95 @@ static void test_api() {
   cudaFree(d_acc);
 }
 
+// ---- phase 2: every builder variant ------------------------------------------------------------
+static std::vector<Builder> all_variants() {
+  std::vector<Builder> v;
+  v.push_back({"naive", Builder::OPTIONS, {MERKLE_NAIVE, 256, true}});
+  v.push_back({"naive+graph", Builder::GRAPH, {}});
+  static char names[2][16][40];
+  int k = 0;
+  for (int compact = 1; compact >= 0; compact--, k++) {
+    int j = 0;
+    for (uint32_t tile = 2; tile <= kMaxTile; tile *= 2, j++) {
+      snprintf(names[k][j], sizeof names[k][j], "fused tile=%u %s", tile, compact ? "compact" : "strided");
+      v.push_back({names[k][j], Builder::OPTIONS, {MERKLE_FUSED, tile, (bool)compact}});
+    }
+  }
+  return v;
+}
+
+// Deterministic test accounts with full 64-bit fields (exercise every limb of the pack), id = index.
+// Test data only, not a synthetic account generator for experiments.
+static std::vector<Account> test_accounts(uint32_t n) {
+  std::vector<Account> a(n);
+  uint64_t s = 0x9E3779B97F4A7C15ull;
+  auto next = [&]() {  // splitmix64
+    uint64_t z = (s += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+  };
+  for (uint32_t i = 0; i < n; i++) a[i] = {next(), next(), next(), i, (uint32_t)(next() & 1)};
+  return a;
+}
+
+// Compare two whole trees; report only the first mismatching node (large n would flood stderr).
+static void check_same_tree(const char* what, uint32_t n, const std::vector<Fr>& got, const std::vector<Fr>& want) {
+  g_checks++;
+  size_t off = 0;
+  int level = 0;
+  for (uint32_t w = n; w >= 1; w /= 2, level++) {
+    for (uint32_t i = 0; i < w; i++) {
+      if (memcmp(got[off + i].limb, want[off + i].limb, sizeof(Fr)) != 0) {
+        g_fail++;
+        fprintf(stderr, "FAIL %s n=%u: first mismatch at level %d node %u\n", what, n, level, i);
+        return;
+      }
+    }
+    off += w;
+  }
+}
+
+// (a) Every variant on account_vectors (n = 2, 4): every level vs zk_interface.json.
+// (b) Every variant vs naive for n = 2^0 .. 2^16 (all levels): covers tiles larger than n, several
+//     passes, and the MERKLE_MAX_N size the pipeline uses.
+static void test_variants() {
+  const std::vector<Builder> vars = all_variants();
+  for (int v = 0; v < NUM_ACCOUNT_VECS; v++) {
+    const AccountVec& av = ACCOUNT_VECS[v];
+    std::vector<Account> acc(av.n);
+    for (uint32_t i = 0; i < av.n; i++) {
+      const AccountVecEntry& x = av.accounts[i];
+      acc[i] = {x.collateral, x.size_abs, x.entry_price, x.id, x.is_short};
+    }
+    for (const Builder& b : vars) {
+      char what[80];
+      snprintf(what, sizeof what, "%s n=%u", b.name, av.n);
+      check_tree(what, av.n, gpu_tree(acc.data(), av.n, b), av.tree);
+    }
+  }
+  for (uint32_t n = 1; n <= MERKLE_MAX_N; n *= 2) {
+    std::vector<Account> acc = test_accounts(n);
+    std::vector<Fr> want = gpu_tree(acc.data(), n, vars[0]);
+    if (n <= 1024) check_same_tree("naive vs cpu", n, want, cpu_tree(acc.data(), n));
+    for (size_t k = 1; k < vars.size(); k++) check_same_tree(vars[k].name, n, gpu_tree(acc.data(), n, vars[k]), want);
+    check_same_tree("build_merkle (default)", n, gpu_tree(acc.data(), n), want);
+  }
+
+  // Invalid tile sizes are rejected.
+  Fr* d_tree = nullptr;
+  Account* d_acc = nullptr;
+  CUDA_CHECK(cudaMalloc(&d_tree, sizeof(Fr) * 7));
+  CUDA_CHECK(cudaMalloc(&d_acc, sizeof(Account) * 4));
+  check_u64("tile=0", 0, build_merkle_with(d_acc, 4, d_tree, 0, {MERKLE_FUSED, 0, true}), MERKLE_ERR_INVALID);
+  check_u64("tile=1", 0, build_merkle_with(d_acc, 4, d_tree, 0, {MERKLE_FUSED, 1, true}), MERKLE_ERR_INVALID);
+  check_u64("tile=3", 0, build_merkle_with(d_acc, 4, d_tree, 0, {MERKLE_FUSED, 3, true}), MERKLE_ERR_INVALID);
+  check_u64("tile=1024", 0, build_merkle_with(d_acc, 4, d_tree, 0, {MERKLE_FUSED, 1024, true}), MERKLE_ERR_INVALID);
+  check_u64("variant=7", 0, build_merkle_with(d_acc, 4, d_tree, 0, {(MerkleVariant)7, 256, true}), MERKLE_ERR_INVALID);
+  cudaFree(d_tree);
+  cudaFree(d_acc);
+}
+
 int main() {
   test_round_keys();
   test_permutation();
@@ -434,12 +542,13 @@ int main() {
   test_tree_vectors();
   test_tree_example_json();
   test_api();
+  test_variants();
   if (g_fail) {
     fprintf(stderr, "test_merkle: %d of %d checks failed\n", g_fail, g_checks);
     return 1;
   }
   printf("test_merkle: all %d checks passed (round keys, %d permutation, %d compress, %d account vectors "
-         "incl. pack, example.json padding, io validation, tree all levels, API; CPU+GPU)\n",
+         "incl. pack, example.json padding, io validation, tree all levels, API, all variants n=1..2^16; CPU+GPU)\n",
          g_checks, NUM_PERM_VECS, NUM_COMPRESS_VECS, NUM_ACCOUNT_VECS);
   return 0;
 }
