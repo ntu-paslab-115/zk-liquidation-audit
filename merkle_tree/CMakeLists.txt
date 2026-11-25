@@ -28,6 +28,10 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   message(STATUS "merkle_tree standalone: CUDA ${CMAKE_CUDA_COMPILER_VERSION}, architectures: ${CMAKE_CUDA_ARCHITECTURES}")
 endif()
 
+# ---- library ------------------------------------------------------------------------------------
+add_library(merkle STATIC src/io.cpp)
+target_include_directories(merkle PUBLIC include)
+
 # ---- tests --------------------------------------------------------------------------------------
 # params/poseidon2_bn254_w2.h is generated from zk_interface.json and committed; fail if it is stale.
 if(Python3_Interpreter_FOUND)
