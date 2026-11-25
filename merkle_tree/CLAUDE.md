@@ -119,31 +119,50 @@ int build_merkle(const Account* d_accounts, uint32_t n,   // 剛好 n 筆（已�
                  cudaStream_t stream);   // 回傳 0 = 成功，其他 = 錯誤碼
 ```
 
-- 另外提供 host 版包裝（輸入 host 記憶體、輸出 root），給成員 6 測試比較。
+- 另外提供 host 版包裝，給成員 6 測試比較（已實作，見 `include/merkle.h`）：
+  ```c
+  // 同步；自己配置、釋放 GPU 記憶體；會先在 host 檢查 id == 索引、is_short 為 0 或 1
+  int build_merkle_host(const Account* h_accounts, uint32_t n, Fr* h_root,
+                        Fr* h_tree);   // h_tree 可為 NULL（只要 root）
+  ```
+- n 的限制：2 的次方，1 ≤ n ≤ `MERKLE_MAX_N` = 2^16（因為 id < 2^16）。
+- 錯誤碼：`MERKLE_OK` = 0、`MERKLE_ERR_IO`、`MERKLE_ERR_PARSE`、`MERKLE_ERR_INVALID`、`MERKLE_ERR_ALLOC`、`MERKLE_ERR_CUDA`。
+- 讀檔：`merkle_load_accounts(path, ...)`／`merkle_parse_accounts(json, len, ...)` 回傳剛好 n 筆、已補空葉的 `Account` 陣列（用 `free()` 釋放）。帳戶依 `id` 放進第 `id` 格，所以順序不限、可跳號；id 重複或 ≥ n 是錯誤。
 - **待確認**：成員 3 的 circuit 或成員 5 的合約是否需要 Merkle 路徑。需要的話再加取路徑的函式。
 - **待確認**：成員 4 是否同意這個介面。
 - `build_merkle()` **不可依賴 ICICLE**，必須能獨立編譯。
 
 ## 4. Repo 結構（我的模組）
 
-目錄是 `merkle_tree/`。頂層 `CMakeLists.txt` 目前寫的是 `# add_subdirectory(merkle)`，接上時要改成 `merkle_tree`（頂層檔案是共用的，改之前先問我）。
+目錄是 `merkle_tree/`。頂層 `CMakeLists.txt` 已經接上 `add_subdirectory(merkle_tree)`。頂層檔案是共用的：**只能改我自己那一行**，其他部分要改先問我。
+
+頂層目前無法 configure，因為它有 `add_subdirectory(witness)`，但 repo 裡還沒有 `witness/`（成員 2 的）。在那之前，用單獨 build 開發和測試（只編本機 GPU 的架構）：
+
+```bash
+source env.sh
+cmake -S merkle_tree -B build-merkle && cmake --build build-merkle -j && ctest --test-dir build-merkle
+```
 
 ```
 merkle_tree/
 ├── include/
-│   ├── fr.cuh            BN254 有限體：加、減、Montgomery 乘法（device function）
-│   ├── poseidon2.cuh     poseidon2_permute()、poseidon2_compress()，round keys 放 __constant__ memory
-│   └── merkle.h          對外 C 介面、Account、Fr
+│   ├── fr.cuh            BN254 有限體：8 × 32-bit limb；加、減、CIOS Montgomery 乘法、形式轉換（__host__ __device__）
+│   ├── poseidon2.cuh     poseidon2_permute()、poseidon2_compress()（Montgomery 形式），round keys 放 __constant__ memory
+│   ├── pack.cuh          account_pack()：Account → pack（標準形式）
+│   └── merkle.h          對外 C 介面：Account、Fr、錯誤碼、build_merkle()、build_merkle_host()、讀檔函式
 ├── params/
-│   └── poseidon2_bn254_w2.h   由 scripts/gen_params.py 從 interfaces/zk_interface.json 產生，不要手改
+│   └── poseidon2_bn254_w2.h   由 scripts/gen_params.py 從 interfaces/zk_interface.json 產生（標準形式 + Montgomery 形式），不要手改；ctest 會檢查是否過期
 ├── src/
-│   ├── io.cpp            讀 accounts.json → Account 陣列（含補空葉）；字串整數 → uint64
+│   ├── io.cpp            自己寫的小 JSON 解析器；讀 accounts.json → Account 陣列（含補空葉）；字串整數 → uint64（不經過浮點數）
+│   ├── merkle_internal.h 模組內部宣告（各版本的 launch 函式），不是公開介面
 │   ├── merkle_naive.cu   基本版：葉節點 kernel + 每層 launch 一次
 │   ├── merkle_fused.cu   優化版：每個 block 在 shared memory 建完一棵子樹
-│   └── merkle_api.cu     build_merkle()、host 包裝
+│   └── merkle_api.cu     build_merkle()、build_merkle_host()
 ├── tests/
-│   ├── test_fr.cu        有限體運算對 Python 大數的結果
-│   └── test_merkle.cu    permutation / compress / pack / 每一層對 zk_interface.json
+│   ├── test_fr.cu        有限體運算對 Python 大數的結果（CPU + GPU）
+│   ├── gen_fr_vectors.py build 時產生 test_fr 的期望值（隨機 + 邊界值）
+│   ├── test_merkle.cu    round keys / permutation / compress / pack / 讀檔與補空葉 / 每一層 / API 對 zk_interface.json
+│   └── gen_test_vectors.py  build 時把 zk_interface.json 的 test vector 轉成 C header（只複製，不計算）
 ├── bench/
 │   ├── bench_merkle.cu   計時，輸出 CSV
 │   └── bench_icicle.cpp  （選做，待組內決定）ICICLE Merkle tree 對照組
@@ -160,6 +179,8 @@ merkle_tree/
 **順序：先對，再快。** 每一步都要先通過測試，才進下一步。
 
 ### 階段 1：正確的基本版（11/25–26）
+
+> **進度（11/25）**：第 0–5 步完成，全部測試通過（N = 2、N = 4 每一層和 root 都和 `zk_interface.json` 一致）。剩第 6 步的「較大 N 對成員 6 的 Python 版」，等成員 6 提供參考 root。`example.json`（n = 1024）目前的 root 是 `2f535ee3beb80bfff451488737d36a424af3b9ceb2255fa6b802b2fe3c7f6688`，**尚未經獨立驗證**（只確認 GPU 和 CPU 跑同一份程式結果一致）。
 0. 目錄骨架、`CMakeLists.txt`（CUDA C++17，架構設定沿用頂層 CMake，見第 7 節）、`scripts/gen_params.py`。
 1. `fr.cuh`：BN254 模加、模減、Montgomery 乘法、標準形式 ↔ Montgomery 形式轉換。
    - GPU 原生是 32-bit 整數乘法，64-bit 乘法是模擬出來的。常見做法是 8 × 32-bit limb 搭配 PTX 進位指令（`mad.lo.cc`、`madc.hi` 等）。先寫出正確的版本，效能之後再調。
@@ -206,6 +227,7 @@ merkle_tree/
 
 - 工具鏈統一用頂層的 `env.sh`（固定 CUDA 12.4）和頂層 `CMakeLists.txt` 的架構設定；不要在我的模組裡另外寫死架構。CUDA 12.4 不能產生 `sm_120` 的原生碼，會用 compute_90 PTX 由驅動 JIT 編譯（結果正確，但 5090 上的時間不是原生的，論文要註明）。
 - 我的 Mac 上沒有 `nvcc` 和 `cmake`：**程式的編譯、測試都在實驗室機器上做**。
+- 實驗室 A1 系統裝的 `nvcc` 是 **12.0**，不是 12.4（`env.sh` 會警告）。開發和正確性測試沒問題，但**正式 benchmark 數字要用 12.4 編**（Nano 5 的 `module load cuda/12.4`，或 repo 內的 `.cuda-12.4`）。
 - H100 只有 80 GB 記憶體（Merkle tree 用量很小，不受影響，但成員 3 的 circuit 可能受影響）。
 - **實驗室機器是共用的**：跑長時間實驗前先用 `nvidia-smi` 看有沒有人在用；不要用 `sudo`；遵守實驗室的 Docker 規定。
 - Nano 5 通常不能直接用 Docker，環境用 `module load` 載入。寫 job script 前先查 Nano 5 的使用說明，不要猜參數。
