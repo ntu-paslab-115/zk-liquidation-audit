@@ -154,22 +154,23 @@ merkle_tree/
 │   └── poseidon2_bn254_w2.h   由 scripts/gen_params.py 從 interfaces/zk_interface.json 產生（標準形式 + Montgomery 形式），不要手改；ctest 會檢查是否過期
 ├── src/
 │   ├── io.cpp            自己寫的小 JSON 解析器；讀 accounts.json → Account 陣列（含補空葉）；字串整數 → uint64（不經過浮點數）
-│   ├── merkle_internal.h 模組內部宣告（各版本的 launch 函式），不是公開介面
-│   ├── merkle_naive.cu   基本版：葉節點 kernel + 每層 launch 一次
+│   ├── merkle_internal.h 模組內部宣告（各版本的 launch 函式、MerkleOptions、build_merkle_with），不是公開介面
+│   ├── merkle_naive.cu   基本版：葉節點 kernel + 每層 launch 一次；也含 CUDA Graph 對照組（merkle_naive_graph_create）
 │   ├── merkle_fused.cu   優化版：每個 block 在 shared memory 建完一棵子樹
-│   └── merkle_api.cu     build_merkle()、build_merkle_host()
+│   └── merkle_api.cu     build_merkle()（預設 fused、tile 256）、build_merkle_with()（選版本，給 ablation）、build_merkle_host()
 ├── tests/
 │   ├── test_fr.cu        有限體運算對 Python 大數的結果（CPU + GPU）
 │   ├── gen_fr_vectors.py build 時產生 test_fr 的期望值（隨機 + 邊界值）
-│   ├── test_merkle.cu    round keys / permutation / compress / pack / 讀檔與補空葉 / 每一層 / API 對 zk_interface.json
+│   ├── test_merkle.cu    round keys / permutation / compress / pack / 讀檔與補空葉 / 每一層 / API 對 zk_interface.json；所有版本對 test vector 與對 naive（N = 2^0..2^16）
 │   └── gen_test_vectors.py  build 時把 zk_interface.json 的 test vector 轉成 C header（只複製，不計算）
 ├── bench/
-│   ├── bench_merkle.cu   計時，輸出 CSV
+│   ├── bench_merkle.cu   計時，輸出 CSV（各版本、各 tile；計時前先檢查結果和 naive 一致）
 │   └── bench_icicle.cpp  （選做，待組內決定）ICICLE Merkle tree 對照組
 ├── scripts/
 │   ├── gen_params.py     zk_interface.json → params/*.h
-│   ├── run_nano5.sh      Nano 5 的 Slurm job script
-│   └── plot_speedup.py   讀 CSV 畫 Merkle 加速比圖
+│   ├── run_bench.sh      跑 bench_merkle + record_env，結果放 results/merkle/；GPU 有人在用就拒絕跑
+│   ├── run_nano5.sh      （還沒寫）Nano 5 的 Slurm job script：要先查 Nano 5 使用說明
+│   └── plot_speedup.py   讀 CSV 畫時間與「對 naive GPU」加速比；對 CPU 的加速比等成員 6 的 CSV 格式
 ├── CMakeLists.txt
 └── README.md
 ```
@@ -193,12 +194,27 @@ merkle_tree/
 6. 測試：N = 2、N = 4 的 test vector **逐層比對**（不只比 root）→ 較大 N 與成員 6 的 Python 版比對。
 
 ### 階段 2：優化（11/27–28）
+
+> **進度（11/26）**：第 1–4 步完成，全部測試通過。開關：`MerkleOptions`（版本、tile、compact）、CMake `MERKLE_FUSED_MIN_BLOCKS`（暫存器上限，1 = 關掉）。
+> RTX 4080 SUPER、nvcc 12.0 的開發量測（`results/merkle/paslab57_*_20261126_141641.csv`，**不是論文正式數字**）：
+>
+> | kernel 中位數 (ms) | 2^10 | 2^12 | 2^14 | 2^16 |
+> |---|---|---|---|---|
+> | naive | 1.594 | 1.847 | 2.213 | 3.205 |
+> | naive + CUDA Graph | 1.588 | 1.839 | 2.203 | 3.184 |
+> | fused, tile 256 | 1.344 | 1.576 | 1.822 | 3.173 |
+> | fused, strided, tile 256 | 1.782 | 2.014 | 2.258 | 6.734 |
+>
+> 發現：**瓶頸是單一雜湊的延遲，不是 launch 開銷。** 1 個 thread 算 1 個 Poseidon2 約 125 µs；樹每高一層就多約 125 µs（n = 1, 2, 4, 8 → 0.125, 0.251, 0.377, 0.502 ms，不管 launch 幾次）。所以 CUDA Graph 只快 <1%，fused 快 1–21%（2^10–2^14 約 15–21%，2^16 只剩 1%；省掉的是形式轉換和 global memory 來回），strided 比 compact 慢（2^16 慢 2 倍）。2^16 時 fused 原本比 naive 慢（3.70 vs 3.20 ms），因為 80 暫存器時 GPU 一次放不下 65536 個 thread，block 又會佔著位置爬完整棵子樹；限制到 64 暫存器後變 3.16 ms。
+> 下一個真正有效的優化是**加快 `fr_mont_mul`**（例如 PTX 進位鏈），因為它直接縮短每一層的時間。
 1. `merkle_fused.cu`：每個 block 處理例如 512 個葉節點，在 shared memory 中建完子樹，層間用 `__syncthreads()`；葉節點雜湊也合併進同一個 kernel；子樹 root 再用一個小 kernel 建最上面幾層。N = 2^16 時總共只需 launch 2 次。
 2. 寫成 `if (t < n)`，讓工作的 thread 集中在前面，上層閒下來的是整個 warp，避免 warp divergence。
 3. 對照組：基本版用 CUDA Graph 錄起來一次送出，用來區分「只減少 launch 開銷」和「shared memory 融合」各自的效果。
 4. 每項優化都要能用開關關掉，方便做 ablation（成員 6 會用）。
 
 ### 階段 3：量測（11/30）
+
+> **進度（11/26）**：`bench_merkle`、`scripts/run_bench.sh`、`scripts/plot_speedup.py` 完成，在 A1（4080 SUPER）跑過一次。**還沒做**：用 CUDA 12.4 編、Nano 5 H100 與其他世代 GPU 的量測（`run_nano5.sh` 要先查 Nano 5 使用說明）、對成員 6 CPU 版的加速比。
 - `bench_merkle.cu`：
   - N = 2^10, 2^11, …, 2^16。
   - 版本：naive、naive + CUDA Graph、fused（之後可能再加其他）。
