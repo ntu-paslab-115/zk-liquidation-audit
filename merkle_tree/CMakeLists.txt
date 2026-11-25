@@ -35,4 +35,16 @@ if(Python3_Interpreter_FOUND)
            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/gen_params.py
                    --json ${ZKLA_INTERFACES}/zk_interface.json
                    --out ${CMAKE_CURRENT_SOURCE_DIR}/params/poseidon2_bn254_w2.h --check)
+
+  # test_fr: field arithmetic vs Python big integers (expected values generated at build time)
+  set(FR_VECTORS ${CMAKE_CURRENT_BINARY_DIR}/generated/fr_vectors.h)
+  add_custom_command(OUTPUT ${FR_VECTORS}
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_fr_vectors.py --out ${FR_VECTORS}
+                     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_fr_vectors.py
+                     COMMENT "Generating Fr test vectors")
+  add_executable(test_fr tests/test_fr.cu ${FR_VECTORS})
+  target_include_directories(test_fr PRIVATE include ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  add_test(NAME merkle_test_fr COMMAND test_fr)
+else()
+  message(WARNING "merkle_tree: Python 3.12 not found, skipping tests that need generated vectors")
 endif()
