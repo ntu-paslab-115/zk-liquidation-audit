@@ -53,7 +53,8 @@ def main():
     # account_vectors: the accounts file each vector was made from, and every (padded) account
     av = d["account_vectors"]
     L += ["struct AccountVecEntry { uint64_t collateral, size_abs, entry_price; uint32_t id, is_short; uint64_t pack[4]; };",
-          "struct AccountVec { const char* source; uint32_t n; const AccountVecEntry* accounts; };"]
+          "// tree: 2n-1 nodes, leaves first, root last (d_tree layout)",
+          "struct AccountVec { const char* source; uint32_t n; const AccountVecEntry* accounts; const uint64_t (*tree)[4]; };"]
     for i, v in enumerate(av):
         assert len(v["accounts"]) == v["n"], "account_vectors must list all n (padded) accounts"
         L.append(f"static const AccountVecEntry ACCOUNT_VEC_{i}[{v['n']}] = {{")
@@ -61,10 +62,17 @@ def main():
             L.append(f"    {{{x['collateral']}ull, {x['size_abs']}ull, {x['entry_price']}ull, {x['id']}u, {x['is_short']}u, "
                      f"{u64x4(fe(x['pack']))}}},")
         L.append("};")
+        # levels[0] = leaves, ..., levels[-1] = [root]; flattened in the d_tree layout
+        flat = [x for lvl in v["levels"] for x in lvl]
+        assert len(flat) == 2 * v["n"] - 1 and v["levels"][-1] == [v["root"]]
+        assert v["levels"][0] == [x["leaf"] for x in v["accounts"]], "levels[0] must be the accounts' leaves"
+        L.append(f"static const uint64_t ACCOUNT_VEC_{i}_TREE[{len(flat)}][4] = {{")
+        L += [f"    {u64x4(fe(x))}," for x in flat]
+        L.append("};")
     L += [f"static const int NUM_ACCOUNT_VECS = {len(av)};",
           f"static const AccountVec ACCOUNT_VECS[{len(av)}] = {{"]
     for i, v in enumerate(av):
-        L.append(f"    {{\"{v['source']}\", {v['n']}u, ACCOUNT_VEC_{i}}},")
+        L.append(f"    {{\"{v['source']}\", {v['n']}u, ACCOUNT_VEC_{i}, ACCOUNT_VEC_{i}_TREE}},")
     L += ["};", ""]
 
     a.out.parent.mkdir(parents=True, exist_ok=True)

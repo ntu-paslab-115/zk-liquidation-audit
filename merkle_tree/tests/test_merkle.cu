@@ -1,4 +1,4 @@
-// Test the hash (and later pack / every tree level) against interfaces/zk_interface.json.
+// Test the module against interfaces/zk_interface.json (hash, pack, every tree level) and its API.
 //
 // Currently:
 //   1. Montgomery-form round keys in __constant__ == to_mont(standard-form keys from the json)
@@ -6,6 +6,9 @@
 //   3. compress_vectors:    poseidon2_compress on CPU and GPU
 //   4. account_vectors:     merkle_load_accounts (io.cpp) on each source file + pack on CPU and GPU
 //   5. example.json padding (n = 1024, 2 listed) and io validation of bad inputs
+//   6. build_merkle (naive): every level + root of account_vectors (n = 2, 4) vs zk_interface.json;
+//      example.json (n = 1024) GPU vs CPU build of the same code
+//   7. build_merkle_host (root + tree) vs spec vectors; argument checks of both entry points
 // Exit code 0 = all passed.
 #include <cstdio>
 #include <cstdlib>
@@ -17,6 +20,7 @@
 #include "pack.cuh"
 #include "poseidon2.cuh"
 #include "test_vectors.h"
+#include "../src/merkle_internal.h"
 
 #define CUDA_CHECK(x)                                                                    \
   do {                                                                                   \
@@ -274,6 +278,152 @@ static void test_io_validation() {
   }
 }
 
+// ---- tree builders -----------------------------------------------------------------------------
+// Build the tree of `n` host accounts with build_merkle on a non-default stream, the way the
+// pipeline calls it (async copies on the same stream, one sync at the end); returns the 2n-1 nodes.
+static std::vector<Fr> gpu_tree(const Account* acc, uint32_t n) {
+  Account* d_acc;
+  Fr* d_tree;
+  cudaStream_t s;
+  std::vector<Fr> tree(2 * (size_t)n - 1);
+  CUDA_CHECK(cudaStreamCreate(&s));
+  CUDA_CHECK(cudaMalloc(&d_acc, sizeof(Account) * n));
+  CUDA_CHECK(cudaMalloc(&d_tree, sizeof(Fr) * tree.size()));
+  CUDA_CHECK(cudaMemsetAsync(d_tree, 0xff, sizeof(Fr) * tree.size(), s));  // garbage, so unwritten nodes show up
+  CUDA_CHECK(cudaMemcpyAsync(d_acc, acc, sizeof(Account) * n, cudaMemcpyHostToDevice, s));
+  int rc = build_merkle(d_acc, n, d_tree, s);
+  g_checks++;
+  if (rc != MERKLE_OK) {
+    g_fail++;
+    fprintf(stderr, "FAIL build_merkle n=%u returned %d\n", n, rc);
+  }
+  CUDA_CHECK(cudaMemcpyAsync(tree.data(), d_tree, sizeof(Fr) * tree.size(), cudaMemcpyDeviceToHost, s));
+  CUDA_CHECK(cudaStreamSynchronize(s));
+  cudaFree(d_acc);
+  cudaFree(d_tree);
+  cudaStreamDestroy(s);
+  return tree;
+}
+
+// Same tree on the CPU with the same hash code: only an indexing / launch cross-check for sizes
+// without spec vectors, not an independent reference (that is member 6's Python implementation).
+static std::vector<Fr> cpu_tree(const Account* acc, uint32_t n) {
+  std::vector<Fr> tree(2 * (size_t)n - 1);
+  for (uint32_t i = 0; i < n; i++)
+    fr_to_u64x4(fr_from_mont(poseidon2_compress(fr_to_mont(account_pack(acc[i])), fr_zero())), tree[i].limb);
+  size_t child = 0;
+  for (uint32_t w = n; w > 1; w /= 2) {
+    size_t parent = child + w;
+    for (uint32_t i = 0; i < w / 2; i++) {
+      fr_t l = fr_to_mont(fr_from_u64x4(tree[child + 2 * i].limb));
+      fr_t r = fr_to_mont(fr_from_u64x4(tree[child + 2 * i + 1].limb));
+      fr_to_u64x4(fr_from_mont(poseidon2_compress(l, r)), tree[parent + i].limb);
+    }
+    child = parent;
+  }
+  return tree;
+}
+
+// Compare every node, labelled "level l node i".
+static void check_tree(const char* what, uint32_t n, const std::vector<Fr>& got, const uint64_t (*want)[4]) {
+  size_t off = 0;
+  int level = 0;
+  for (uint32_t w = n; w >= 1; w /= 2, level++) {
+    for (uint32_t i = 0; i < w; i++) {
+      char label[96];
+      snprintf(label, sizeof label, "%s level %d node", what, level);
+      check(label, (int)i, got[off + i].limb, want[off + i]);
+    }
+    off += w;
+  }
+}
+
+// account_vectors (n = 2, 4): every level and the root vs zk_interface.json.
+static void test_tree_vectors() {
+  for (int v = 0; v < NUM_ACCOUNT_VECS; v++) {
+    const AccountVec& av = ACCOUNT_VECS[v];
+    std::string path = std::string(ZKLA_TEST_VECTOR_DIR) + "/" + av.source;
+    Account* acc = nullptr;
+    uint32_t n = 0;
+    if (merkle_load_accounts(path.c_str(), &acc, &n, nullptr, 0) != MERKLE_OK || n != av.n) {
+      g_checks++;
+      g_fail++;
+      fprintf(stderr, "FAIL tree: cannot load %s\n", path.c_str());
+      free(acc);
+      continue;
+    }
+    char what[64];
+    snprintf(what, sizeof what, "build_merkle n=%u", n);
+    check_tree(what, n, gpu_tree(acc, n), av.tree);
+    free(acc);
+  }
+}
+
+// example.json (n = 1024, 11 levels): GPU vs the CPU build of the same code.
+static void test_tree_example_json() {
+  Account* acc = nullptr;
+  uint32_t n = 0;
+  if (merkle_load_accounts(ZKLA_EXAMPLE_JSON, &acc, &n, nullptr, 0) != MERKLE_OK) {
+    g_checks++;
+    g_fail++;
+    fprintf(stderr, "FAIL tree: cannot load example.json\n");
+    return;
+  }
+  std::vector<Fr> want = cpu_tree(acc, n);
+  check_tree("build_merkle vs cpu example.json", n, gpu_tree(acc, n), (const uint64_t(*)[4])want.data());
+  uint64_t* r = want.back().limb;
+  printf("example.json (n=%u) root: %016llx%016llx%016llx%016llx\n", n, (unsigned long long)r[3],
+         (unsigned long long)r[2], (unsigned long long)r[1], (unsigned long long)r[0]);
+  free(acc);
+}
+
+// build_merkle_host: root and full tree vs the spec vectors, and argument checks of both entry points.
+static void test_api() {
+  for (int v = 0; v < NUM_ACCOUNT_VECS; v++) {
+    const AccountVec& av = ACCOUNT_VECS[v];
+    std::string path = std::string(ZKLA_TEST_VECTOR_DIR) + "/" + av.source;
+    Account* acc = nullptr;
+    uint32_t n = 0;
+    if (merkle_load_accounts(path.c_str(), &acc, &n, nullptr, 0) != MERKLE_OK) continue;  // reported above
+    Fr root;
+    std::vector<Fr> tree(2 * (size_t)n - 1);
+    char what[64];
+    snprintf(what, sizeof what, "build_merkle_host n=%u", n);
+    check_u64(what, 0, build_merkle_host(acc, n, &root, tree.data()), MERKLE_OK);
+    check("build_merkle_host root", (int)n, root.limb, av.tree[2 * n - 2]);
+    check_tree(what, n, tree, av.tree);
+    Fr root_only;  // h_tree is optional
+    check_u64("build_merkle_host root only rc", 0, build_merkle_host(acc, n, &root_only, nullptr), MERKLE_OK);
+    check("build_merkle_host root only", (int)n, root_only.limb, av.tree[2 * n - 2]);
+    free(acc);
+  }
+
+  // Invalid arguments are rejected before any GPU work.
+  Account acc[4] = {{0, 0, 0, 0, 0}, {0, 0, 0, 1, 0}, {0, 0, 0, 2, 0}, {0, 0, 0, 3, 0}};
+  Fr root;
+  Fr* d_tree = nullptr;
+  Account* d_acc = nullptr;
+  CUDA_CHECK(cudaMalloc(&d_tree, sizeof(Fr) * 7));
+  CUDA_CHECK(cudaMalloc(&d_acc, sizeof(Account) * 4));
+  check_u64("host n=3", 0, build_merkle_host(acc, 3, &root, nullptr), MERKLE_ERR_INVALID);
+  check_u64("host n=0", 0, build_merkle_host(acc, 0, &root, nullptr), MERKLE_ERR_INVALID);
+  check_u64("host n=2^17", 0, build_merkle_host(acc, 1u << 17, &root, nullptr), MERKLE_ERR_INVALID);
+  check_u64("host NULL accounts", 0, build_merkle_host(nullptr, 4, &root, nullptr), MERKLE_ERR_INVALID);
+  check_u64("host NULL root", 0, build_merkle_host(acc, 4, nullptr, nullptr), MERKLE_ERR_INVALID);
+  acc[2].id = 7;
+  check_u64("host id != index", 0, build_merkle_host(acc, 4, &root, nullptr), MERKLE_ERR_INVALID);
+  acc[2].id = 2;
+  acc[1].is_short = 2;
+  check_u64("host is_short = 2", 0, build_merkle_host(acc, 4, &root, nullptr), MERKLE_ERR_INVALID);
+  acc[1].is_short = 0;
+  check_u64("host n=1 ok", 0, build_merkle_host(acc, 1, &root, nullptr), MERKLE_OK);
+  check_u64("device n=6", 0, build_merkle(d_acc, 6, d_tree, 0), MERKLE_ERR_INVALID);
+  check_u64("device NULL tree", 0, build_merkle(d_acc, 4, nullptr, 0), MERKLE_ERR_INVALID);
+  check_u64("device NULL accounts", 0, build_merkle(nullptr, 4, d_tree, 0), MERKLE_ERR_INVALID);
+  cudaFree(d_tree);
+  cudaFree(d_acc);
+}
+
 int main() {
   test_round_keys();
   test_permutation();
@@ -281,12 +431,15 @@ int main() {
   test_accounts_and_pack();
   test_padding_example_json();
   test_io_validation();
+  test_tree_vectors();
+  test_tree_example_json();
+  test_api();
   if (g_fail) {
     fprintf(stderr, "test_merkle: %d of %d checks failed\n", g_fail, g_checks);
     return 1;
   }
   printf("test_merkle: all %d checks passed (round keys, %d permutation, %d compress, %d account vectors "
-         "incl. pack, example.json padding, io validation; CPU+GPU)\n",
+         "incl. pack, example.json padding, io validation, tree all levels, API; CPU+GPU)\n",
          g_checks, NUM_PERM_VECS, NUM_COMPRESS_VECS, NUM_ACCOUNT_VECS);
   return 0;
 }
