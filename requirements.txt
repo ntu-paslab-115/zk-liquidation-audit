@@ -1,0 +1,5 @@
+# Python 3.12 (see .python-version). Owner: member 6. Install: uv venv .venv --python 3.12 && uv pip install -r requirements.txt
+# Build tools (machines without them: CMake >= 3.28 is required by CMakeLists.txt)
+cmake==3.31.10
+ninja==1.13.2
+# Reference implementation / test vectors / plots: member 6 adds pinned packages here.

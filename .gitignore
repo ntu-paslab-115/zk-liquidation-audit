@@ -1,0 +1,47 @@
+# Only the shared core goes into git: sources, interfaces/, pinned version files
+# (CMakeLists.txt, go.mod/go.sum, requirements.txt, .python-version), env.sh, tools/, READMEs.
+# Everything below is per-machine or generated.
+
+# ---- local toolchains ----
+.venv/
+.cuda-12.4/
+.cuda-*/
+.go/
+.gopath/
+
+# ---- build outputs (any module) ----
+build/
+build-*/
+cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+*.o
+*.a
+*.so
+*.ptx
+*.cubin
+*.fatbin
+
+# ---- generated data ----
+out/
+*.bin
+*.wtns
+Testing/
+# Measurement results are kept: results/ (env records + CSVs used in the paper)
+
+# ---- Python / Go / Foundry caches ----
+__pycache__/
+*.pyc
+.pytest_cache/
+cache/
+broadcast/*/31337/
+
+# ---- editors / OS / profilers ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+*.nsys-rep
+*.ncu-rep
+*.qdrep
+*.sqlite

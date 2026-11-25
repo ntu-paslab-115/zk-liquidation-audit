@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "block_number": 123,
+  "price": "2000000000",
+  "maintenance_margin_bps": 500,
+  "decimals": { "collateral": 6, "size": 6, "price": 6 },
+  "n": 2,
+  "accounts": [
+    { "id": 0, "collateral": "500000000", "size": "1500000",  "entry_price": "1950000000" },
+    { "id": 1, "collateral": "200000000", "size": "-800000",  "entry_price": "2010000000" }
+  ]
+}
