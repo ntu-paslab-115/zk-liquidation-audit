@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {MockOracle} from "./MockOracle.sol";
+import {MockUSDC} from "./MockUSDC.sol";
 
 contract PerpMarket {
     struct Position {
@@ -17,37 +18,64 @@ contract PerpMarket {
     uint256 public constant BPS = 10_000;
 
     MockOracle public immutable oracle;
+    MockUSDC public immutable usdc;
     uint256 public immutable mmrBps;
     uint256 public immutable rewardBps;
 
     Position[] internal positions;
     uint256 public openCount;
-    mapping(address => uint256) public rewards;
+    uint256 public totalBadDebt;
 
     event PositionOpened(
         uint256 indexed id, address indexed owner, uint256 collateral, uint256 size, bool isLong, uint256 entryPrice
     );
+    event PositionClosed(uint256 indexed id, address indexed owner, uint256 price, uint256 payout);
     event Liquidated(uint256 indexed id, address indexed keeper, uint256 price, uint256 reward);
+    event BadDebt(uint256 indexed id, uint256 amount);
 
     error ZeroAmount();
     error UnhealthyAtOpen();
     error NotLiquidatable(uint256 id);
     error BadId(uint256 id);
+    error NotOwner(uint256 id);
+    error NotOpen(uint256 id);
+    error UnhealthyCannotClose(uint256 id);
+    error InsufficientLiquidity();
 
-    constructor(MockOracle oracle_, uint256 mmrBps_, uint256 rewardBps_) {
+    constructor(MockOracle oracle_, MockUSDC usdc_, uint256 mmrBps_, uint256 rewardBps_) {
         require(mmrBps_ > 0 && mmrBps_ < BPS, "mmr");
         require(rewardBps_ <= BPS, "reward");
         oracle = oracle_;
+        usdc = usdc_;
         mmrBps = mmrBps_;
         rewardBps = rewardBps_;
     }
 
     function openPosition(uint256 collateral, uint256 size, bool isLong) external returns (uint256 id) {
+        return _open(collateral, size, isLong);
+    }
+
+    function openPositionWithPermit(
+        uint256 collateral,
+        uint256 size,
+        bool isLong,
+        uint256 deadline,
+        uint8 v,
+        bytes32 r,
+        bytes32 s
+    ) external returns (uint256 id) {
+        usdc.permit(msg.sender, address(this), collateral, deadline, v, r, s);
+        return _open(collateral, size, isLong);
+    }
+
+    function _open(uint256 collateral, uint256 size, bool isLong) internal returns (uint256 id) {
         if (collateral == 0 || size == 0) revert ZeroAmount();
         require(collateral <= type(uint128).max && size <= type(uint128).max, "too large");
         uint256 price = oracle.price();
         require(price <= type(uint128).max, "price too large");
         if (!_healthy(collateral, size, price, isLong, price)) revert UnhealthyAtOpen();
+
+        usdc.transferFrom(msg.sender, address(this), collateral);
 
         id = positions.length;
         positions.push(
@@ -62,6 +90,23 @@ contract PerpMarket {
         );
         openCount++;
         emit PositionOpened(id, msg.sender, collateral, size, isLong, price);
+    }
+
+    function closePosition(uint256 id) external returns (uint256 payout) {
+        if (id >= positions.length) revert BadId(id);
+        Position storage p = positions[id];
+        if (p.owner != msg.sender) revert NotOwner(id);
+        if (!p.open) revert NotOpen(id);
+        uint256 price = oracle.price();
+        if (!_healthy(p.collateral, p.size, p.entryPrice, p.isLong, price)) revert UnhealthyCannotClose(id);
+
+        payout = uint256(_equityScaled(p.collateral, p.size, p.entryPrice, p.isLong, price)) / SCALE;
+        if (usdc.balanceOf(address(this)) < payout) revert InsufficientLiquidity();
+
+        p.open = false;
+        openCount--;
+        usdc.transfer(msg.sender, payout);
+        emit PositionClosed(id, msg.sender, price, payout);
     }
 
     function positionsLength() external view returns (uint256) {
@@ -88,11 +133,23 @@ contract PerpMarket {
     function liquidate(uint256 id) external {
         if (!isLiquidatable(id)) revert NotLiquidatable(id);
         Position storage p = positions[id];
+        uint256 price = oracle.price();
+        int256 eq = _equityScaled(p.collateral, p.size, p.entryPrice, p.isLong, price);
+
         p.open = false;
         openCount--;
+
         uint256 reward = uint256(p.collateral) * rewardBps / BPS;
-        rewards[msg.sender] += reward;
-        emit Liquidated(id, msg.sender, oracle.price(), reward);
+        uint256 left = eq > 0 ? uint256(eq) / SCALE : 0;
+        if (reward > left) reward = left;
+        if (reward > 0) usdc.transfer(msg.sender, reward);
+        emit Liquidated(id, msg.sender, price, reward);
+
+        if (eq < 0) {
+            uint256 debt = (uint256(-eq) + SCALE - 1) / SCALE;
+            totalBadDebt += debt;
+            emit BadDebt(id, debt);
+        }
     }
 
     function scanAll() external view returns (uint256 unhealthy) {

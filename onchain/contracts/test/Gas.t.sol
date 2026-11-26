@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {Test, console} from "forge-std/Test.sol";
 import {MockOracle} from "../src/MockOracle.sol";
 import {PerpMarket} from "../src/PerpMarket.sol";
+import {MockUSDC} from "../src/MockUSDC.sol";
 
 contract GasBench is Test {
     MockOracle oracle;
@@ -11,7 +12,10 @@ contract GasBench is Test {
 
     function setUp() public {
         oracle = new MockOracle(3000e6);
-        market = new PerpMarket(oracle, 500, 1000);
+        MockUSDC usdc = new MockUSDC();
+        market = new PerpMarket(oracle, usdc, 500, 1000);
+        usdc.mint(address(this), type(uint128).max);
+        usdc.approve(address(market), type(uint256).max);
     }
 
     function _open(uint256 from, uint256 to) internal {

@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-import hashlib
 import json
 import re
 import sys
 
-SNARK_SCALAR_FIELD = 21888242871839275222246405745257275088548364400416034343698204186575808495617
 SCALE = 10**6
 BPS = 10_000
 MMR_BPS = 500
@@ -64,14 +62,9 @@ def margin_scaled(a, price):
     return eq * BPS - abs(a["size"]) * price * MMR_BPS
 
 
-def placeholder_root(accts):
-    canon = json.dumps(accts, sort_keys=True, separators=(",", ":")).encode()
-    return int.from_bytes(hashlib.sha256(canon).digest(), "big") % SNARK_SCALAR_FIELD
-
-
 def main():
     if len(sys.argv) < 2:
-        print("usage: check_snapshot.py accounts.json [--root-only]")
+        print("usage: check_snapshot.py accounts.json")
         sys.exit(2)
     try:
         snap, accts, price, n = load(sys.argv[1])
@@ -79,16 +72,10 @@ def main():
         print(f"FORMAT ERROR : {e}")
         sys.exit(2)
 
-    root = placeholder_root(accts)
-    if "--root-only" in sys.argv:
-        print(root)
-        return
-
     bad = [a["id"] for a in accts if margin_scaled(a, price) < 0]
     print(f"accounts     : {len(accts)}（n = {n}，尾端補 {n - len(accts)} 個零帳戶）")
     print(f"price        : {price / SCALE:.2f} USD")
     print(f"block_number : {snap['block_number']}")
-    print(f"placeholder root (NOT Poseidon2): {root}")
     if bad:
         print(f"UNHEALTHY    : {len(bad)} 個帳戶 → 證明產生不出來。id = {bad[:20]}")
         sys.exit(1)
