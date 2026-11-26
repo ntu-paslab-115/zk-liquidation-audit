@@ -23,7 +23,7 @@ the json wins.
 From the repo root, in a shell where you ran `source env.sh`:
 
 ```bash
-# Normal build (top level). Currently blocked until witness/ exists (top-level add_subdirectory).
+# Normal build (top level): builds every module, including witness/
 cmake -S . -B build && cmake --build build -j && ctest --test-dir build
 
 # Standalone build of this module only (local GPU architecture only)
