@@ -2,9 +2,10 @@
 """Plot bench_merkle CSVs: kernel time vs N per variant, and speedup over the naive GPU version.
 
 usage: plot_speedup.py results/merkle/<run>.csv [more.csv ...] [--out fig.pdf] [--metric kernel|total|wall]
-                       [--tile 256]
+                       [--tile 256] [--layout soa]
   Several CSVs (e.g. different GPUs) are drawn on the same axes, one line style per GPU.
-  fused / fused_strided rows are filtered to one tile size (--tile, default 256).
+  fused / fused_strided rows are filtered to one tile size (--tile, default 256), and all rows to one
+  account layout (--layout, default soa = what the pipeline uses; CSVs from before the layout column are aos).
 
 Needs matplotlib (not pinned in requirements.txt yet: member 6 owns that file).
 
@@ -22,7 +23,7 @@ LABEL = {"naive": "naive (1 kernel / level)", "naive_graph": "naive + CUDA Graph
 COLOR = {"naive": "C0", "naive_graph": "C1", "fused": "C2", "fused_strided": "C3"}  # same color in both panels
 
 
-def load(path, tile):
+def load(path, tile, layout):
     rows = list(csv.DictReader(open(path)))
     if not rows:
         sys.exit(f"{path}: empty")
@@ -30,6 +31,8 @@ def load(path, tile):
     data = defaultdict(dict)  # variant -> n -> row
     for r in rows:
         if r["variant"].startswith("fused") and int(r["tile"]) != tile:
+            continue
+        if r.get("layout", "aos") != layout:
             continue
         data[r["variant"]][int(r["n"])] = r
     return gpu, data
@@ -41,6 +44,7 @@ def main():
     ap.add_argument("--out", default="merkle_speedup.pdf")
     ap.add_argument("--metric", choices=METRIC_COL, default="kernel")
     ap.add_argument("--tile", type=int, default=256)
+    ap.add_argument("--layout", choices=["aos", "soa"], default="soa")
     a = ap.parse_args()
     try:
         import matplotlib
@@ -53,7 +57,7 @@ def main():
     fig, (ax_t, ax_s) = plt.subplots(1, 2, figsize=(10, 4))
     styles = ["-", "--", ":", "-."]
     for k, path in enumerate(a.csv):
-        gpu, data = load(path, a.tile)
+        gpu, data = load(path, a.tile, a.layout)
         ls = styles[k % len(styles)]
         base = data.get("naive", {})
         for v, by_n in data.items():
