@@ -39,6 +39,40 @@ cmake -S merkle_tree -B build-merkle && cmake --build build-merkle -j && ctest -
 | `merkle_test_fr` | BN254 field arithmetic vs Python big integers (CPU and GPU) |
 | `merkle_test_merkle` | permutation, compress, pack, accounts.json loading and padding, **every tree level** of `account_vectors` (n = 2, 4), the API, and every builder variant vs the naive one for n = 1 .. 2^16 |
 
+### Memory and synchronization checks (compute-sanitizer)
+
+The tests check the values; compute-sanitizer checks for bugs that can give correct values by luck: out-of-bounds
+accesses, shared-memory races in the fused kernel, and misuse of `__syncthreads()`. Run it after changing a kernel.
+
+Use compute-sanitizer **2024.1 or newer**. Older versions (for example 2022.4.1 from Ubuntu's `nvidia-cuda-toolkit`)
+do not work with recent drivers: they fail with `Target application terminated before first instrumented API call`.
+Check with `compute-sanitizer --version`. If yours is too old, get the CUDA 12.4 one into the repo (no sudo;
+`.cuda-*/` is gitignored):
+
+```bash
+A=$([ "$(uname -m)" = aarch64 ] && echo linux-sbsa || echo linux-x86_64)
+D=.cuda-sanitizer-12.4 && mkdir -p $D && \
+curl -sfL https://developer.download.nvidia.com/compute/cuda/redist/cuda_sanitizer_api/$A/cuda_sanitizer_api-$A-12.4.127-archive.tar.xz \
+  | tar xJ -C $D --strip-components=1
+$D/compute-sanitizer/compute-sanitizer --version   # 2024.1.1
+```
+
+Then, from the repo root:
+
+```bash
+S=.cuda-sanitizer-12.4/compute-sanitizer/compute-sanitizer   # or just compute-sanitizer if yours is new enough
+$S --tool memcheck  build-merkle/test_merkle   # out-of-bounds / illegal accesses, CUDA API errors
+$S --tool racecheck build-merkle/test_merkle   # shared-memory data races
+$S --tool synccheck build-merkle/test_merkle   # invalid __syncthreads() use
+```
+
+Clean output ends with `ERROR SUMMARY: 0 errors` (memcheck, synccheck) and
+`RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)` (racecheck). The checks are dynamic, so they
+only cover what the tests run; `test_merkle` runs every variant and tile for n = 1 .. 2^16. They only find memory
+and synchronization bugs: whether the values are right is what the tests above check.
+
+Last run: 2026-11-26, RTX 4080 SUPER, driver 595.99, compute-sanitizer 2024.1.1: all three clean.
+
 ## Using it from your code
 
 CMake: link the `merkle` target (it brings the include path and the CUDA runtime).
