@@ -60,6 +60,28 @@ enum {
  * TODO(待確認: 成員 4 是否同意這個介面；成員 3/5 是否需要 Merkle 路徑) */
 int build_merkle(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream);
 
+/* Accounts in SoA layout (one device array per field), the layout of member 2's witness module:
+ * same fields, types and order as zkla::AccountsDev in witness/include/witness.h, so the pipeline
+ * can build the tree from the same device copy the witness kernel reads:
+ *   const zkla::AccountsDev& v = dacc.view();
+ *   MerkleAccountsSoA s = {v.id, v.collateral, v.size_abs, v.entry_price, v.is_short};
+ *   build_merkle_soa(&s, (uint32_t)v.n, d_tree, stream);
+ * Element i of every array is account i (padded, id[i] == i). Required, as for build_merkle and not
+ * checked on the device: id[i] < 2^16 and is_short[i] is 0 or 1 (both hold for accounts loaded by
+ * zkla::load_accounts or merkle_load_accounts); otherwise the pack, and so the root, is wrong.
+ * TODO(待確認: 成員 2 — 共用的帳戶定義要放哪個 header（interfaces/ 底下？）；定案後改成直接用那份定義) */
+typedef struct {
+  const uint64_t* id;
+  const uint64_t* collateral;
+  const uint64_t* size_abs;
+  const uint64_t* entry_price;
+  const uint8_t* is_short;
+} MerkleAccountsSoA;
+
+/* build_merkle_soa: same as build_merkle, from SoA device arrays. The pointers inside *d_accounts are
+ * device memory; the struct itself is read on the host during the call (it may be a local variable). */
+int build_merkle_soa(const MerkleAccountsSoA* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream);
+
 /* build_merkle_host: host memory in and out, synchronous, for tests and comparisons (member 6).
  *   h_accounts: exactly n accounts in host memory, already padded. Checked on the host first:
  *               id == index, is_short is 0 or 1.

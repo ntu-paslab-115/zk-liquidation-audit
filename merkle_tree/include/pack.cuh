@@ -7,8 +7,19 @@
 #include "fr.cuh"
 #include "merkle.h"
 
-// Returns pack in standard form (convert with fr_to_mont before hashing).
-FR_HD fr_t account_pack(const Account& a) {
-  uint64_t v[4] = {a.collateral, a.size_abs, a.entry_price, (uint64_t)a.id | ((uint64_t)a.is_short << 16)};
+// Returns pack in standard form (convert with fr_to_mont before hashing). Needs id < 2^16 and
+// is_short in {0, 1} (spec limits), otherwise the two fields overlap in limb 3.
+FR_HD fr_t account_pack_fields(uint64_t collateral, uint64_t size_abs, uint64_t entry_price, uint64_t id,
+                               uint64_t is_short) {
+  uint64_t v[4] = {collateral, size_abs, entry_price, id | (is_short << 16)};
   return fr_from_u64x4(v);
+}
+
+FR_HD fr_t account_pack(const Account& a) {
+  return account_pack_fields(a.collateral, a.size_abs, a.entry_price, a.id, a.is_short);
+}
+
+// SoA layout (member 2's): account i is element i of every array.
+FR_HD fr_t account_pack_soa(const MerkleAccountsSoA& s, uint32_t i) {
+  return account_pack_fields(s.collateral[i], s.size_abs[i], s.entry_price[i], s.id[i], s.is_short[i]);
 }

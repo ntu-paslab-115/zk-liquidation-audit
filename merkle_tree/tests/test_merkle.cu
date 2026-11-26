@@ -10,7 +10,8 @@
 //      example.json (n = 1024) GPU vs CPU build of the same code
 //   7. build_merkle_host (root + tree) vs spec vectors; argument checks of both entry points
 //   8. every builder variant (naive, naive + CUDA Graph, fused for every tile size, compact and
-//      strided): every level vs account_vectors, and every node vs naive for n = 2^0 .. 2^16
+//      strided), with AoS and SoA input (build_merkle / build_merkle_soa): every level vs
+//      account_vectors, and every node vs naive (AoS) for n = 2^0 .. 2^16
 // Exit code 0 = all passed.
 #include <cstdio>
 #include <cstdlib>
@@ -292,33 +293,70 @@ static const Builder kApi = {"build_merkle", Builder::API, {}};
 
 // Build the tree of `n` host accounts on a non-default stream, the way the pipeline calls it (async
 // copies on the same stream, one sync at the end); returns the 2n-1 nodes.
-static std::vector<Fr> gpu_tree(const Account* acc, uint32_t n, const Builder& b = kApi) {
-  Account* d_acc;
+// Device copy of the accounts in SoA layout (member 2's): one allocation, five arrays.
+struct DeviceSoA {
+  void* buf = nullptr;
+  MerkleAccountsSoA view = {};
+};
+static DeviceSoA upload_soa(const Account* acc, uint32_t n, cudaStream_t s) {
+  std::vector<uint64_t> u64(4 * (size_t)n);  // id, collateral, size_abs, entry_price
+  std::vector<uint8_t> u8(n);
+  for (uint32_t i = 0; i < n; i++) {
+    u64[i] = acc[i].id;
+    u64[n + i] = acc[i].collateral;
+    u64[2 * (size_t)n + i] = acc[i].size_abs;
+    u64[3 * (size_t)n + i] = acc[i].entry_price;
+    u8[i] = (uint8_t)acc[i].is_short;
+  }
+  DeviceSoA d;
+  CUDA_CHECK(cudaMalloc(&d.buf, sizeof(uint64_t) * u64.size() + n));
+  uint64_t* p = (uint64_t*)d.buf;
+  d.view = {p, p + n, p + 2 * (size_t)n, p + 3 * (size_t)n, (const uint8_t*)(p + 4 * (size_t)n)};
+  CUDA_CHECK(cudaMemcpyAsync(p, u64.data(), sizeof(uint64_t) * u64.size(), cudaMemcpyHostToDevice, s));
+  CUDA_CHECK(cudaMemcpyAsync(p + 4 * (size_t)n, u8.data(), n, cudaMemcpyHostToDevice, s));
+  CUDA_CHECK(cudaStreamSynchronize(s));  // u64 / u8 are freed on return
+  return d;
+}
+
+// Build the tree of `n` host accounts on a non-default stream, the way the pipeline calls it (async
+// copies on the same stream, one sync at the end); returns the 2n-1 nodes. soa = true uploads the
+// accounts in member 2's SoA layout and builds from that (build_merkle_soa for the API builder).
+static std::vector<Fr> gpu_tree(const Account* acc, uint32_t n, const Builder& b = kApi, bool soa = false) {
+  Account* d_acc = nullptr;
+  DeviceSoA d_soa;
   Fr* d_tree;
   cudaStream_t s;
   std::vector<Fr> tree(2 * (size_t)n - 1);
   CUDA_CHECK(cudaStreamCreate(&s));
-  CUDA_CHECK(cudaMalloc(&d_acc, sizeof(Account) * n));
   CUDA_CHECK(cudaMalloc(&d_tree, sizeof(Fr) * tree.size()));
   CUDA_CHECK(cudaMemsetAsync(d_tree, 0xff, sizeof(Fr) * tree.size(), s));  // garbage, so unwritten nodes show up
-  CUDA_CHECK(cudaMemcpyAsync(d_acc, acc, sizeof(Account) * n, cudaMemcpyHostToDevice, s));
+  LeafSource src;
+  if (soa) {
+    d_soa = upload_soa(acc, n, s);
+    src = leaves_soa(d_soa.view);
+  } else {
+    CUDA_CHECK(cudaMalloc(&d_acc, sizeof(Account) * n));
+    CUDA_CHECK(cudaMemcpyAsync(d_acc, acc, sizeof(Account) * n, cudaMemcpyHostToDevice, s));
+    src = leaves_aos(d_acc);
+  }
   int rc = MERKLE_OK;
   cudaGraphExec_t exec = nullptr;
-  if (b.kind == Builder::API) rc = build_merkle(d_acc, n, d_tree, s);
-  if (b.kind == Builder::OPTIONS) rc = build_merkle_with(d_acc, n, d_tree, s, b.opt);
+  if (b.kind == Builder::API) rc = soa ? build_merkle_soa(&d_soa.view, n, d_tree, s) : build_merkle(d_acc, n, d_tree, s);
+  if (b.kind == Builder::OPTIONS) rc = build_merkle_with(src, n, d_tree, s, b.opt);
   if (b.kind == Builder::GRAPH) {
-    rc = merkle_naive_graph_create(d_acc, n, d_tree, &exec) == cudaSuccess ? MERKLE_OK : MERKLE_ERR_CUDA;
+    rc = merkle_naive_graph_create(src, n, d_tree, &exec) == cudaSuccess ? MERKLE_OK : MERKLE_ERR_CUDA;
     if (rc == MERKLE_OK) CUDA_CHECK(cudaGraphLaunch(exec, s));
   }
   g_checks++;
   if (rc != MERKLE_OK) {
     g_fail++;
-    fprintf(stderr, "FAIL %s n=%u returned %d\n", b.name, n, rc);
+    fprintf(stderr, "FAIL %s%s n=%u returned %d\n", b.name, soa ? " (soa)" : "", n, rc);
   }
   CUDA_CHECK(cudaMemcpyAsync(tree.data(), d_tree, sizeof(Fr) * tree.size(), cudaMemcpyDeviceToHost, s));
   CUDA_CHECK(cudaStreamSynchronize(s));
   if (exec) cudaGraphExecDestroy(exec);
   cudaFree(d_acc);
+  cudaFree(d_soa.buf);
   cudaFree(d_tree);
   cudaStreamDestroy(s);
   return tree;
@@ -504,10 +542,13 @@ static void test_variants() {
       const AccountVecEntry& x = av.accounts[i];
       acc[i] = {x.collateral, x.size_abs, x.entry_price, x.id, x.is_short};
     }
-    for (const Builder& b : vars) {
-      char what[80];
-      snprintf(what, sizeof what, "%s n=%u", b.name, av.n);
-      check_tree(what, av.n, gpu_tree(acc.data(), av.n, b), av.tree);
+    for (int soa = 0; soa <= 1; soa++) {
+      for (const Builder& b : vars) {
+        char what[80];
+        snprintf(what, sizeof what, "%s%s n=%u", b.name, soa ? " (soa)" : "", av.n);
+        check_tree(what, av.n, gpu_tree(acc.data(), av.n, b, soa), av.tree);
+      }
+      check_tree(soa ? "build_merkle_soa" : "build_merkle", av.n, gpu_tree(acc.data(), av.n, kApi, soa), av.tree);
     }
   }
   for (uint32_t n = 1; n <= MERKLE_MAX_N; n *= 2) {
@@ -515,7 +556,13 @@ static void test_variants() {
     std::vector<Fr> want = gpu_tree(acc.data(), n, vars[0]);
     if (n <= 1024) check_same_tree("naive vs cpu", n, want, cpu_tree(acc.data(), n));
     for (size_t k = 1; k < vars.size(); k++) check_same_tree(vars[k].name, n, gpu_tree(acc.data(), n, vars[k]), want);
+    for (size_t k = 0; k < vars.size(); k++) {
+      char what[80];
+      snprintf(what, sizeof what, "%s (soa)", vars[k].name);
+      check_same_tree(what, n, gpu_tree(acc.data(), n, vars[k], true), want);
+    }
     check_same_tree("build_merkle (default)", n, gpu_tree(acc.data(), n), want);
+    check_same_tree("build_merkle_soa (default)", n, gpu_tree(acc.data(), n, kApi, true), want);
   }
 
   // Invalid tile sizes are rejected.
@@ -528,6 +575,27 @@ static void test_variants() {
   check_u64("tile=3", 0, build_merkle_with(d_acc, 4, d_tree, 0, {MERKLE_FUSED, 3, true}), MERKLE_ERR_INVALID);
   check_u64("tile=1024", 0, build_merkle_with(d_acc, 4, d_tree, 0, {MERKLE_FUSED, 1024, true}), MERKLE_ERR_INVALID);
   check_u64("variant=7", 0, build_merkle_with(d_acc, 4, d_tree, 0, {(MerkleVariant)7, 256, true}), MERKLE_ERR_INVALID);
+
+  // build_merkle_soa argument checks: NULL struct, any NULL array, bad n, NULL tree.
+  uint64_t* d_u64 = nullptr;
+  uint8_t* d_u8 = nullptr;
+  CUDA_CHECK(cudaMalloc(&d_u64, sizeof(uint64_t) * 4));
+  CUDA_CHECK(cudaMalloc(&d_u8, 4));
+  const MerkleAccountsSoA ok = {d_u64, d_u64, d_u64, d_u64, d_u8};
+  check_u64("soa NULL struct", 0, build_merkle_soa(nullptr, 4, d_tree, 0), MERKLE_ERR_INVALID);
+  for (int f = 0; f < 5; f++) {
+    MerkleAccountsSoA bad = ok;
+    if (f == 0) bad.id = nullptr;
+    if (f == 1) bad.collateral = nullptr;
+    if (f == 2) bad.size_abs = nullptr;
+    if (f == 3) bad.entry_price = nullptr;
+    if (f == 4) bad.is_short = nullptr;
+    check_u64("soa NULL array", f, build_merkle_soa(&bad, 4, d_tree, 0), MERKLE_ERR_INVALID);
+  }
+  check_u64("soa n=6", 0, build_merkle_soa(&ok, 6, d_tree, 0), MERKLE_ERR_INVALID);
+  check_u64("soa NULL tree", 0, build_merkle_soa(&ok, 4, nullptr, 0), MERKLE_ERR_INVALID);
+  cudaFree(d_u64);
+  cudaFree(d_u8);
   cudaFree(d_tree);
   cudaFree(d_acc);
 }
@@ -548,7 +616,7 @@ int main() {
     return 1;
   }
   printf("test_merkle: all %d checks passed (round keys, %d permutation, %d compress, %d account vectors "
-         "incl. pack, example.json padding, io validation, tree all levels, API, all variants n=1..2^16; CPU+GPU)\n",
+         "incl. pack, example.json padding, io validation, tree all levels, API, all variants AoS+SoA n=1..2^16; CPU+GPU)\n",
          g_checks, NUM_PERM_VECS, NUM_COMPRESS_VECS, NUM_ACCOUNT_VECS);
   return 0;
 }

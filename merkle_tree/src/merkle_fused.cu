@@ -61,7 +61,7 @@ __host__ __device__ inline size_t level_offset(uint32_t n, uint32_t l) { return 
 // block; builds levels base+1 .. base+log2(m) and writes them to d_tree.
 template <bool kFromAccounts, bool kCompact>
 __global__ void __launch_bounds__(kMaxTile, ZKLA_FUSED_MIN_BLOCKS)
-    k_subtree(const Account* __restrict__ accounts, uint32_t n, uint32_t base, Fr* __restrict__ tree) {
+    k_subtree(LeafSource src, uint32_t n, uint32_t base, Fr* __restrict__ tree) {
   // Dynamic shared memory (m nodes, Montgomery form); declared as raw words, viewed as fr_t.
   extern __shared__ uint4 smem_raw[];
   fr_t* sh = reinterpret_cast<fr_t*>(smem_raw);
@@ -71,7 +71,8 @@ __global__ void __launch_bounds__(kMaxTile, ZKLA_FUSED_MIN_BLOCKS)
 
   fr_t x;
   if (kFromAccounts) {
-    x = poseidon2_compress(fr_to_mont(account_pack(accounts[g])), fr_zero());  // 0 is 0 in Montgomery form
+    const fr_t pack = src.aos ? account_pack(src.aos[g]) : account_pack_soa(src.soa, g);
+    x = poseidon2_compress(fr_to_mont(pack), fr_zero());  // 0 is 0 in Montgomery form
     store_std(tree[g], x);
   } else {
     x = load_mont(tree[level_offset(n, base) + g]);
@@ -111,14 +112,14 @@ __global__ void __launch_bounds__(kMaxTile, ZKLA_FUSED_MIN_BLOCKS)
 }
 
 template <bool kCompact>
-cudaError_t launch_pass(bool from_accounts, const Account* acc, uint32_t n, uint32_t base, uint32_t m, Fr* tree,
+cudaError_t launch_pass(bool from_accounts, const LeafSource& src, uint32_t n, uint32_t base, uint32_t m, Fr* tree,
                         cudaStream_t s) {
   const uint32_t width = n >> base;
   const size_t smem = sizeof(fr_t) * m;
   if (from_accounts)
-    k_subtree<true, kCompact><<<width / m, m, smem, s>>>(acc, n, base, tree);
+    k_subtree<true, kCompact><<<width / m, m, smem, s>>>(src, n, base, tree);
   else
-    k_subtree<false, kCompact><<<width / m, m, smem, s>>>(acc, n, base, tree);
+    k_subtree<false, kCompact><<<width / m, m, smem, s>>>(src, n, base, tree);
   return cudaGetLastError();
 }
 
@@ -130,7 +131,7 @@ inline uint32_t log2u(uint32_t x) {
 
 }  // namespace
 
-cudaError_t merkle_fused_launch(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream,
+cudaError_t merkle_fused_launch(const LeafSource& leaves, uint32_t n, Fr* d_tree, cudaStream_t stream,
                                 uint32_t tile, bool compact) {
   if (tile < 2 || tile > kMaxTile || (tile & (tile - 1))) return cudaErrorInvalidValue;
   uint32_t base = 0;  // level the next pass starts from
@@ -138,8 +139,8 @@ cudaError_t merkle_fused_launch(const Account* d_accounts, uint32_t n, Fr* d_tre
     // A pass needs a full tile per block; when fewer nodes are left, one block takes all of them.
     const uint32_t width = n >> base;
     const uint32_t m = width < tile ? width : tile;
-    cudaError_t e = compact ? launch_pass<true>(first, d_accounts, n, base, m, d_tree, stream)
-                            : launch_pass<false>(first, d_accounts, n, base, m, d_tree, stream);
+    cudaError_t e = compact ? launch_pass<true>(first, leaves, n, base, m, d_tree, stream)
+                            : launch_pass<false>(first, leaves, n, base, m, d_tree, stream);
     if (e != cudaSuccess) return e;
     base += log2u(m);
   }

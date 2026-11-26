@@ -26,10 +26,10 @@ __device__ inline fr_t load_mont(const Fr& x) { return fr_to_mont(fr_from_u64x4(
 __device__ inline void store_std(Fr& dst, const fr_t& x_mont) { fr_to_u64x4(fr_from_mont(x_mont), dst.limb); }
 
 // tree[i] = Compress(pack(account[i]), 0) for i < n
-__global__ void k_leaves(const Account* __restrict__ accounts, uint32_t n, Fr* __restrict__ leaves) {
+__global__ void k_leaves(LeafSource src, uint32_t n, Fr* __restrict__ leaves) {
   uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= n) return;
-  fr_t pack = fr_to_mont(account_pack(accounts[i]));
+  fr_t pack = fr_to_mont(src.aos ? account_pack(src.aos[i]) : account_pack_soa(src.soa, i));
   store_std(leaves[i], poseidon2_compress(pack, fr_zero()));  // 0 is 0 in Montgomery form too
 }
 
@@ -44,8 +44,8 @@ inline uint32_t blocks_for(uint32_t threads) { return (threads + kBlock - 1) / k
 
 }  // namespace
 
-cudaError_t merkle_naive_launch(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream) {
-  k_leaves<<<blocks_for(n), kBlock, 0, stream>>>(d_accounts, n, d_tree);
+cudaError_t merkle_naive_launch(const LeafSource& leaves, uint32_t n, Fr* d_tree, cudaStream_t stream) {
+  k_leaves<<<blocks_for(n), kBlock, 0, stream>>>(leaves, n, d_tree);
   cudaError_t e = cudaGetLastError();
   if (e != cudaSuccess) return e;
 
@@ -62,14 +62,14 @@ cudaError_t merkle_naive_launch(const Account* d_accounts, uint32_t n, Fr* d_tre
 
 // Record the naive launches into a CUDA Graph. Capture needs a non-default stream; the captured
 // kernels are not executed during capture, only recorded.
-cudaError_t merkle_naive_graph_create(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaGraphExec_t* out) {
+cudaError_t merkle_naive_graph_create(const LeafSource& leaves, uint32_t n, Fr* d_tree, cudaGraphExec_t* out) {
   cudaStream_t s;
   cudaError_t e = cudaStreamCreateWithFlags(&s, cudaStreamNonBlocking);
   if (e != cudaSuccess) return e;
   cudaGraph_t g = nullptr;
   e = cudaStreamBeginCapture(s, cudaStreamCaptureModeThreadLocal);
   if (e == cudaSuccess) {
-    cudaError_t launch = merkle_naive_launch(d_accounts, n, d_tree, s);
+    cudaError_t launch = merkle_naive_launch(leaves, n, d_tree, s);
     e = cudaStreamEndCapture(s, &g);  // always end the capture, even if a launch failed
     if (e == cudaSuccess) e = launch;
   }

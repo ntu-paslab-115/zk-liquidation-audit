@@ -1,4 +1,5 @@
-// Public entry points: build_merkle (device in/out, async) and build_merkle_host (host in/out, sync).
+// Public entry points: build_merkle / build_merkle_soa (device in/out, async; AoS / SoA accounts) and
+// build_merkle_host (host in/out, sync).
 // Declared in include/merkle.h. Must not depend on ICICLE.
 #include <cstring>
 
@@ -19,17 +20,20 @@ struct DeviceBuffer {
 
 }  // namespace
 
-int build_merkle_with(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream,
+int build_merkle_with(const LeafSource& leaves, uint32_t n, Fr* d_tree, cudaStream_t stream,
                       const MerkleOptions& opt) {
-  if (!d_accounts || !d_tree || !valid_n(n)) return MERKLE_ERR_INVALID;
+  const MerkleAccountsSoA& s = leaves.soa;
+  const bool have_accounts =
+      leaves.aos || (s.id && s.collateral && s.size_abs && s.entry_price && s.is_short);
+  if (!have_accounts || !d_tree || !valid_n(n)) return MERKLE_ERR_INVALID;
   cudaError_t e;
   switch (opt.variant) {
     case MERKLE_NAIVE:
-      e = merkle_naive_launch(d_accounts, n, d_tree, stream);
+      e = merkle_naive_launch(leaves, n, d_tree, stream);
       break;
     case MERKLE_FUSED:
       if (opt.tile < 2 || opt.tile > kMaxTile || (opt.tile & (opt.tile - 1))) return MERKLE_ERR_INVALID;
-      e = merkle_fused_launch(d_accounts, n, d_tree, stream, opt.tile, opt.compact);
+      e = merkle_fused_launch(leaves, n, d_tree, stream, opt.tile, opt.compact);
       break;
     default:
       return MERKLE_ERR_INVALID;
@@ -39,7 +43,15 @@ int build_merkle_with(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStr
 
 // Default: fused, tile 256, compact (see MerkleOptions; chosen from bench_merkle results).
 extern "C" int build_merkle(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream) {
-  return build_merkle_with(d_accounts, n, d_tree, stream, MerkleOptions{});
+  if (!d_accounts) return MERKLE_ERR_INVALID;
+  return build_merkle_with(leaves_aos(d_accounts), n, d_tree, stream, MerkleOptions{});
+}
+
+// SoA input (member 2's layout), for the pipeline: the tree is built from the same device copy of the
+// accounts the witness kernel reads, so the accounts are loaded and copied to the GPU once.
+extern "C" int build_merkle_soa(const MerkleAccountsSoA* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream) {
+  if (!d_accounts) return MERKLE_ERR_INVALID;
+  return build_merkle_with(leaves_soa(*d_accounts), n, d_tree, stream, MerkleOptions{});
 }
 
 extern "C" int build_merkle_host(const Account* h_accounts, uint32_t n, Fr* h_root, Fr* h_tree) {

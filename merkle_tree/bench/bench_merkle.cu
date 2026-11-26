@@ -1,15 +1,18 @@
 // Benchmark of the GPU Merkle tree builders. Writes one CSV row per (variant, n).
 //
 // usage: bench_merkle [--log-min 10] [--log-max 16] [--reps 50] [--warmup 5] [--out file.csv]
-//                     [--variants naive,naive_graph,fused,fused_strided] [--tiles 256]
+//                     [--variants naive,naive_graph,fused,fused_strided] [--tiles 256] [--layout aos,soa]
 //   variants: naive        1 leaf kernel + 1 kernel per level (merkle_naive.cu)
 //             naive_graph  the same kernels recorded once into a CUDA Graph, 1 cudaGraphLaunch
 //             fused        shared-memory subtree per block, compact threads (merkle_fused.cu)
 //             fused_strided  fused with the divergent strided indexing (ablation of "compact")
 //   --tiles applies to fused / fused_strided: one row per tile size (e.g. --tiles 32,64,128,256,512).
+//   --layout: account layout the tree is built from. aos = Account array (build_merkle), soa = one
+//             array per field, member 2's layout (build_merkle_soa; what the pipeline uses). One row per
+//             layout. H2D copies the whole input in either layout (32 bytes / account AoS, 33 SoA).
 //
 // Method, per (variant, n):
-//   - Input: n accounts in pinned host memory (deterministic contents; Poseidon2 runs in constant
+//   - Input: n accounts in pinned host memory (AoS and SoA copies of the same accounts) (deterministic contents; Poseidon2 runs in constant
 //     time, so the values do not affect the timing). Device buffers allocated once, outside timing.
 //   - Correctness gate: before timing, the variant's whole tree must equal naive's; otherwise abort.
 //   - `warmup` untimed runs, then `reps` timed runs. Each run, on one stream:
@@ -46,6 +49,7 @@ struct Args {
   std::string out;  // empty = stdout
   std::vector<std::string> variants = {"naive", "naive_graph", "fused", "fused_strided"};
   std::vector<uint32_t> tiles = {256};
+  std::vector<std::string> layouts = {"aos", "soa"};
 };
 
 std::vector<std::string> split(const std::string& s) {
@@ -77,6 +81,7 @@ Args parse(int argc, char** argv) {
     else if (k == "--warmup") a.warmup = atoi(v.c_str());
     else if (k == "--out") a.out = v;
     else if (k == "--variants") a.variants = split(v);
+    else if (k == "--layout") a.layouts = split(v);
     else if (k == "--tiles") {
       a.tiles.clear();
       for (auto& t : split(v)) a.tiles.push_back((uint32_t)atoi(t.c_str()));
@@ -86,6 +91,8 @@ Args parse(int argc, char** argv) {
   if (a.reps < 1 || a.warmup < 0) usage("need reps >= 1, warmup >= 0");
   for (auto& v : a.variants)
     if (v != "naive" && v != "naive_graph" && v != "fused" && v != "fused_strided") usage(("unknown variant " + v).c_str());
+  for (auto& l : a.layouts)
+    if (l != "aos" && l != "soa") usage(("unknown layout " + l).c_str());
   for (uint32_t t : a.tiles)
     if (t < 2 || t > kMaxTile || (t & (t - 1))) usage("tiles must be powers of two in [2, 512]");
   return a;
@@ -148,7 +155,7 @@ int main(int argc, char** argv) {
   FILE* out = args.out.empty() ? stdout : fopen(args.out.c_str(), "w");
   if (!out) usage(("cannot open " + args.out).c_str());
   fprintf(out,
-          "gpu,cc,cuda_runtime,nvcc,variant,tile,compact,n,launches,reps,warmup,setup_ms,"
+          "gpu,cc,cuda_runtime,nvcc,variant,layout,tile,compact,n,launches,reps,warmup,setup_ms,"
           "h2d_ms_median,kernel_ms_median,total_ms_median,wall_ms_median,kernel_ms_min,kernel_ms_max\n");
 
   const uint32_t n_max = 1u << args.log_max;
@@ -157,6 +164,11 @@ int main(int argc, char** argv) {
   Fr *d_tree, *d_ref;
   CUDA_CHECK(cudaMallocHost(&h_acc, sizeof(Account) * n_max));  // pinned: full-speed, async H2D
   CUDA_CHECK(cudaMalloc(&d_acc, sizeof(Account) * n_max));
+  // SoA copy: id, collateral, size_abs, entry_price (uint64 each), then is_short (uint8), contiguous.
+  const size_t soa_bytes_max = (4 * sizeof(uint64_t) + 1) * (size_t)n_max;
+  uint8_t *h_soa, *d_soa;
+  CUDA_CHECK(cudaMallocHost(&h_soa, soa_bytes_max));
+  CUDA_CHECK(cudaMalloc(&d_soa, soa_bytes_max));
   CUDA_CHECK(cudaMalloc(&d_tree, sizeof(Fr) * (2 * (size_t)n_max - 1)));
   CUDA_CHECK(cudaMalloc(&d_ref, sizeof(Fr) * (2 * (size_t)n_max - 1)));
   cudaStream_t s;
@@ -171,24 +183,43 @@ int main(int argc, char** argv) {
     const size_t nodes = 2 * (size_t)n - 1;
     fill_accounts(h_acc, n);
     CUDA_CHECK(cudaMemcpy(d_acc, h_acc, sizeof(Account) * n, cudaMemcpyHostToDevice));
+    uint64_t* hs = (uint64_t*)h_soa;
+    for (uint32_t i = 0; i < n; i++) {
+      hs[i] = h_acc[i].id;
+      hs[n + i] = h_acc[i].collateral;
+      hs[2 * (size_t)n + i] = h_acc[i].size_abs;
+      hs[3 * (size_t)n + i] = h_acc[i].entry_price;
+      ((uint8_t*)(hs + 4 * (size_t)n))[i] = (uint8_t)h_acc[i].is_short;
+    }
+    const size_t soa_bytes = (4 * sizeof(uint64_t) + 1) * (size_t)n;
+    const uint64_t* ds = (const uint64_t*)d_soa;
+    const MerkleAccountsSoA soa_view = {ds, ds + n, ds + 2 * (size_t)n, ds + 3 * (size_t)n,
+                                        (const uint8_t*)(ds + 4 * (size_t)n)};
+    CUDA_CHECK(cudaMemcpy(d_soa, h_soa, soa_bytes, cudaMemcpyHostToDevice));
     // Reference tree for the correctness gate.
     if (build_merkle_with(d_acc, n, d_ref, s, {MERKLE_NAIVE, 0, true}) != MERKLE_OK) usage("naive build failed");
     CUDA_CHECK(cudaStreamSynchronize(s));
     std::vector<Fr> ref(nodes), got(nodes);
     CUDA_CHECK(cudaMemcpy(ref.data(), d_ref, sizeof(Fr) * nodes, cudaMemcpyDeviceToHost));
 
+    for (const std::string& layout : args.layouts)
     for (const Config& c : configs) {
+      const bool soa = layout == "soa";
+      const LeafSource src = soa ? leaves_soa(soa_view) : leaves_aos(d_acc);
+      const void* h_in = soa ? (const void*)h_soa : (const void*)h_acc;
+      void* d_in = soa ? (void*)d_soa : (void*)d_acc;
+      const size_t in_bytes = soa ? soa_bytes : sizeof(Account) * n;
       cudaGraphExec_t exec = nullptr;
       double setup_ms = 0;
       if (c.graph) {
         auto t0 = std::chrono::steady_clock::now();
-        CUDA_CHECK(merkle_naive_graph_create(d_acc, n, d_tree, &exec));
+        CUDA_CHECK(merkle_naive_graph_create(src, n, d_tree, &exec));
         setup_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
       }
       auto build = [&]() {
         if (c.graph) {
           CUDA_CHECK(cudaGraphLaunch(exec, s));
-        } else if (build_merkle_with(d_acc, n, d_tree, s, c.opt) != MERKLE_OK) {
+        } else if (build_merkle_with(src, n, d_tree, s, c.opt) != MERKLE_OK) {
           usage("build failed");
         }
       };
@@ -199,7 +230,8 @@ int main(int argc, char** argv) {
       CUDA_CHECK(cudaStreamSynchronize(s));
       CUDA_CHECK(cudaMemcpy(got.data(), d_tree, sizeof(Fr) * nodes, cudaMemcpyDeviceToHost));
       if (memcmp(got.data(), ref.data(), sizeof(Fr) * nodes) != 0) {
-        fprintf(stderr, "bench_merkle: %s tile=%u n=%u differs from naive, aborting\n", c.variant.c_str(), c.opt.tile, n);
+        fprintf(stderr, "bench_merkle: %s %s tile=%u n=%u differs from naive, aborting\n", c.variant.c_str(),
+                layout.c_str(), c.opt.tile, n);
         return 1;
       }
 
@@ -207,7 +239,7 @@ int main(int argc, char** argv) {
       for (int r = 0; r < args.warmup + args.reps; r++) {
         auto w0 = std::chrono::steady_clock::now();
         CUDA_CHECK(cudaEventRecord(e0, s));
-        CUDA_CHECK(cudaMemcpyAsync(d_acc, h_acc, sizeof(Account) * n, cudaMemcpyHostToDevice, s));
+        CUDA_CHECK(cudaMemcpyAsync(d_in, h_in, in_bytes, cudaMemcpyHostToDevice, s));
         CUDA_CHECK(cudaEventRecord(e1, s));
         build();
         CUDA_CHECK(cudaEventRecord(e2, s));
@@ -226,8 +258,8 @@ int main(int argc, char** argv) {
       if (exec) CUDA_CHECK(cudaGraphExecDestroy(exec));
 
       const bool fused = c.opt.variant == MERKLE_FUSED;
-      fprintf(out, "\"%s\",%d.%d,%d,%d.%d,%s,%s,%s,%u,%u,%d,%d,%.4f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f\n", prop.name,
-              prop.major, prop.minor, rt, __CUDACC_VER_MAJOR__, __CUDACC_VER_MINOR__, c.variant.c_str(),
+      fprintf(out, "\"%s\",%d.%d,%d,%d.%d,%s,%s,%s,%s,%u,%u,%d,%d,%.4f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f\n", prop.name,
+              prop.major, prop.minor, rt, __CUDACC_VER_MAJOR__, __CUDACC_VER_MINOR__, c.variant.c_str(), layout.c_str(),
               fused ? std::to_string(c.opt.tile).c_str() : "", fused ? (c.opt.compact ? "1" : "0") : "", n,
               launches(c, n), args.reps, args.warmup, setup_ms, median(h2d), median(kern), median(total), median(wall),
               *std::min_element(kern.begin(), kern.end()), *std::max_element(kern.begin(), kern.end()));
@@ -236,6 +268,8 @@ int main(int argc, char** argv) {
   }
   if (out != stdout) fclose(out);
   cudaFreeHost(h_acc);
+  cudaFreeHost(h_soa);
+  cudaFree(d_soa);
   cudaFree(d_acc);
   cudaFree(d_tree);
   cudaFree(d_ref);
