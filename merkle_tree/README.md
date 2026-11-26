@@ -17,7 +17,6 @@ the json wins.
 - [API reference](#api-reference)
 - [Benchmark](#benchmark) (member 6: comparisons and ablation)
 - [How it works](#how-it-works)
-- [Open questions](#open-questions)
 
 ## Build and test
 
@@ -37,7 +36,7 @@ cmake -S merkle_tree -B build-merkle && cmake --build build-merkle -j && ctest -
 | --- | --- |
 | `merkle_params_up_to_date` | `params/poseidon2_bn254_w2.h` still matches the round keys in `zk_interface.json` |
 | `merkle_test_fr` | BN254 field arithmetic vs Python big integers (CPU and GPU) |
-| `merkle_test_merkle` | permutation, compress, pack, accounts.json loading and padding, **every tree level** of `account_vectors` (n = 2, 4), the API, and every builder variant vs the naive one for n = 1 .. 2^16 |
+| `merkle_test_merkle` | permutation, compress, pack, accounts.json loading and padding, **every tree level** of `account_vectors` (n = 2, 4), the API, and every builder variant, from both account layouts (AoS and SoA), vs the naive one for n = 1 .. 2^16 |
 
 ### Memory and synchronization checks (compute-sanitizer)
 
@@ -81,7 +80,41 @@ CMake: link the `merkle` target (it brings the include path and the CUDA runtime
 target_link_libraries(your_target PRIVATE merkle)
 ```
 
-Typical use, once per epoch:
+### In the pipeline: from the witness module's device copy (SoA)
+
+The witness module (member 2) keeps the accounts on the GPU as one array per field (SoA,
+`zkla::AccountsDev`). `build_merkle_soa` builds the tree from those same arrays, so the accounts are read
+from `accounts.json` and copied to the GPU **once** for both modules:
+
+```cpp
+#include "merkle.h"
+#include "witness.h"
+
+zkla::AccountsHost h = zkla::load_accounts("accounts.json");  // member 2's loader: padded to n
+zkla::DeviceAccounts dacc(h, stream);                          // one device copy, used by both modules
+const zkla::AccountsDev& v = dacc.view();
+
+// Allocate once, reuse every epoch. (The (void**) cast is needed in a .cpp file.)
+Fr* d_tree;
+cudaMalloc((void**)&d_tree, sizeof(Fr) * (2 * (size_t)v.n - 1));
+
+MerkleAccountsSoA soa = {v.id, v.collateral, v.size_abs, v.entry_price, v.is_short};
+int rc = build_merkle_soa(&soa, (uint32_t)v.n, d_tree, stream);  // only enqueues: no sync, no malloc
+// root: d_tree[2n - 2], in device memory. Copy it back (and synchronize) before using it on the host.
+```
+
+Checked with member 2's code (`origin/main`, 2026-11-26): for `accounts_example.json`, `accounts_example_n4.json`
+and `example.json` this gives the same roots as `merkle_load_accounts` + `build_merkle`, which equal the spec roots
+for n = 2 and n = 4.
+
+Note: `gen_witness` takes the root as **32 big-endian bytes in host memory**, while `build_merkle_soa` leaves it
+as an `Fr` (4 × uint64, little-endian) in device memory. Converting means copying it back and reversing the
+order (see the hex printing below for the order).
+
+### On its own: from an `Account` array (AoS)
+
+`build_merkle` takes one 32-byte `Account` per account instead, as loaded by `merkle_load_accounts` (used by the
+tests and benchmark):
 
 ```c
 #include "merkle.h"
@@ -135,13 +168,15 @@ not nvcc).
 | Type | Meaning |
 | --- | --- |
 | `Fr` | One field element in the hand-off format: `uint64_t limb[4]`, little-endian (`limb[0]` = lowest 64 bits), **standard form** (not Montgomery). |
+| `MerkleAccountsSoA` | Accounts as one device array per field (member 2's layout, same fields, types and order as `zkla::AccountsDev`): `const uint64_t* id, *collateral, *size_abs, *entry_price; const uint8_t* is_short`. Element `i` of every array is account `i`. |
 | `Account` | One account, 32 bytes: `collateral`, `size_abs` (= \|size\|), `entry_price` (all `uint64_t`), `id`, `is_short` (= size < 0) (`uint32_t`). `size` is split because \|size\| may be up to 2^64 − 1, which `int64_t` cannot hold. |
 
 ### Functions
 
 | Function | Use |
 | --- | --- |
-| `int build_merkle(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream)` | Pipeline entry point. Device memory in and out, allocated by the caller. Only enqueues work on `stream`. |
+| `int build_merkle_soa(const MerkleAccountsSoA* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream)` | Pipeline entry point. Accounts in SoA device arrays (the witness module's copy). Device memory in and out, allocated by the caller. Only enqueues work on `stream`. The struct itself may be a host local variable. |
+| `int build_merkle(const Account* d_accounts, uint32_t n, Fr* d_tree, cudaStream_t stream)` | Same, from an `Account` array in device memory. |
 | `int build_merkle_host(const Account* h_accounts, uint32_t n, Fr* h_root, Fr* h_tree)` | Host memory in and out, synchronous. Checks the input first. `h_tree` may be `NULL`. |
 | `int merkle_load_accounts(const char* path, Account** accounts, uint32_t* n, char* err, size_t err_len)` | Reads `accounts.json` and returns exactly `n` accounts (`malloc`'d, free with `free()`). |
 | `int merkle_parse_accounts(const char* json, size_t len, Account** accounts, uint32_t* n, char* err, size_t err_len)` | Same, from a JSON string in memory. |
@@ -149,14 +184,15 @@ not nvcc).
 ### Rules and limits
 
 - **n**: a power of two, 1 ≤ n ≤ `MERKLE_MAX_N` = 2^16 (because id < 2^16).
-- **Input to `build_merkle`**: exactly `n` accounts, already padded, account `i` has `id == i`. `build_merkle` does
-  not check the contents, to avoid an extra pass over device memory. Use `merkle_load_accounts` or
-  `build_merkle_host` if the input may be bad.
+- **Input to `build_merkle` / `build_merkle_soa`**: exactly `n` accounts, already padded, account `i` has
+  `id == i`, every `id < 2^16` and every `is_short` 0 or 1 (otherwise the pack, and so the root, is wrong). The
+  contents are not checked on the device, to avoid an extra pass over device memory. Both loaders
+  (`zkla::load_accounts`, `merkle_load_accounts`) guarantee this; `build_merkle_host` checks it on the host.
 - **Padding**: `accounts` in the json may be shorter than `n`, unordered or with gaps. Missing ids become zero
   accounts with `id = index`. Duplicate ids or ids ≥ n are errors.
 - **Tree layout of `d_tree` / `h_tree`**: 2n − 1 nodes, level by level: the n leaves first, then n/2 level-1 nodes,
   …, the root last at index `2n − 2`.
-- **Asynchronous**: `build_merkle` returns argument and launch errors right away. Errors during execution show up
+- **Asynchronous**: `build_merkle` / `build_merkle_soa` return argument and launch errors right away. Errors during execution show up
   at your next synchronization of the stream.
 - **Device**: uses the current CUDA device (`cudaSetDevice`). No global state, so several devices or streams can
   build trees at the same time.
@@ -195,6 +231,7 @@ Default run: N = 2^10 .. 2^16, all variants, fused tiles 32 .. 512, 5 warmups + 
 | `--reps`, `--warmup` | 50, 5 | timed and untimed runs per (variant, N) |
 | `--variants` | `naive,naive_graph,fused,fused_strided` | which builders to time |
 | `--tiles` | `256` | tile sizes for the fused variants (powers of two, 2 .. 512) |
+| `--layout` | `aos,soa` | account layout the tree is built from: `aos` (`build_merkle`) or `soa` (`build_merkle_soa`, the pipeline's) |
 | `--out` | stdout | CSV file |
 
 Before timing, each variant's whole tree is compared with the naive one; on any difference the benchmark stops
@@ -206,10 +243,11 @@ without writing numbers.
 | --- | --- |
 | `gpu`, `cc`, `cuda_runtime`, `nvcc` | GPU name, compute capability, runtime version, compiler version |
 | `variant`, `tile`, `compact` | builder (see [How it works](#how-it-works)); `tile` and `compact` only for fused |
+| `layout` | `aos` or `soa` input. CSVs from before 2026-11-26 15:00 have no such column: they are `aos`. |
 | `n`, `launches` | number of accounts; kernel launches per build (`naive_graph`: 1 graph launch) |
 | `reps`, `warmup` | timed / untimed runs |
 | `setup_ms` | one-time cost (CUDA Graph instantiation), not included in the times below |
-| `h2d_ms_median` | copy of the accounts from pinned host memory to the GPU (`cudaEvent`) |
+| `h2d_ms_median` | copy of the accounts from pinned host memory to the GPU (`cudaEvent`): 32 bytes per account AoS, 33 SoA |
 | `kernel_ms_median` | tree build only (`cudaEvent`) |
 | `total_ms_median` | copy + build (`cudaEvent`) |
 | `wall_ms_median` | copy + build + synchronization, host clock (includes the CPU cost of issuing launches) |
@@ -232,7 +270,7 @@ tests. `build_merkle` always uses the default (fused, tile 256, compact).
 ### Plot
 
 ```bash
-python3 merkle_tree/scripts/plot_speedup.py results/merkle/<run>.csv [more runs...] --out merkle.pdf
+python3 merkle_tree/scripts/plot_speedup.py results/merkle/<run>.csv [more runs...] --out merkle.pdf [--layout soa]
 ```
 
 The left panel is time vs N per variant; the right panel is speedup over the naive GPU version. Several CSVs (GPUs)
@@ -245,12 +283,12 @@ be added once member 6's CSV format is fixed.
 | --- | --- |
 | `include/fr.cuh` | BN254 field: 8 × 32-bit limbs, CIOS Montgomery multiplication (`__host__ __device__`) |
 | `include/poseidon2.cuh` | Poseidon2 permutation and compress; round keys in `__constant__` memory |
-| `include/pack.cuh` | `Account` → pack (the leaf preimage) |
+| `include/pack.cuh` | account → pack (the leaf preimage), from an `Account` or from the SoA arrays |
 | `params/poseidon2_bn254_w2.h` | round keys, generated by `scripts/gen_params.py` from the json. Do not edit. |
 | `src/io.cpp` | small JSON parser, `accounts.json` → padded `Account` array (integers never go through floating point) |
 | `src/merkle_naive.cu` | **naive**: 1 leaf kernel + 1 kernel per level (log2 n + 1 launches); also the CUDA Graph version |
 | `src/merkle_fused.cu` | **fused**: each block hashes `tile` leaves and builds their subtree in shared memory with `__syncthreads()` between levels; the subtree roots go through the same kernel again. 2 launches for n = 2^16. |
-| `src/merkle_api.cu` | `build_merkle`, `build_merkle_with`, `build_merkle_host` |
+| `src/merkle_api.cu` | `build_merkle`, `build_merkle_soa`, `build_merkle_with`, `build_merkle_host` |
 
 The reasons behind each design choice are in the comments at the top of each file.
 
@@ -267,16 +305,6 @@ throughput at large N. Kernel launches (a few µs each) matter little:
 | fused, strided | 1.782 | 2.014 | 2.258 | 6.734 |
 
 Source: `results/merkle/paslab57_RTX-4080-SUPER_cuda12.0_20261126_141641.csv`.
-
-## Open questions
-
-| Who | Question |
-| --- | --- |
-| Member 2 | Share one `Account` definition (move it to a header under `interfaces/`)? |
-| Member 3 | Does the circuit or the contract (member 5) need Merkle paths? Which ICICLE version, and are its Poseidon2 parameters the same as `zk_interface.json`? |
-| Member 4 | Is the `build_merkle` interface OK for the pipeline? |
-| Member 6 | Does your Python reference give the root above for `example.json` (n = 1024)? Where will roots for larger N go, and what is the CPU baseline CSV format? |
-| Group | Include an ICICLE Merkle tree comparison in the paper? |
 
 Not done yet: the Nano 5 job script (`scripts/run_nano5.sh`), the official CUDA 12.4 measurements on the H100 and
 the other lab GPUs, and the speedup over the CPU baseline.
