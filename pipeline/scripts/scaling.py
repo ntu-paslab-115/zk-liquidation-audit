@@ -4,9 +4,11 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
+import statistics
 import subprocess
 import sys
 import time
@@ -42,9 +44,12 @@ def main():
     protocol={'counts':counts,'trials':a.trials,'epochs':a.epochs,'total_threads':a.total_threads,'seed':a.seed,
               'configs':configs,'orders':orders,'primary_comparison':'2gpu-shared / 1gpu-shared' if 2 in counts else None,
               'criterion':'all trials complete, paired exact two-sided p<.05 and bootstrap lower bound>1.05',
+              'stability_check':'descriptive: second-half / first-half geometric-mean throughput within [0.95,1.05]; no claim about future days',
               'scope':'same-node warmed throughput; repeat sessions separately; dedicated control exploratory',
               'job':os.environ.get('SLURM_JOB_ID'),'cuda_visible_devices':visible,'gpu_info':gpu_info,
               'cpu_affinity':sorted(os.sched_getaffinity(0)),
+              'binary_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in [Path(a.prover),Path('build/pipeline/prepare_worker')]},
+              'backend_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in Path(os.environ.get('ICI_PREFIX','out/icicle-install')).rglob('*.so')},
               'source_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in [Path(__file__),Path('pipeline/run.py'),Path('prover/pipeline/main.go')]},
               'input_sha256':{str(f):hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in a.inputs}}
     (root/'protocol.json').write_text(json.dumps(protocol,indent=2)+'\n')
@@ -82,6 +87,14 @@ def main():
         if a.include_dedicated:
             comparisons['shared-vs-dedicated8']=analyze([dict(baseline=b['runs']['2gpu-dedicated-8t'],optimized=b['runs']['2gpu-shared']) for b in blocks],a.trials,a.seed)
         (root/'statistics.json').write_text(json.dumps(comparisons,indent=2)+'\n')
+        stability={}
+        for name in configs:
+            values=[b['runs'][name]['epochs_per_second'] for b in blocks]
+            middle=len(values)//2
+            ratio=math.exp(statistics.mean(map(math.log,values[middle:]))-statistics.mean(map(math.log,values[:middle])))
+            stability[name]={'second_half_over_first_half':ratio,'coefficient_of_variation':statistics.pstdev(values)/statistics.mean(values),
+                             'within_five_percent':.95<=ratio<=1.05,'epochs_per_second':values}
+        (root/'stability.json').write_text(json.dumps(stability,indent=2)+'\n')
         print(json.dumps(comparisons,indent=2),flush=True)
     except BaseException as error:
         (root/'statistics.json').unlink(missing_ok=True);(root/'FAILED.txt').write_text(str(error)+'\n');raise
