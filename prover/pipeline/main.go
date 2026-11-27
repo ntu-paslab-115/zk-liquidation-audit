@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/consensys/gnark/backend"
 	"github.com/consensys/gnark/backend/groth16"
 	"github.com/consensys/gnark/backend/witness"
+	"github.com/consensys/gnark/constraint/solver"
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 	"github.com/consensys/gnark/logger"
@@ -127,11 +129,15 @@ func main() {
 	check(e)
 	n, e := strconv.Atoi(string(nb))
 	check(e)
-	opts := []backend.ProverOption{}
+	// NumCPU can exceed this worker's budget under a multi-prover scheduler.
+	// Bound solver tasks as well as the Go runtime's concurrently executing threads.
+	solverTasks := runtime.GOMAXPROCS(0)
+	opts := []backend.ProverOption{backend.WithSolverOptions(solver.WithNbTasks(solverTasks))}
 	if accel == "gpu" {
 		opts = append(opts, backend.WithIcicleAcceleration())
 	}
-	emit(map[string]any{"ready": true, "backend": accel, "load_keys_ms": millis(t)})
+	emit(map[string]any{"ready": true, "backend": accel, "load_keys_ms": millis(t),
+		"gomaxprocs": runtime.GOMAXPROCS(0), "solver_tasks": solverTasks, "visible_cpus": runtime.NumCPU()})
 	scanner := bufio.NewScanner(os.Stdin)
 	for scanner.Scan() {
 		var req Request

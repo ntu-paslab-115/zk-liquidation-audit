@@ -13,12 +13,16 @@ import time
 
 
 class Worker:
-    def __init__(self, command, log, env=None, timeout=600):
+    def __init__(self, command, log, env=None, timeout=600, wait_ready=True):
         self.timeout = timeout
         self.log_path = log
         self.log = open(log, 'w')
         self.p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=self.log, env=env, text=True, bufsize=1)
+        if wait_ready:
+            self.wait_ready()
+
+    def wait_ready(self):
         try:
             self.ready = self.receive()
             if not self.ready.get('ready'):
@@ -51,9 +55,9 @@ class Worker:
             except subprocess.TimeoutExpired:
                 self.p.kill()
                 self.p.wait()
-        self.p.stdin.close()
-        self.p.stdout.close()
-        self.log.close()
+        for file in (self.p.stdin, self.p.stdout, self.log):
+            if not file.closed:
+                file.close()
 
 
 def prepare(worker, source, output):
@@ -99,11 +103,12 @@ class Runtime:
         self.prep_mode = args.prep_mode or ('serial' if args.mode == 'serial' else 'overlap')
         start = time.perf_counter()
         try:
+            parallel = args.startup == 'parallel'
             env = os.environ.copy()
             env['CUDA_VISIBLE_DEVICES'] = self.selected[0]
             env.pop('CUDA_LAUNCH_BLOCKING', None)
             self.prep = Worker([args.prepare, str(self.n), self.prep_mode, '0'],
-                               self.out/'prepare.log', env, args.timeout)
+                               self.out/'prepare.log', env, args.timeout, wait_ready=not parallel)
             self.workers.append(self.prep)
             if args.backend != 'none' and not args.keys:
                 raise ValueError('--keys is required for real proofs')
@@ -115,19 +120,36 @@ class Runtime:
                 if args.backend == 'gpu':
                     env['CUDA_LAUNCH_BLOCKING'] = '1' if args.gpu_safety == 'blocking' else '0'
                 worker = Worker([args.prover, 'serve', str(Path(args.keys).resolve()), args.backend],
-                                self.out/f'prover-{i}.log', env, args.timeout)
+                                self.out/f'prover-{i}.log', env, args.timeout, wait_ready=not parallel)
                 self.workers.append(worker)
                 self.provers.append(worker)
-            # Warm every proof worker, not just the first GPU. All timing starts later.
+            if parallel:
+                for worker in self.workers:
+                    worker.wait_ready()
+            self.load_workers_ms = (time.perf_counter()-start)*1000
+            # Each prover owns a separate sequence of warmups; never issue concurrent
+            # requests on a single JSON-lines connection.
+            warmups = [[] for _ in self.provers]
             for i in range(max(args.warmup, len(self.provers), 1)):
                 wp = self.out/f'warmup-{i}.bin'
                 prepare(self.prep, self.sources[i % len(self.sources)], wp)
                 if self.provers:
-                    result = self.provers[i % len(self.provers)].call(json.dumps(
-                        {'witness': str(wp), 'output': str(self.out/f'warmup-{i}.json')}))
-                    if not result.get('verified'):
+                    warmups[i % len(self.provers)].append(
+                        {'witness': str(wp), 'output': str(self.out/f'warmup-{i}.json')})
+            def warm(worker, requests):
+                for request in requests:
+                    if not worker.call(json.dumps(request)).get('verified'):
                         raise RuntimeError('warmup proof not verified')
+            with cf.ThreadPoolExecutor(max_workers=max(1,len(self.provers)) if parallel else 1) as executor:
+                futures = [executor.submit(warm, worker, requests)
+                           for worker,requests in zip(self.provers,warmups)]
+                for future in futures:
+                    future.result()
             self.setup_ms = (time.perf_counter()-start)*1000
+            (self.out/'startup.json').write_text(json.dumps({
+                'strategy':args.startup, 'load_workers_ms':self.load_workers_ms,
+                'warmup_ms':self.setup_ms-self.load_workers_ms, 'total_ms':self.setup_ms,
+                'provers':[w.ready for w in self.provers]},indent=2)+'\n')
         except BaseException as error:
             (self.out/'FAILED.txt').write_text(str(error)+'\n')
             self.close()
@@ -208,6 +230,7 @@ class Runtime:
                    'total_prover_threads': count * args.prover_threads if args.backend != 'none' else 0,
                    'prover_threads': args.prover_threads, 'queue_depth': args.queue_depth,
                    'gpu_safety': args.gpu_safety, 'startup_and_warmup_ms': self.setup_ms,
+                   'startup_strategy':args.startup, 'load_workers_ms':self.load_workers_ms,
                    'elapsed_ms': elapsed, 'epochs_per_second': epochs*1000/elapsed,
                    'verified_proofs': sum(bool(r.get('proof_verified')) for r in rows),
                    'mean_latency_ms': sum(r['end_ms']-r['start_ms'] for r in rows)/len(rows)}
@@ -263,6 +286,8 @@ def parser():
     p.add_argument('--keys')
     p.add_argument('--epochs', type=int, default=12)
     p.add_argument('--warmup', type=int, default=2)
+    p.add_argument('--startup', choices=['serial','parallel'], default='parallel',
+                   help='load independent workers and warm provers concurrently')
     p.add_argument('--queue-depth', type=int, default=2, help='max in-flight proofs (plus one preparation)')
     p.add_argument('--prover-threads', type=int, default=8, help='GOMAXPROCS per worker, keep fixed in comparisons')
     p.add_argument('--gpu-safety', choices=['blocking','async'], default='blocking',
