@@ -1,7 +1,7 @@
 # 成員 4：實測結果與後續實驗
 
 2026-11-27，在 **1 張 RTX 4080 SUPER** 上完成真實 GPU Merkle → GPU witness → ICICLE Groth16 → verify。
-實作與兩份需求 PDF 位於 `feature/pipeline`。尚未在 2／4 張 GPU 或 Nano 5 H100 上執行。
+實作位於 `feature/pipeline`；兩份需求 PDF 僅保留於本機。尚未在 2／4 張 GPU 或 Nano 5 H100 上執行。
 
 最重要的結果：**N=1024 的完整流程沒有可辨識的吞吐提升**。前處理只有約 3 ms，而 proving 約 300 ms。
 此結果說明目前瓶頸在證明階段；多卡實驗應把額外卡分配給多個 prover，並同時觀察 CPU solver 是否成為瓶頸。

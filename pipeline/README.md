@@ -2,7 +2,7 @@
 
 此模組把成員 1 的 Merkle、成員 2 的 witness、成員 3 的 Groth16 prover 串接起來。
 輸入仍為既有 `accounts.json`，產生 gnark 相容的 `witness.bin` 與已驗證的 proof JSON。
-分支：`feature/pipeline`。兩份專案 PDF 一起保存在此分支。
+分支：`feature/pipeline`。兩份專案需求 PDF 僅保留於本機，不納入版本控制。
 
 ## 讀完 1、2、3 後的設計判斷
 
