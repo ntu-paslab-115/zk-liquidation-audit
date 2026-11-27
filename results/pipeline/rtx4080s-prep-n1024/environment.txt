@@ -8,7 +8,7 @@ $ nvidia-smi --query-gpu=index,name,compute_cap,driver_version,memory.total,cloc
 index, name, compute_cap, driver_version, memory.total [MiB], clocks.max.sm [MHz]
 0, NVIDIA GeForce RTX 4080 SUPER, 8.9, 575.57.08, 16376 MiB, 3105 MHz
 $ nvidia-smi
-Fri Nov 27 12:35:52 2026       
+Fri Nov 27 12:35:52 2026
 +-----------------------------------------------------------------------------------------+
 | NVIDIA-SMI 575.57.08              Driver Version: 575.57.08      CUDA Version: 12.9     |
 |-----------------------------------------+------------------------+----------------------+
@@ -20,7 +20,7 @@ Fri Nov 27 12:35:52 2026
 |  0%   48C    P8             18W /  320W |     131MiB /  16376MiB |      0%      Default |
 |                                         |                        |                  N/A |
 +-----------------------------------------+------------------------+----------------------+
-                                                                                         
+
 +-----------------------------------------------------------------------------------------+
 | Processes:                                                                              |
 |  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
@@ -37,7 +37,7 @@ Copyright (c) 2005-2024 NVIDIA Corporation
 Built on Thu_Mar_28_02:18:24_PDT_2024
 Cuda compilation tools, release 12.4, V12.4.131
 Build cuda_12.4.r12.4/compiler.34097967_0
-ZKLA_NVCC_FLAGS=-Iinclude -arch=sm_89 
+ZKLA_NVCC_FLAGS=-Iinclude -arch=sm_89
 
 ## CPU
 $ lscpu

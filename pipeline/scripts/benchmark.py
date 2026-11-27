@@ -30,6 +30,8 @@ if busy: raise SystemExit('GPU compute processes are active; retry after they fi
 out=Path(a.out); out.mkdir(parents=True,exist_ok=False)
 work=Path(a.work); work.mkdir(parents=True,exist_ok=False)
 subprocess.run(['bash','tools/record_env.sh',str(out/'environment.txt')],check=True)
+env_file=out/'environment.txt'
+env_file.write_text('\n'.join(line.rstrip() for line in env_file.read_text().splitlines())+'\n')
 (out/'command.json').write_text(json.dumps({'argv':sys.argv,'CUDA_VISIBLE_DEVICES':os.getenv('CUDA_VISIBLE_DEVICES')},indent=2))
 runs=[]
 for trial in range(a.trials):

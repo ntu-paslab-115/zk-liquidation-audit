@@ -173,7 +173,7 @@ def run(args):
                    'verified_proofs': sum(bool(r.get('proof_verified')) for r in rows),
                    'mean_latency_ms': sum(r['end_ms']-r['start_ms'] for r in rows)/len(rows)}
         with open(out/'epochs.csv', 'w') as file:
-            writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+            writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
             writer.writeheader(); writer.writerows(rows)
         trace = []
         for r in rows:
