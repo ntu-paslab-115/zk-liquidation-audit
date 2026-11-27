@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "epoch": 40,
+  "from_block": 158,
+  "to_block": 161,
+  "maintenance_margin_bps": 500,
+  "decimals": { "collateral": 6, "size": 6, "price": 6 },
+  "n": 4,
+  "liquidations": [
+    {"position_id": 587, "owner": "0x3453c95f8486f269dd191af9c08002816ed60e28", "collateral": "6040000000", "size": "16190884", "entry_price": "2984395336", "opened_block": 71, "opened_timestamp": 1795766802, "opened_time_ms": 16750, "liquidated_block": 158, "liquidated_timestamp": 1795766824, "liquidated_time_ms": 38500, "liquidated_price": "2743374605", "keeper": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc", "reward": "604000000", "equity_at_liquidation": "2137661302", "bad_debt": "0", "epoch": 40},
+    {"position_id": 1000, "owner": "0x077973a6535fc4bd1204ad080e2977b41dddf44a", "collateral": "3155000000", "size": "8479407", "entry_price": "2976622914", "opened_block": 123, "opened_timestamp": 1795766815, "opened_time_ms": 29750, "liquidated_block": 159, "liquidated_timestamp": 1795766824, "liquidated_time_ms": 38750, "liquidated_price": "2736516168", "keeper": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc", "reward": "315500000", "equity_at_liquidation": "1119037177", "bad_debt": "0", "epoch": 40},
+    {"position_id": 1003, "owner": "0x18fc6fae5e700ea393a3ce1857aa1a924bc10c50", "collateral": "9034000000", "size": "24279864", "entry_price": "2976622914", "opened_block": 123, "opened_timestamp": 1795766815, "opened_time_ms": 29750, "liquidated_block": 159, "liquidated_timestamp": 1795766824, "liquidated_time_ms": 38750, "liquidated_price": "2736516168", "keeper": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc", "reward": "903400000", "equity_at_liquidation": "3204240861", "bad_debt": "0", "epoch": 40},
+    {"position_id": 207, "owner": "0x77b3f5b4f830b5c2e1e0b8444e8a791272ef6cf9", "collateral": "4777000000", "size": "11079706", "entry_price": "3018040106", "opened_block": 28, "opened_timestamp": 1795766792, "opened_time_ms": 6000, "liquidated_block": 161, "liquidated_timestamp": 1795766825, "liquidated_time_ms": 39250, "liquidated_price": "2722850689", "keeper": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc", "reward": "477700000", "equity_at_liquidation": "1506388045", "bad_debt": "0", "epoch": 40}
+  ]
+}
