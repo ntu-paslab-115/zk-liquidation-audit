@@ -1,0 +1,20 @@
+{
+  "mode": "serial",
+  "prep_mode": "serial",
+  "backend": "gpu",
+  "n": 1024,
+  "epochs": 12,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 1,
+  "prover_threads": 8,
+  "queue_depth": 2,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 11198.893124703318,
+  "elapsed_ms": 3921.321294736117,
+  "epochs_per_second": 3.060193005890259,
+  "verified_proofs": 12,
+  "mean_latency_ms": 326.73122132352245
+}

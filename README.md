@@ -43,3 +43,9 @@ Do not install the latest versions on your own. To change a version, tell the gr
 | Host compiler | GCC (recorded with measurements) | output of `tools/record_env.sh` | GCC 13.3 locally |
 | CMake / Ninja | 3.31.10 / 1.13.2 | `requirements.txt` | Pinned |
 | Python + packages | 3.12 | `.python-version`, `requirements.txt` | Python pinned; reference-implementation packages pending |
+
+## Member 4: epoch pipeline
+
+See [pipeline/README.md](pipeline/README.md) for serial/stream comparisons, persistent
+CPU/ICICLE proof workers, bounded epoch scheduling, and 1/2/4-GPU commands.
+Local measured results are recorded in [pipeline/RESULTS.md](pipeline/RESULTS.md).

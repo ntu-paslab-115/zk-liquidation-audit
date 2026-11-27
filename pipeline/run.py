@@ -57,11 +57,13 @@ class Worker:
 
 
 def prepare(worker, source, output):
-    # std::quoted accepts the same escaping for quotes/backslashes as JSON strings.
+    # std::quoted escapes quotes and backslashes, but does not decode JSON escapes.
     for path in (source, output):
-        if '\n' in str(path) or '\r' in str(path):
-            raise ValueError('paths must not contain newlines')
-    result = worker.call(f'{json.dumps(str(source), ensure_ascii=False)} {json.dumps(str(output), ensure_ascii=False)}')
+        if any(c in str(path) for c in ('\n', '\r', '\0')):
+            raise ValueError('paths must not contain newlines or NUL')
+    def quoted(path):
+        return '"' + str(path).replace('\\', '\\\\').replace('"', '\\"') + '"'
+    result = worker.call(f'{quoted(source)} {quoted(output)}')
     if result['unhealthy']:
         raise RuntimeError(f"snapshot rejected: {result['unhealthy']} unhealthy accounts")
     return result
@@ -102,6 +104,7 @@ def run(args):
             for i in range(count):
                 env = os.environ.copy()
                 env['GOMAXPROCS'] = str(args.prover_threads)
+                env.pop('ICICLE_STEP_PROFILE', None)
                 env['CUDA_VISIBLE_DEVICES'] = selected[min(i+1, len(selected)-1)]
                 if args.backend == 'gpu':
                     env['CUDA_LAUNCH_BLOCKING'] = '1' if args.gpu_safety == 'blocking' else '0'
@@ -169,7 +172,6 @@ def run(args):
                    'elapsed_ms': elapsed, 'epochs_per_second': args.epochs*1000/elapsed,
                    'verified_proofs': sum(bool(r.get('proof_verified')) for r in rows),
                    'mean_latency_ms': sum(r['end_ms']-r['start_ms'] for r in rows)/len(rows)}
-        (out/'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
         with open(out/'epochs.csv', 'w') as file:
             writer = csv.DictWriter(file, fieldnames=list(rows[0]))
             writer.writeheader(); writer.writerows(rows)
@@ -181,9 +183,11 @@ def run(args):
                     trace.append({'name': name, 'cat': 'host_stage', 'ph': 'X', 'pid': 1, 'tid': lane,
                                   'ts': r[a]*1000, 'dur': (r[b]-r[a])*1000, 'args': {'epoch': r['epoch']}})
         (out/'trace.json').write_text(json.dumps({'traceEvents': trace}))
+        (out/'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
         print(json.dumps(summary, indent=2))
         return summary
     except BaseException as error:
+        (out/'summary.json').unlink(missing_ok=True)
         (out/'FAILED.txt').write_text(str(error)+'\n')
         raise
     finally:
