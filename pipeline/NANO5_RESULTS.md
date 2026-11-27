@@ -1,5 +1,9 @@
 # Nano 5 H100 實測（2026-11-27）
 
+本頁保留第一輪 dedicated 配置的初步測試。後續已完成 shared 配置優化與 10 組配對比較，
+幾何平均加速 **2.475×**（95% CI 2.068–2.919×，p=0.00195），見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。
+截至後續 job 504437，兩輪累積估算 7.7778 SU，剩餘估算 219.6222 SU；以下額度是第一輪結束時的紀錄。
+
 已在 Nano 5 跑通 **GPU Merkle → GPU witness → ICICLE GPU Groth16 → verify**，並實測單卡／雙卡排程。
 成功 job 為 **504390**，節點 hgpn01，Slurm 狀態 COMPLETED。40 個計時 proof 全部通過驗證；
 取回檔案後，也用本機 CPU verifier 全部重新驗證成功。不同配置的 witness bytes 全部一致。
@@ -67,7 +71,7 @@
 
 前處理僅約 4 ms，而 proving 約 285–301 ms。把前處理移到另一張卡，仍然只有一個 proving worker，
 所以不應期待 2 倍吞吐量。雙卡模式比單卡流水線的中位數只多約 2.8%，並且使用兩倍配置 GPU。
-目前若重視額度與單筆延遲，單卡循序更適合作為預設；多 prover 排程或更大 N 應列為後續獨立實驗。
+在此第一輪資料下，若重視額度與單筆延遲，單卡循序較合適；多 prover 排程已於後續獨立實驗完成，詳見頁首連結。
 
 ## 此次修正的部署問題
 
@@ -90,5 +94,5 @@
 `scripts/nano5.sbatch` 現在的上限為 **110 秒、2 GPU（最多約 3.06 SU）**。
 該腳本的短測試只重跑 witness.unit，完整七項測試的證據來自上述 504382 與 504387。
 
-本次不再追加測試。若之後要取得論文正式數據，應先查餘額，另外安排平衡的多輪比較；
+上述為第一輪的停止點。後續雙卡配對測試已另存於 OPTIMIZATION_RESULTS.md；
 Nano 5 的此課程權限最多 2 GPU，4 GPU scaling 必須到允許的實驗室主機進行。

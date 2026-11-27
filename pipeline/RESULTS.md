@@ -3,6 +3,9 @@
 2026-11-27，在 **1 張 RTX 4080 SUPER** 上完成真實 GPU Merkle → GPU witness → ICICLE Groth16 → verify。
 實作位於 `feature/pipeline`；兩份需求 PDF 僅保留於本機。本頁保留最初的本機量測；後續 Nano 5 H100 單／雙卡實測見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。4 卡仍未測。
 
+最新雙 H100 多 prover 優化已完成固定 10 組配對測試，配對幾何平均加速 **2.475×**，
+詳見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。以下單卡結果保持原始量測值。
+
 最重要的結果：**N=1024 的完整流程沒有可辨識的吞吐提升**。前處理只有約 3 ms，而 proving 約 300 ms。
 此結果說明目前瓶頸在證明階段；多卡實驗應把額外卡分配給多個 prover，並同時觀察 CPU solver 是否成為瓶頸。
 
@@ -36,7 +39,7 @@ N=65536 的範圍高度重疊，不宜據此宣稱穩定加速。完整流程的
 原始資料：[完整 GPU 流程](../results/pipeline/rtx4080s-gpu-n1024/comparison.json)、
 [前處理 N=1024](../results/pipeline/rtx4080s-prep-n1024/comparison.json)、
 [前處理 N=65536](../results/pipeline/rtx4080s-prep-n65536/comparison.json)。
-各目錄均保存環境、命令、逐 epoch CSV、host timeline 和每輪 summary；圖另有 PDF 可放論文。
+各目錄均保存環境、命令、逐 epoch CSV、host timeline 和每輪 summary；繪圖程式另可產生論文用 PDF，PDF 僅留本機。
 
 ## 為何加速不大
 
@@ -86,18 +89,18 @@ N=65536 的前處理循序版，JSON 解析與 host staging 中位數約 **74.18
 | 讀懂並接上成員 1、2、3 | 已完成，真實端到端 proof 驗證通過 |
 | CUDA streams / event join / pinned buffers | 已完成，本機測試通過 |
 | 有界 epoch pipeline、跨 GPU worker 指派 | 已實作；單卡實測，H100 跨兩張實體卡已驗證 |
-| 修改前後吞吐、階段拆解、可重現腳本 | 已完成，CSV + PNG/PDF + host trace |
-| Nano 5 測試 job | 已完成 H100 正確性與單／雙卡初步量測，詳見 NANO5_RESULTS.md |
-| 1→2→4 GPU 真實 scaling 圖 | 已有 H100 1／2 卡初步數據；4 卡與充分重複量測尚待實驗室機器 |
+| 修改前後吞吐、階段拆解、可重現腳本 | 已完成，CSV + PNG + host trace；PDF 僅本機 |
+| Nano 5 測試 job | 已完成 H100 正確性、初步量測及雙卡固定 10 組配對比較，詳見 OPTIMIZATION_RESULTS.md |
+| 1→2→4 GPU 真實 scaling 圖 | 已有 1／2 卡初步數據與雙卡配置比較；同節點 1→2→4 卡正式 scaling 仍待實驗室機器 |
 
 ## 下一步如何完成正式多卡交付
 
 1. 在同一台四卡主機跑相同 snapshots、N=1024，分別 `--gpus 0`、`0,1`、`0,1,2,3`。
-   四卡使用 `--queue-depth 6`、每個 prover 8 threads，至少配置 24 個可用 CPU 執行緒並記錄 CPU 利用率。
+   四卡 shared 配置使用 `--queue-depth 8`、每個 prover 8 threads，至少配置 32 個可用 CPU 執行緒並記錄 CPU 利用率。
 2. 比較 1 卡 serial 與 1／2／4 卡 pipeline 的 throughput。另用 `--prep-mode overlap` 固定前處理，隔離 epoch 排程效果。
 3. 增加到 N=4096、8192，再按記憶體餘量擴大；每輪包含 fill/drain，增加 epochs 到 24–48 避免短批次低估穩態。
-4. 用 Nsight Systems 驗證 GPU0 前處理與 GPU1–3 proving 的實際重疊，區分 CUDA API blocking、CPU solver 和 kernel 時間。
-5. 在 Nano 5 H100 用 CUDA 12.4 重跑，與本機資料分列。兩／四卡速度不能直接由本機單卡比例宣稱。
+4. 用 Nsight Systems 驗證 GPU0 前處理與 GPU0–3 proving 的實際重疊，區分 CUDA API blocking、CPU solver 和 kernel 時間。
+5. H100 雙卡優化結果已另列 OPTIMIZATION_RESULTS.md。兩／四卡 scaling 不能直接由本機單卡比例宣稱。
 
 論文可直接使用的英文描述：
 
@@ -106,4 +109,4 @@ N=65536 的前處理循序版，JSON 解析與 host staging 中位數約 **74.18
 > On one RTX 4080 SUPER, preprocessing throughput improves by 1.027× at N=1024, while end-to-end
 > ICICLE proving throughput remains unchanged within the observed trial range (0.998× ratio of medians).
 > Stage measurements identify proof generation, rather than GPU preprocessing, as the dominant cost.
-> Multi-GPU scaling remains to be measured on the target hardware.
+> Subsequent two-GPU worker-placement measurements are reported separately in OPTIMIZATION_RESULTS.md.

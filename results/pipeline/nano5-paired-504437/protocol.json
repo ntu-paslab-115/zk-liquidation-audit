@@ -1,0 +1,71 @@
+{
+  "pairs": 10,
+  "epochs_per_batch": 12,
+  "orders": [
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ]
+  ],
+  "seed": 20261127,
+  "total_prover_threads": 16,
+  "backend": "gpu",
+  "gpus": "0,1",
+  "baseline": {
+    "placement": "dedicated",
+    "prover_workers": 1,
+    "threads_per_prover": 16
+  },
+  "optimized": {
+    "placement": "shared",
+    "prover_workers": 2,
+    "threads_per_prover": 8
+  },
+  "fixed_for_both": "overlap preparation, pipeline mode, queue depth 4, same keys/inputs, blocking ICICLE",
+  "success_criterion": "all pairs complete; two-sided exact paired p<0.05 AND paired bootstrap 95% lower bound>1.05",
+  "experimental_unit": "whole batch; individual epochs are not independent replicates",
+  "source_sha256": "eb17bc14a5b2c1f921d5a93409bb87bf2235eb32cd16835953b534ad44093ce9",
+  "input_sha256": {
+    "out/epochs-1024/accounts-0000.json": "5c2479a4668255a7de33ef7a074626755a69536b4aac7b64b771b3dbbd79f3d6",
+    "out/epochs-1024/accounts-0001.json": "40144d54530f8e61c90ad30ce4dc6d7bbcd387890e84dd14ff37ea6f35cec012",
+    "out/epochs-1024/accounts-0002.json": "49b91f25f534dcebf33b44bf5f5986864a12c3b0277c104121dd98aa24440ba7",
+    "out/epochs-1024/accounts-0003.json": "391349d005348224ec1616a89ad5a63e8d13273cdba64e20e06dad6448b22587"
+  },
+  "job_id": "504437"
+}

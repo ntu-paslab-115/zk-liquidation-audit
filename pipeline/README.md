@@ -4,6 +4,10 @@
 輸入仍為既有 `accounts.json`，產生 gnark 相容的 `witness.bin` 與已驗證的 proof JSON。
 分支：`feature/pipeline`。兩份專案需求 PDF 僅保留於本機，不納入版本控制。
 
+最新雙 H100 配對測試：相同 2 GPU / 16 CPU 配置，讓前處理 GPU 也執行 proving，10 組全部加速，
+配對幾何平均 **2.475×**（95% CI **2.068–2.919×**，p=0.00195）。240 份 proof 全部通過遠端與本機驗證。
+此為 N=1024、常駐 workers 的節點內結果；完整方法、時間變動與額度見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。
+
 ## 讀完 1、2、3 後的設計判斷
 
 | 現有模組 | 已有能力 | 第 4 項需要補上的部分 |
@@ -27,6 +31,7 @@ flowchart LR
   W --> E
   E --> D[pinned D2H + witness.bin]
   D --> Q[bounded epoch queue]
+  Q --> P0[GPU0 prover + verify]
   Q --> P[GPU1 prover + verify]
   Q --> P2[GPU2 prover + verify, if present]
   Q --> P3[GPU3 prover + verify, if present]
@@ -38,7 +43,8 @@ flowchart LR
 - 只在交給 Go 前同步完成 event；熱路徑沒有 `cudaMalloc`、`cudaFree` 或 `cudaDeviceSynchronize`。
 - Python 排程讓 epoch t 的前處理與較早 epoch 的證明重疊；每個 epoch 有獨立檔名，future 完成前不覆寫。
 - `--queue-depth` 限制未完成證明數，避免慢速 prover 造成無限排隊。完成的檔案保留供驗證，磁碟使用量仍隨總 epoch 數成長。
-- 1 GPU：前處理與 prover 共用一張卡；2 GPU：1 張前處理 + 1 張 proving；4 GPU：1 張前處理 + 3 張 proving。
+- 預設 `--placement shared`：每張 GPU 各有一個 prover，GPU0 另外負責前處理。1／2／4 GPU 對應 1／2／4 個 prover。
+- `--placement dedicated` 保留舊配置：GPU0 專做前處理，其餘 GPU proving；只有一張卡時仍共用。
 - gnark v0.14 的 ICICLE 程式指定程序內 CUDA device 0，因此以獨立程序的 `CUDA_VISIBLE_DEVICES` 指派卡，並尊重既有 Slurm allocation。
 
 現有 Go 接口讀取 host witness 並自行配置 ICICLE buffer，因此交接採 D2H + 檔案 + Go 讀取。
@@ -70,6 +76,9 @@ out/pipeline_prover verify out/my-keys out/my-run/epoch-000000.json
 `setup`、輸入產生器、run 的輸出目錄須是新路徑，以免重用舊結果。
 keys 每個 N 建一次，同一比較內所有 worker 共用同一份；worker 常駐並完成 warmup 後才開始計時。
 預設每個 prover `GOMAXPROCS=8`，多卡請配置足夠 CPU，避免 CPU solver 爭搶掩蓋 GPU scaling。
+雙卡推薦 `--gpus 0,1 --placement shared --prover-threads 8 --queue-depth 4`，配置 16 CPU；
+四卡同樣每個 prover 8 threads 時需配置 32 CPU，並提高 queue depth 至少 4。四卡尚未實測。
+`Runtime.batch()` 可在同一組常駐 workers 上處理多批；CLI 的單次 `run.py` 仍只執行一批。
 
 `--backend cpu`：真實 CPU Groth16 + GPU 前處理；`--backend gpu`：真實 ICICLE Groth16 + GPU 前處理；
 `--backend none`：只量前處理，**不產生證明**。CPU binary 請求 GPU 時直接失敗，不會暗中 fallback。
@@ -80,6 +89,21 @@ proof JSON 是 `gnark-v0.14-bn254-groth16-write-to-v1` 格式，含 `proof_hex` 
 可用上述 verify 指令重新驗證，**尚非 Solidity calldata**。鏈上提交屬成員 5 的整合範圍。
 
 ## 公平比較、ablation 與多卡測試
+
+比較本次修改前後的雙卡配置，使用固定批次數與隨機配對順序的腳本：
+
+```bash
+python pipeline/scripts/paired_benchmark.py out/my-epochs/*.json \
+  --keys out/my-keys --gpus 0,1 --threads 16 --pairs 10 --epochs 12 \
+  --out out/my-paired-comparison
+```
+
+此比較固定總 prover threads 為 16，測量 dedicated 的 1 × 16 與 shared 的 2 × 8。
+Workers 只啟動一次；每批 proof 都驗證、兩版 witness 逐位元組比較；未完成全部批次就不產生成功統計。
+統計單位為 batch pair，不能把批內 epochs 當成獨立樣本。輸出包含預先固定的 protocol、逐批結果、CI 和精確配對 p 值。
+Nano 5 對應 `scripts/nano5_optimized.sbatch`，2 GPU / 16 CPU / 3 分鐘，最多 5 SU；需手動確認餘額後提交。
+
+若要比較同一 placement 的 serial/pipeline 排程效果，使用原有腳本：
 
 ```bash
 python pipeline/scripts/benchmark.py out/my-epochs/*.json \
@@ -114,7 +138,7 @@ CMake 的 `Python3_EXECUTABLE` 設為該絕對路徑。ICICLE 的 backend 子目
 理想兩階段模型，前處理 A、證明 B、E 個 epoch：
 
 - 循序：`E × (A+B)`。
-- 兩卡流水線：`A+B+(E−1)×max(A,B)`。
+- 兩卡 dedicated 流水線、只有一個 prover：`A+B+(E−1)×max(A,B)`。
 - 若 `B >> A`，一張卡專做 proving 時的重疊上限只有 `1+A/B`；不應預期 2 倍。
 - P 個獨立 prover 的穩態吞吐上限約 `min(1/A, P/B)`，另受 CPU solver、讀檔和記憶體頻寬限制。
 
@@ -124,6 +148,9 @@ CMake 的 `Python3_EXECUTABLE` 設為該絕對路徑。ICICLE 的 backend 子目
 ctest --test-dir build --output-on-failure
 (cd prover && go test ./...)
 python pipeline/tests/test_e2e.py
+python pipeline/tests/test_runtime.py  # 需先有 out/keys-4；以兩個 CPU provers 測共用排程路徑
+# 可選本機統計驗證，需要 requirements-analysis.txt 中的 SciPy
+python pipeline/tests/test_statistics.py
 ```
 
 前處理測試涵蓋 N=1,2,4,1024、變動快照、big-endian root、逐位元組比較與 Python 獨立重算；
@@ -138,3 +165,4 @@ worker 錯誤、timeout、證明失敗會停止整批，輸出 `FAILED.txt`，�
 - [CUDA 12.4 Programming Guide：多裝置與 stream/event 的 device 關聯](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-programming-guide/index.html#multi-device-system)
 
 本機實測見 [RESULTS.md](RESULTS.md)；Nano 5 H100 單／雙卡結果、額度紀錄與部署修正見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。
+最新雙卡 proving 優化、配對統計及剩餘額度估算見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。
