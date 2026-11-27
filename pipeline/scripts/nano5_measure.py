@@ -46,7 +46,7 @@ try:
             run = Path('out')/f'nano5-{job}-{trial}-{name}'
             command=[sys.executable,'pipeline/run.py',*map(str,sorted(Path('out/epochs-1024').glob('*.json'))),
                      '--keys','out/keys-1024','--backend','gpu','--prover','out/pipeline_prover_gpu',
-                     '--mode',mode,'--gpus',gpus,'--epochs','8','--warmup','1','--timeout','25',
+                     '--mode',mode,'--placement','dedicated','--gpus',gpus,'--epochs','8','--warmup','1','--timeout','25',
                      '--queue-depth','2','--prover-threads','8','--out',str(run)]
             print(f'Begin trial {trial} {name}', flush=True)
             execute(command, f'{trial}-{name}.log', 45)

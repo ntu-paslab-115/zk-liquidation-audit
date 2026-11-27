@@ -69,59 +69,96 @@ def prepare(worker, source, output):
     return result
 
 
-def run(args):
-    sources = [Path(p).resolve() for p in args.inputs]
-    sizes = {json.loads(p.read_text())['n'] for p in sources}
-    if len(sizes) != 1:
-        raise ValueError('one circuit size per run; all input n must match')
-    n = sizes.pop()
-    out = Path(args.out).resolve()
-    out.mkdir(parents=True, exist_ok=False)  # Never confuse stale proofs with this run.
-    gpus = args.gpus.split(',')
-    if not gpus or len(set(gpus)) != len(gpus) or any(not x.isdigit() for x in gpus):
-        raise ValueError('--gpus must be distinct visible device ordinals, e.g. 0,1')
-    # Respect a pre-existing SLURM/CUDA allocation, including UUIDs and MIG IDs.
-    visible = os.environ.get('CUDA_VISIBLE_DEVICES')
-    devices = visible.split(',') if visible is not None else None
-    selected = [devices[int(x)] if devices is not None else x for x in gpus]
-    if args.backend != 'gpu' and len(gpus) != 1:
-        raise ValueError('multi-GPU measurements require --backend gpu')
-    count = max(1, len(gpus)-1) if args.backend == 'gpu' else 1
-    start = time.perf_counter()
-    workers, rows = [], []
-    pool = queue.Queue()
-    try:
-        env = os.environ.copy()
-        env['CUDA_VISIBLE_DEVICES'] = selected[0]
-        # Keep the ICICLE workaround local to proving processes.
-        env.pop('CUDA_LAUNCH_BLOCKING', None)
-        prep_mode = args.prep_mode or ('serial' if args.mode == 'serial' else 'overlap')
-        prep = Worker([args.prepare, str(n), prep_mode, '0'], out/'prepare.log', env, args.timeout)
-        workers.append(prep)
-        if args.backend != 'none':
-            if not args.keys:
-                raise ValueError('--keys is required for real proofs; run pipeline_prover setup first')
-            for i in range(count):
+class Runtime:
+    """Resident CUDA preparation and proof workers, reusable across measured batches."""
+    def __init__(self, args):
+        self.args = args
+        self.workers = []
+        self.provers = []
+        self.sources = [Path(p).resolve() for p in args.inputs]
+        sizes = {json.loads(p.read_text())['n'] for p in self.sources}
+        if len(sizes) != 1:
+            raise ValueError('one circuit size per run; all input n must match')
+        self.n = sizes.pop()
+        self.out = Path(args.out).resolve()
+        self.out.mkdir(parents=True, exist_ok=False)
+        gpus = args.gpus.split(',')
+        if not gpus or len(set(gpus)) != len(gpus) or any(not x.isdigit() for x in gpus):
+            raise ValueError('--gpus must be distinct visible device ordinals')
+        visible = os.environ.get('CUDA_VISIBLE_DEVICES')
+        devices = visible.split(',') if visible is not None else None
+        self.selected = [devices[int(x)] if devices is not None else x for x in gpus]
+        if args.backend != 'gpu' and len(gpus) != 1:
+            raise ValueError('multi-GPU measurements require --backend gpu')
+        if args.placement == 'shared':
+            self.prover_devices = list(self.selected)
+        else:
+            self.prover_devices = self.selected[1:] or self.selected
+        if args.backend == 'none':
+            self.prover_devices = []
+        self.prep_mode = args.prep_mode or ('serial' if args.mode == 'serial' else 'overlap')
+        start = time.perf_counter()
+        try:
+            env = os.environ.copy()
+            env['CUDA_VISIBLE_DEVICES'] = self.selected[0]
+            env.pop('CUDA_LAUNCH_BLOCKING', None)
+            self.prep = Worker([args.prepare, str(self.n), self.prep_mode, '0'],
+                               self.out/'prepare.log', env, args.timeout)
+            self.workers.append(self.prep)
+            if args.backend != 'none' and not args.keys:
+                raise ValueError('--keys is required for real proofs')
+            for i, device in enumerate(self.prover_devices):
                 env = os.environ.copy()
                 env['GOMAXPROCS'] = str(args.prover_threads)
                 env.pop('ICICLE_STEP_PROFILE', None)
-                env['CUDA_VISIBLE_DEVICES'] = selected[min(i+1, len(selected)-1)]
+                env['CUDA_VISIBLE_DEVICES'] = device
                 if args.backend == 'gpu':
                     env['CUDA_LAUNCH_BLOCKING'] = '1' if args.gpu_safety == 'blocking' else '0'
                 worker = Worker([args.prover, 'serve', str(Path(args.keys).resolve()), args.backend],
-                                out/f'prover-{i}.log', env, args.timeout)
-                workers.append(worker)
-                pool.put((i, worker))
-        for i in range(max(args.warmup, count if args.backend != 'none' else 1)):
-            wp = out/f'warmup-{i}.bin'
-            prepare(prep, sources[i % len(sources)], wp)
-            if args.backend != 'none':
-                wi, w = pool.get()
-                result = w.call(json.dumps({'witness': str(wp), 'output': str(out/f'warmup-{i}.json')}))
-                if not result.get('verified'):
-                    raise RuntimeError('warmup proof not verified')
-                pool.put((wi, w))
-        setup_ms = (time.perf_counter()-start)*1000
+                                self.out/f'prover-{i}.log', env, args.timeout)
+                self.workers.append(worker)
+                self.provers.append(worker)
+            # Warm every proof worker, not just the first GPU. All timing starts later.
+            for i in range(max(args.warmup, len(self.provers), 1)):
+                wp = self.out/f'warmup-{i}.bin'
+                prepare(self.prep, self.sources[i % len(self.sources)], wp)
+                if self.provers:
+                    result = self.provers[i % len(self.provers)].call(json.dumps(
+                        {'witness': str(wp), 'output': str(self.out/f'warmup-{i}.json')}))
+                    if not result.get('verified'):
+                        raise RuntimeError('warmup proof not verified')
+            self.setup_ms = (time.perf_counter()-start)*1000
+        except BaseException as error:
+            (self.out/'FAILED.txt').write_text(str(error)+'\n')
+            self.close()
+            raise
+
+    def close(self):
+        for worker in reversed(self.workers):
+            worker.close()
+        self.workers.clear()
+
+    def batch(self, out, mode=None, epochs=None):
+        args = self.args
+        mode = mode or args.mode
+        epochs = epochs or args.epochs
+        out = Path(out).resolve()
+        out.mkdir(parents=True, exist_ok=False)
+        try:
+            return self._batch(out, mode, epochs)
+        except BaseException as error:
+            (out/'summary.json').unlink(missing_ok=True)
+            (out/'FAILED.txt').write_text(str(error)+'\n')
+            raise
+
+    def _batch(self, out, mode, epochs):
+        args = self.args
+        prep = self.prep
+        count = max(1, len(self.provers))
+        pool = queue.Queue()
+        for i, worker in enumerate(self.provers):
+            pool.put((i, worker))
+        rows = []
         origin = time.perf_counter()
         def now():
             return (time.perf_counter()-origin)*1000
@@ -140,13 +177,13 @@ def run(args):
                 pool.put((wi, w))
         pending = set()
         with cf.ThreadPoolExecutor(max_workers=count) as executor:
-            for epoch in range(args.epochs):
+            for epoch in range(epochs):
                 # A future owns its witness until verification completes; bounded admission
                 # prevents unbounded queued epochs when proving is much slower than preparation.
                 while len(pending) >= args.queue_depth:
                     done, pending = cf.wait(pending, return_when=cf.FIRST_COMPLETED)
                     rows.extend(f.result() for f in done)
-                src = sources[epoch % len(sources)]
+                src = self.sources[epoch % len(self.sources)]
                 row = {'epoch': epoch, 'input': str(src), 'start_ms': now(),
                        'witness_path': str(out/f'epoch-{epoch:06d}.bin'),
                        'proof_path': str(out/f'epoch-{epoch:06d}.json')}
@@ -156,7 +193,7 @@ def run(args):
                 if args.backend == 'none':
                     row['end_ms'] = row['prepared_ms']
                     rows.append(row)
-                elif args.mode == 'serial':
+                elif mode == 'serial':
                     rows.append(prove(row))
                 else:
                     pending.add(executor.submit(prove, row))
@@ -164,12 +201,14 @@ def run(args):
                 rows.append(f.result())
         elapsed = now()
         rows.sort(key=lambda r:r['epoch'])
-        summary = {'mode': args.mode, 'prep_mode': prep_mode, 'backend': args.backend,
-                   'n': n, 'epochs': args.epochs, 'gpu_count': len(gpus), 'devices': selected,
+        summary = {'mode': mode, 'prep_mode': self.prep_mode, 'backend': args.backend,
+                   'n': self.n, 'epochs': epochs, 'gpu_count': len(self.selected), 'devices': self.selected,
                    'prover_workers': count if args.backend != 'none' else 0,
+                   'placement': args.placement, 'prover_devices': self.prover_devices,
+                   'total_prover_threads': count * args.prover_threads if args.backend != 'none' else 0,
                    'prover_threads': args.prover_threads, 'queue_depth': args.queue_depth,
-                   'gpu_safety': args.gpu_safety, 'startup_and_warmup_ms': setup_ms,
-                   'elapsed_ms': elapsed, 'epochs_per_second': args.epochs*1000/elapsed,
+                   'gpu_safety': args.gpu_safety, 'startup_and_warmup_ms': self.setup_ms,
+                   'elapsed_ms': elapsed, 'epochs_per_second': epochs*1000/elapsed,
                    'verified_proofs': sum(bool(r.get('proof_verified')) for r in rows),
                    'mean_latency_ms': sum(r['end_ms']-r['start_ms'] for r in rows)/len(rows)}
         with open(out/'epochs.csv', 'w') as file:
@@ -186,13 +225,27 @@ def run(args):
         (out/'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
         print(json.dumps(summary, indent=2))
         return summary
+
+
+def run(args):
+    # Preserve the CLI artifact layout, while the benchmark API can reuse Runtime.
+    args.out = str(Path(args.out).resolve())
+    runtime_args = argparse.Namespace(**vars(args))
+    runtime_args.out = str(Path(args.out)/'workers')
+    # Reserve the run directory before worker startup to reject stale artifacts.
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=False)
+    runtime = None
+    try:
+        runtime = Runtime(runtime_args)
+        return runtime._batch(out, args.mode, args.epochs)
     except BaseException as error:
         (out/'summary.json').unlink(missing_ok=True)
         (out/'FAILED.txt').write_text(str(error)+'\n')
         raise
     finally:
-        for w in reversed(workers):
-            w.close()
+        if runtime is not None:
+            runtime.close()
 
 
 def parser():
@@ -203,6 +256,8 @@ def parser():
     p.add_argument('--prep-mode', choices=['serial','overlap'], help='override for ablation')
     p.add_argument('--backend', choices=['cpu','gpu','none'], default='cpu')
     p.add_argument('--gpus', default='0', help='ordinals within current CUDA_VISIBLE_DEVICES')
+    p.add_argument('--placement', choices=['dedicated','shared'], default='shared',
+                   help='shared: a prover on every GPU; dedicated: reserve first GPU for preparation')
     p.add_argument('--prepare', default='build/pipeline/prepare_worker')
     p.add_argument('--prover', default='out/pipeline_prover')
     p.add_argument('--keys')

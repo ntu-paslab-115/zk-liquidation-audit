@@ -1,0 +1,73 @@
+{
+  "objective": "steady-state throughput improvement on the same 2-GPU/16-CPU allocation",
+  "pairs": 10,
+  "epochs_per_batch": 12,
+  "n": 1024,
+  "seed": 20261127,
+  "orders": [
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "baseline",
+      "optimized"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ],
+    [
+      "optimized",
+      "baseline"
+    ]
+  ],
+  "baseline_prover_threads": [
+    16
+  ],
+  "optimized_prover_threads": [
+    8,
+    8
+  ],
+  "placement": [
+    "dedicated",
+    "shared"
+  ],
+  "warmup_per_runtime": 2,
+  "queue_depth": 4,
+  "criterion": "all 10 pairs complete; exact two-sided paired p<0.05; 95% paired percentile bootstrap lower bound>1.05",
+  "scope": "within-node repeated batches; not independent replications across machines or days",
+  "new_gpu_budget_su": 5,
+  "wall_time_cap_seconds": 180,
+  "gpu_count": 2,
+  "estimated_balance_before_su": 223.34444444444446,
+  "source_sha256": {
+    "pipeline/run.py": "eb17bc14a5b2c1f921d5a93409bb87bf2235eb32cd16835953b534ad44093ce9",
+    "pipeline/scripts/paired_benchmark.py": "062a7c3294c971c8b2c2e59dbfd16bfa1f8952aaf394ced3ea3902d6f5778869",
+    "pipeline/scripts/nano5_optimized.sbatch": "bcb2838df9dc9a1eed7505592bc9462d0c6bf2326a31700d4a73e44ebfd3d10d"
+  }
+}

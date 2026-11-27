@@ -1,0 +1,79 @@
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "cpu",
+  "n": 4,
+  "epochs": 8,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 2,
+  "placement": "shared",
+  "prover_devices": [
+    "0",
+    "0"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 8,
+  "queue_depth": 4,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 236.81327095255256,
+  "elapsed_ms": 52.60774679481983,
+  "epochs_per_second": 152.06885843641078,
+  "verified_proofs": 8,
+  "mean_latency_ms": 21.927395777311176
+}
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "cpu",
+  "n": 4,
+  "epochs": 8,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 2,
+  "placement": "shared",
+  "prover_devices": [
+    "0",
+    "0"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 8,
+  "queue_depth": 4,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 236.81327095255256,
+  "elapsed_ms": 52.19496786594391,
+  "epochs_per_second": 153.2714805102855,
+  "verified_proofs": 8,
+  "mean_latency_ms": 22.017983079422265
+}
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "cpu",
+  "n": 4,
+  "epochs": 8,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 2,
+  "placement": "shared",
+  "prover_devices": [
+    "0",
+    "0"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 8,
+  "queue_depth": 4,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 236.81327095255256,
+  "elapsed_ms": 53.12741966918111,
+  "epochs_per_second": 150.5813768072149,
+  "verified_proofs": 8,
+  "mean_latency_ms": 21.77793503506109
+}
+PASS: resident workers reused over 3 batches; 24 real proofs verified; both workers used; health rejection
