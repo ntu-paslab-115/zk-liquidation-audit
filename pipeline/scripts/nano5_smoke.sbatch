@@ -19,8 +19,8 @@ export CUDA_HOME="$(dirname "$(dirname "$(command -v nvcc)")")"
 export ICI_PREFIX="$PWD/out/icicle-install"
 source prover/env_icicle.sh
 export PYTHONUNBUFFERED=1
-# Compatibility smoke only, N=4; no scaling claim from this short job.
+# Compatibility smoke only, N=1024 on one of the allocated GPUs; no scaling claim.
 timeout --kill-after=1s 12s srun --ntasks=1 "$PWD/.python/bin/python3.12" pipeline/run.py \
-  interfaces/test_vectors/accounts_example_n4.json --keys out/keys-4 --gpus 0,1 \
+  out/epochs-1024/*.json --keys out/keys-1024 --gpus 0 \
   --backend gpu --prover out/pipeline_prover_gpu --epochs 4 --queue-depth 4 \
-  --prover-threads 8 --out "out/nano5-smoke-${SLURM_JOB_ID}"
+  --warmup 1 --prover-threads 16 --out "out/nano5-smoke-${SLURM_JOB_ID}"

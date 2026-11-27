@@ -1,0 +1,6 @@
+JobID|State|ElapsedRaw|AllocTRES|NodeList|ExitCode
+504640|COMPLETED|162|billing=16,cpu=16,gres/gpu=2,mem=32G,node=1|hgpn01|0:0
+504640.batch|COMPLETED|162|cpu=16,gres/gpu=2,mem=32G,node=1|hgpn01|0:0
+504640.extern|COMPLETED|162|billing=16,cpu=16,gres/gpu=2,mem=32G,node=1|hgpn01|0:0
+504640.0|COMPLETED|162|cpu=16,gres/gpu=2,mem=32G,node=1|hgpn01|0:0
+             JOBID    STATE       TIME NODELIST(REASON)

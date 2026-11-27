@@ -1,0 +1,14 @@
+{
+  "final_backend_timed_proofs_cpu_verified": {
+    "y46-final": 576,
+    "y46-cold-final": 144,
+    "profile-12": 12,
+    "profile-64": 64,
+    "h100-smoke": 4
+  },
+  "total": 800,
+  "saved_proof_hashes_rechecked": 720,
+  "scaling_and_cold_statistics_recomputed": true,
+  "scaling_sources_match_measured_hashes": true,
+  "four_gpu_measurement": "blocked: designated GPU 3 hardware error"
+}

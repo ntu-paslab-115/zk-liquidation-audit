@@ -1,0 +1,9 @@
+{
+  "kernel_count": 16,
+  "merkle_kernels": 8,
+  "witness_kernels": 4,
+  "different_stream_overlap_us": 642.978,
+  "overlapping_pairs": 3,
+  "witness_total_us": 656.642,
+  "scope": "actual GPU kernel intervals, preparation only; profiling overhead included; not a throughput benchmark"
+}

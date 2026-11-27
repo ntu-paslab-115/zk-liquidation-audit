@@ -1,5 +1,7 @@
 # Nano 5 H100 實測（2026-11-27）
 
+> 歷史量測：舊倍率受 CUDA 資源未釋放的累積影響，不再作為最終穩態結論。修補後的統計與驗收狀態見 [COMPLETION.md](COMPLETION.md)。
+
 本頁保留第一輪 dedicated 配置的初步測試。後續已完成 shared 配置優化與 10 組配對比較，
 幾何平均加速 **2.475×**（95% CI 2.068–2.919×，p=0.00195），見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。
 截至後續 job 504437，兩輪累積估算 7.7778 SU，剩餘估算 219.6222 SU；以下額度是第一輪結束時的紀錄。

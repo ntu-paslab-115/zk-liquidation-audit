@@ -1,0 +1,83 @@
+% Anonymous, importable fragment for the team's PPoPP paper. No author metadata.
+\subsection{Epoch scheduling and GPU placement}
+We connect the existing Merkle-tree, input-witness, and Groth16 modules with a bounded epoch scheduler.
+The preprocessing worker allocates its device and pinned host buffers once and uploads the account
+structure-of-arrays once per epoch. Merkle construction and witness serialization wait on the same
+upload event and execute in separate nonblocking CUDA streams. A transfer stream joins their completion
+events, patches the big-endian root on the device, and copies the completed witness to pinned host memory.
+Only the final event is synchronized before handing the witness to the prover. Independent filenames
+preserve ownership until proof verification completes. The queue bounds unfinished proofs; retained
+artifacts still consume disk space proportional to the total number of epochs.
+
+Each proving process owns a CUDA context and a loaded proving key. Device visibility binds it to one
+allocated GPU. The host witness is validated, including a CPU recomputation of its Merkle root, before
+proving. Every proof is verified before the epoch is counted as completed. We retain the existing circuit,
+account format, and witness encoding; our contribution is scheduling and resource management.
+The existing gnark interface requires host-side witness loading, so this implementation uses file-based
+handoff rather than GPU peer-to-peer transfers.
+
+With dedicated placement, GPU 0 handles preprocessing and the remaining GPUs handle proofs.
+This wastes proving capacity when preprocessing is much shorter than proving. Shared placement instead
+runs one prover on every GPU, including GPU 0. Independent workers load their keys concurrently and
+warm up before steady-state measurement. The solver task count is explicitly bounded by each worker's
+Go execution budget. CUDA launch blocking is retained in the proving processes for compatibility with
+the pinned backend; preprocessing streams remain asynchronous.
+
+\subsection{Evaluation of the member-4 scheduler}
+On one workstation with RTX 4090 GPUs and a Threadripper PRO 5975WX CPU, we fix the total prover
+execution budget at 16 threads and compare one GPU (one 16-thread prover) against two GPUs
+(two 8-thread provers). Both configurations use the same pipeline, snapshots, keys, and queue depth.
+Eight randomized-order blocks of 24-epoch batches at $N=1024$ give a paired geometric-mean speedup
+of $1.790\times$ (percentile bootstrap 95\% interval $[1.771,1.809]$, exact paired two-sided
+$p=0.0078125$). Median throughput increases from 3.413 to 6.121 verified epochs per second.
+Each block favors two GPUs. The two-GPU coefficient of variation is 1.35\%, and its second-half to
+first-half geometric-mean throughput ratio is 1.011, within our predeclared descriptive 5\% tolerance.
+The single-GPU ratio is 1.001. The experimental unit is a complete batch pair, not an individual epoch.
+Workers remain resident; startup is excluded, while input loading, file handoff, proof generation,
+verification, output writes, and batch fill/drain are included.
+
+A secondary dedicated-preprocessing configuration uses one 8-thread prover on GPU 1 and preprocesses
+on GPU 0. Its median throughput is 3.181 epochs/s. Its different CPU budget is reported explicitly;
+we use the fixed-total-budget comparison above as our primary scaling result. Across all three
+configurations, 576 timed proofs pass both online verification and independent offline CPU verification.
+
+In a separate six-pair experiment on the same two GPUs, fresh workers use serial or concurrent startup.
+Each batch contains 12 epochs and uses two 8-thread provers. Median startup plus warmup decreases
+from 18.142 s to 9.048 s; elapsed time from startup through batch completion decreases from 20.180 s
+to 11.106 s. Paired end-to-end speedup is $1.818\times$ (95\% interval $[1.815,1.821]$,
+exact paired two-sided $p=0.03125$). All 144 timed proofs are independently reverified. This experiment
+uses fresh processes and CUDA contexts, but does not flush the operating system's file cache.
+
+\paragraph{Resource lifetimes in persistent workers.}
+Long-lived workers exposed unfreed NTT streams in the pinned gnark adapter and unfreed events and
+streams on two ICICLE MSM cleanup paths. We release NTT streams after synchronization, destroy the
+reduction event after its final use is queued, and invoke the existing cleanup logic on the chunked
+MSM early-return path. These patches change resource lifetimes, not the circuit or cryptographic
+algorithms. They are applied to local copies with source-hash checks, leaving the Go module cache
+unchanged. Earlier measurements with the unpatched backend exhibited cumulative slowdown and are
+excluded from our final steady-state speedup claim.
+
+For two warmups followed by 12 proofs, Nsight runtime API records show create-minus-destroy counts
+falling from 84 to 2 for streams and from 112 to 1 for events. Extending the patched run to 64 timed
+proofs leaves differences of one stream and zero events. Counts include initialization and process
+termination, so they are evidence of bounded resource use, not a complete memory-safety proof.
+The 76 timed profiling proofs are independently verified. A final H100 compatibility run additionally
+verifies four $N=1024$ proofs; it is not a paired H100 scaling measurement of the patched backend.
+
+Nsight CUPTI traces also confirm Merkle/witness kernel overlap during preprocessing at $N=65536$:
+four snapshots contain three overlapping kernel pairs, with a summed intersection of approximately
+$643\,\mu$s. This profiling experiment does not include Groth16 proving at that size and is not used
+as an end-to-end throughput measurement.
+
+% Fill only after the designated hardware is available and actual data is collected.
+The reproducible 1/2/4-GPU driver is provided. The four-GPU point remains unmeasured because one GPU
+on the designated workstation is unavailable. No value is interpolated or simulated for that point.
+
+\paragraph{Conclusion contribution (merge with the team's conclusion).}
+Reusable pinned buffers, event-ordered preprocessing, persistent proving workers, and a bounded epoch
+queue provide a verified end-to-end pipeline. Sharing the preprocessing GPU with a prover improves
+throughput when proof generation dominates. Explicit resource cleanup prevents cumulative degradation
+in the tested execution window, and concurrent initialization reduces startup latency. Our final
+results cover $N=1024$ on one and two GPUs; cross-session generalization, larger proof circuits, and
+four-GPU measurements require further evidence. CPU solving, memory capacity, and host handoff remain
+constraints on scaling.

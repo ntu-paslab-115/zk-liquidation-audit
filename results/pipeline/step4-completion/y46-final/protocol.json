@@ -1,0 +1,165 @@
+{
+  "counts": [
+    1,
+    2
+  ],
+  "trials": 8,
+  "epochs": 24,
+  "total_threads": 16,
+  "seed": 20261128,
+  "configs": {
+    "1gpu-shared": {
+      "gpus": "0",
+      "placement": "shared",
+      "threads": 16
+    },
+    "2gpu-shared": {
+      "gpus": "0,1",
+      "placement": "shared",
+      "threads": 8
+    },
+    "2gpu-dedicated-8t": {
+      "gpus": "0,1",
+      "placement": "dedicated",
+      "threads": 8
+    }
+  },
+  "orders": [
+    [
+      "2gpu-shared",
+      "1gpu-shared",
+      "2gpu-dedicated-8t"
+    ],
+    [
+      "1gpu-shared",
+      "2gpu-shared",
+      "2gpu-dedicated-8t"
+    ],
+    [
+      "2gpu-shared",
+      "1gpu-shared",
+      "2gpu-dedicated-8t"
+    ],
+    [
+      "2gpu-dedicated-8t",
+      "2gpu-shared",
+      "1gpu-shared"
+    ],
+    [
+      "2gpu-dedicated-8t",
+      "2gpu-shared",
+      "1gpu-shared"
+    ],
+    [
+      "2gpu-shared",
+      "2gpu-dedicated-8t",
+      "1gpu-shared"
+    ],
+    [
+      "2gpu-dedicated-8t",
+      "1gpu-shared",
+      "2gpu-shared"
+    ],
+    [
+      "1gpu-shared",
+      "2gpu-shared",
+      "2gpu-dedicated-8t"
+    ]
+  ],
+  "primary_comparison": "2gpu-shared / 1gpu-shared",
+  "criterion": "all trials complete, paired exact two-sided p<.05 and bootstrap lower bound>1.05",
+  "stability_check": "descriptive: second-half / first-half geometric-mean throughput within [0.95,1.05]; no claim about future days",
+  "scope": "same-node warmed throughput; repeat sessions separately; dedicated control exploratory",
+  "job": null,
+  "cuda_visible_devices": "0,1",
+  "gpu_info": "0, GPU-1bdb4dc8-00a5-a29a-5061-6fef4f3e27b1, NVIDIA GeForce RTX 4090, 580.159.03, 24564 MiB\n1, GPU-a07be151-3f88-c089-8fe7-265e317ce2da, NVIDIA GeForce RTX 4090, 580.159.03, 24564 MiB\n",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63
+  ],
+  "binary_sha256": {
+    "out/pipeline_prover_gpu": "b39c5acbdfec421e4f68a64f84e5b2b1e5521cb5634877869d91589059b2d960",
+    "build/pipeline/prepare_worker": "dac7b468b5fe6c0c2c65525008b7bd461cb70d33e89c32ccdf044d0a7db839be"
+  },
+  "backend_sha256": {
+    "/home/yuhan/zkla-step4-20261127/out/icicle-install/lib/libicicle_curve_bn254.so": "c2a52a08363136dd4fac4b2fec26018c3ddf3d5caed1af45970c8a045b7a9024",
+    "/home/yuhan/zkla-step4-20261127/out/icicle-install/lib/libicicle_field_bn254.so": "b07dc356c4cb6e2fe7872382c1964295a8ffbda6ad9e034e1a4d3e9dc0c35bc4",
+    "/home/yuhan/zkla-step4-20261127/out/icicle-install/lib/libicicle_device.so": "0547aa9f9390da8bf79a54519d7d1309fe7bb1ee6e2322cc9a30e2585f677aea",
+    "/home/yuhan/zkla-step4-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_field_bn254.so": "0ae6c421f8c26207f389544e4c4f7e932a9e9dd066f9641752a0ea22a0353dc8",
+    "/home/yuhan/zkla-step4-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_curve_bn254.so": "a37d2d90fd1b97e2b3c95fe86c0a3a081455f04409d25627c0031676c9de17ad",
+    "/home/yuhan/zkla-step4-20261127/out/icicle-install/lib/backend/cuda/libicicle_backend_cuda_device.so": "2b58fe61828f8594172ebf01fd11e2a57490b02756f659aff95f094a6ee548ae"
+  },
+  "source_sha256": {
+    "/home/yuhan/zkla-step4-20261127/pipeline/scripts/scaling.py": "314d839dc744348c97576323832188a96be805cb3bb62718fd45421199ce0588",
+    "pipeline/run.py": "f9325285b8e728cfa92e3f01b4781108481cb322863892bf989ebb626b22beb7",
+    "prover/pipeline/main.go": "71616c86e9d530535c3dfa48389b3f3d63e85497c08bd0a90fcf3a66595e8ef8"
+  },
+  "input_sha256": {
+    "out/epochs-1024/accounts-0000.json": "5c2479a4668255a7de33ef7a074626755a69536b4aac7b64b771b3dbbd79f3d6",
+    "out/epochs-1024/accounts-0001.json": "40144d54530f8e61c90ad30ce4dc6d7bbcd387890e84dd14ff37ea6f35cec012",
+    "out/epochs-1024/accounts-0002.json": "49b91f25f534dcebf33b44bf5f5986864a12c3b0277c104121dd98aa24440ba7",
+    "out/epochs-1024/accounts-0003.json": "391349d005348224ec1616a89ad5a63e8d13273cdba64e20e06dad6448b22587"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "2gpu-shared": {
+    "pairs": 8,
+    "geometric_mean_speedup": 1.7899592069537509,
+    "paired_percentile_bootstrap_95ci": [
+      1.770652805884854,
+      1.8089561134828123
+    ],
+    "bootstrap_resamples": 50000,
+    "exact_paired_permutation_two_sided_p": 0.0078125,
+    "per_pair_speedups": [
+      1.7540915061763958,
+      1.783082280589734,
+      1.805911391975213,
+      1.7808012252970804,
+      1.7958047981280143,
+      1.7482740141755546,
+      1.8291993669396422,
+      1.82423121497627
+    ],
+    "baseline_epochs_s_median": 3.412980590904342,
+    "optimized_epochs_s_median": 6.1206880135114945,
+    "meets_predeclared_criterion": true,
+    "verified_proofs": 384
+  },
+  "2gpu-dedicated-8t": {
+    "pairs": 8,
+    "geometric_mean_speedup": 0.9309679659319453,
+    "paired_percentile_bootstrap_95ci": [
+      0.9172698820725719,
+      0.9441938474884282
+    ],
+    "bootstrap_resamples": 50000,
+    "exact_paired_permutation_two_sided_p": 0.0078125,
+    "per_pair_speedups": [
+      0.8905543440601882,
+      0.9279280117768407,
+      0.9601449280370047,
+      0.9292828964404353,
+      0.9285655022548511,
+      0.928648217507756,
+      0.9246515111321904,
+      0.9597908239510883
+    ],
+    "baseline_epochs_s_median": 3.412980590904342,
+    "optimized_epochs_s_median": 3.1812698336173835,
+    "meets_predeclared_criterion": false,
+    "verified_proofs": 384
+  },
+  "shared-vs-dedicated8": {
+    "pairs": 8,
+    "geometric_mean_speedup": 1.9226861422260781,
+    "paired_percentile_bootstrap_95ci": [
+      1.9001432289638895,
+      1.946866943094451
+    ],
+    "bootstrap_resamples": 50000,
+    "exact_paired_permutation_two_sided_p": 0.0078125,
+    "per_pair_speedups": [
+      1.9696625117555382,
+      1.9215739345721476,
+      1.8808737506611208,
+      1.9163176596904314,
+      1.9339559716220682,
+      1.8826009475013645,
+      1.9782581274321152,
+      1.9006549859130915
+    ],
+    "baseline_epochs_s_median": 3.1812698336173835,
+    "optimized_epochs_s_median": 6.1206880135114945,
+    "meets_predeclared_criterion": true,
+    "verified_proofs": 384
+  }
+}

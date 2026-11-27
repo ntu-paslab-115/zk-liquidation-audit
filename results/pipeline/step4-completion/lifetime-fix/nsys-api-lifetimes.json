@@ -1,0 +1,27 @@
+{
+  "before": {
+    "Stream": {
+      "created": 344,
+      "destroyed": 260,
+      "difference": 84
+    },
+    "Event": {
+      "created": 439,
+      "destroyed": 327,
+      "difference": 112
+    }
+  },
+  "after": {
+    "Stream": {
+      "created": 351,
+      "destroyed": 349,
+      "difference": 2
+    },
+    "Event": {
+      "created": 448,
+      "destroyed": 447,
+      "difference": 1
+    }
+  },
+  "scope": "Successful CUDA runtime API records in a complete capture, including initialization and process termination; not a handle-level leak detector."
+}

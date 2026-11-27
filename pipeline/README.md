@@ -4,9 +4,11 @@
 輸入仍為既有 `accounts.json`，產生 gnark 相容的 `witness.bin` 與已驗證的 proof JSON。
 分支：`feature/pipeline`。兩份專案需求 PDF 僅保留於本機，不納入版本控制。
 
-最新雙 H100 配對測試：相同 2 GPU / 16 CPU 配置，讓前處理 GPU 也執行 proving，10 組全部加速，
-配對幾何平均 **2.475×**（95% CI **2.068–2.919×**，p=0.00195）。240 份 proof 全部通過遠端與本機驗證。
-此為 N=1024、常駐 workers 的節點內結果；完整方法、時間變動與額度見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。
+完整分工驗收與實驗結果見 [COMPLETION.md](COMPLETION.md)。最終修補版在 Y 區同機 1→2 GPU、
+固定總 16 CPU threads，達到 **1.790×**（95% CI **1.771–1.809×**，p=0.0078125），雙卡吞吐變異係數約 **1.35%**。
+平行啟動的端到端冷啟動比較為 **1.818×**。最終版 800 份計時 proofs 均重新 CPU 驗證，H100 N=1024 短測試成功。
+已修補常駐 prover 的 CUDA 資源清理缺漏；舊 2.475× 數據僅保留為診斷紀錄。
+**四卡實測仍待 Y 區 GPU 3 故障修復**，尚未產生四卡數字。
 
 ## 讀完 1、2、3 後的設計判斷
 
@@ -75,6 +77,8 @@ out/pipeline_prover verify out/my-keys out/my-run/epoch-000000.json
 
 `setup`、輸入產生器、run 的輸出目錄須是新路徑，以免重用舊結果。
 keys 每個 N 建一次，同一比較內所有 worker 共用同一份；worker 常駐並完成 warmup 後才開始計時。
+預設 `--startup parallel` 同時啟動 workers、讀取 keys，並讓不同 prover 平行 warmup；
+`--startup serial` 保留逐一啟動的對照。每個 worker 內的請求仍保持循序，`workers/startup.json` 記錄各階段。
 預設每個 prover `GOMAXPROCS=8`，多卡請配置足夠 CPU，避免 CPU solver 爭搶掩蓋 GPU scaling。
 雙卡推薦 `--gpus 0,1 --placement shared --prover-threads 8 --queue-depth 4`，配置 16 CPU；
 四卡同樣每個 prover 8 threads 時需配置 32 CPU，並提高 queue depth 至少 4。四卡尚未實測。
@@ -164,5 +168,6 @@ worker 錯誤、timeout、證明失敗會停止整批，輸出 `FAILED.txt`，�
 - [CUDA 12.4 Best Practices：pinned memory 與 copy/compute overlap](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-best-practices-guide/index.html#asynchronous-and-overlapping-transfers-with-computation)
 - [CUDA 12.4 Programming Guide：多裝置與 stream/event 的 device 關聯](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-programming-guide/index.html#multi-device-system)
 
-本機實測見 [RESULTS.md](RESULTS.md)；Nano 5 H100 單／雙卡結果、額度紀錄與部署修正見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。
-最新雙卡 proving 優化、配對統計及剩餘額度估算見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。
+最終修補版的雙卡統計、冷啟動、驗收狀態與額度見 [COMPLETION.md](COMPLETION.md)。
+早期診斷紀錄保留於 [RESULTS.md](RESULTS.md)、[NANO5_RESULTS.md](NANO5_RESULTS.md)
+與 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)，其中未修補資源清理的倍率不作為最終結論。

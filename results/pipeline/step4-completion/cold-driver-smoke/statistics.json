@@ -1,0 +1,18 @@
+{
+  "pairs": 2,
+  "geometric_mean_speedup": 1.1493459918431828,
+  "paired_percentile_bootstrap_95ci": [
+    1.1448595344449513,
+    1.1538500306995587
+  ],
+  "bootstrap_resamples": 50000,
+  "exact_paired_permutation_two_sided_p": 0.5,
+  "per_pair_speedups": [
+    1.1538500306995587,
+    1.1448595344449513
+  ],
+  "baseline_epochs_s_median": 3.435396407345893,
+  "optimized_epochs_s_median": 3.9483139935681395,
+  "meets_predeclared_criterion": false,
+  "verified_proofs": 8
+}

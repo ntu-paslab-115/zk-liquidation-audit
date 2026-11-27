@@ -1,5 +1,7 @@
 # 雙 GPU proving 排程優化與配對實測
 
+> 歷史量測：舊倍率受 CUDA 資源未釋放的累積影響，不再作為最終穩態結論。修補後的統計與驗收狀態見 [COMPLETION.md](COMPLETION.md)。
+
 2026-11-27，Nano 5 job **504437**，節點 **hgpn18**。在相同 **2 張 H100、16 CPU、24 GB RAM** 配置下，
 將原本專做前處理的 GPU 也加入 proving pool，得到 **2.475× 配對幾何平均吞吐加速**。
 固定 10 組測試全部加速，配對 percentile bootstrap 95% CI 為 **[2.068, 2.919]×**，

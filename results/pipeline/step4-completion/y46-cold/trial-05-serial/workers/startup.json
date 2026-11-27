@@ -1,0 +1,24 @@
+{
+  "strategy": "serial",
+  "load_workers_ms": 16820.178425870836,
+  "warmup_ms": 1333.6899913847446,
+  "total_ms": 18153.86841725558,
+  "provers": [
+    {
+      "backend": "gpu",
+      "gomaxprocs": 8,
+      "load_keys_ms": 8319.541519,
+      "ready": true,
+      "solver_tasks": 8,
+      "visible_cpus": 64
+    },
+    {
+      "backend": "gpu",
+      "gomaxprocs": 8,
+      "load_keys_ms": 8338.57036,
+      "ready": true,
+      "solver_tasks": 8,
+      "visible_cpus": 64
+    }
+  ]
+}

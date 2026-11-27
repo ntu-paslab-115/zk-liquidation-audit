@@ -1,5 +1,7 @@
 # 成員 4：實測結果與後續實驗
 
+> 歷史量測：舊倍率受 CUDA 資源未釋放的累積影響，不再作為最終穩態結論。修補後的統計與驗收狀態見 [COMPLETION.md](COMPLETION.md)。
+
 2026-11-27，在 **1 張 RTX 4080 SUPER** 上完成真實 GPU Merkle → GPU witness → ICICLE Groth16 → verify。
 實作位於 `feature/pipeline`；兩份需求 PDF 僅保留於本機。本頁保留最初的本機量測；後續 Nano 5 H100 單／雙卡實測見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。4 卡仍未測。
 
