@@ -1,30 +1,25 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=zkla-pipeline
+#SBATCH --account=ACD115218
+#SBATCH --partition=dev
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=32
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=16G
 #SBATCH --gres=gpu:2
-#SBATCH --time=01:00:00
+#SBATCH --time=00:01:50
 #SBATCH --output=zkla-pipeline-%j.log
-# Submit from the repository root, adding your actual account/partition:
-# sbatch -A YOUR_ACCOUNT -p YOUR_PARTITION pipeline/scripts/nano5.sbatch
-# Request 1 or 4 GPUs with --gres=gpu:1 / --gres=gpu:4; set PIPELINE_GPUS accordingly.
+# Course rules: dev only, <=2 GPUs, <=6 minutes; never salloc.
+# This job's hard cap: 2 GPUs * 110 seconds * 50 SU/GPU-hour = 3.056 SU.
+# Compile on the login node FIRST; copy prepared keys and inputs from local storage.
+# Submit once from the prepared project directory. Never use job arrays or retry loops.
 set -euo pipefail
-cd "${SLURM_SUBMIT_DIR:?submit from repository root}"
-source env.sh
-cmake -S . -B build -DZKLA_CUDA_ARCHS=90
-cmake --build build -j 8
-ctest --test-dir build --output-on-failure
-ZKLA_ICICLE_ARCH=90 bash pipeline/scripts/build_prover.sh gpu
+cd "${SLURM_SUBMIT_DIR:?submit from prepared project root}"
+module load gcc/11.5.0 cuda/12.4
+export PATH="$PWD/.python/bin:$PWD/.cmake/bin:$PWD/.go/bin:$PATH"
 export ICI_PREFIX="$PWD/out/icicle-install"
-source prover/env_icicle.sh
-N=${PIPELINE_N:-1024}
-GPU_LIST=${PIPELINE_GPUS:-0,1}
-TAG="nano5-${SLURM_JOB_ID}-n${N}"
-python pipeline/scripts/gen_epochs.py --n "$N" --out "out/$TAG-input"
-# Keys are generated once and reused by all workers and both comparison modes.
-GOMAXPROCS=8 out/pipeline_prover setup "$N" "out/$TAG-keys"
-python pipeline/scripts/benchmark.py out/"$TAG-input"/*.json \
-  --keys "out/$TAG-keys" --backend gpu --gpus "$GPU_LIST" \
-  --epochs 24 --trials 3 --queue-depth 6 --prover-threads 8 \
-  --out "results/pipeline/$TAG" --work "out/$TAG-runs"
+export LD_LIBRARY_PATH="$ICI_PREFIX/lib:$ICI_PREFIX/lib/backend/bn254/cuda:$ICI_PREFIX/lib/backend/cuda${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export ICICLE_BACKEND_INSTALL_DIR="$ICI_PREFIX/lib/backend"
+export PYTHONUNBUFFERED=1
+# Running workload code is allowed only inside Slurm. This driver submits no jobs.
+srun --ntasks=1 "$PWD/.python/bin/python3.12" pipeline/scripts/nano5_measure.py

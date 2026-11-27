@@ -5,6 +5,8 @@
 export CUDA_HOME ICI_PREFIX
 export PATH="$CUDA_HOME/bin:$PATH"
 export CGO_LDFLAGS="-L$ICI_PREFIX/lib -Wl,-rpath,$ICI_PREFIX/lib"
-export LD_LIBRARY_PATH="$ICI_PREFIX/lib:$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# Curve backend depends on the field backend. Make both discoverable regardless
+# of directory enumeration order in ICICLE's recursive dlopen loader.
+export LD_LIBRARY_PATH="$ICI_PREFIX/lib:$ICI_PREFIX/lib/backend/bn254/cuda:$ICI_PREFIX/lib/backend/cuda:$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export ICICLE_BACKEND_INSTALL_DIR="$ICI_PREFIX/lib/backend"
 [ -d "$ICI_PREFIX/lib" ] || echo "[prover] ICICLE not found in $ICI_PREFIX (see prover/README.md)" >&2

@@ -1,0 +1,83 @@
+-- The C compiler identification is GNU 11.5.0
+-- The CXX compiler identification is GNU 11.5.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /work/HPC_software/LMOD/gcc/11/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /work/HPC_software/LMOD/gcc/11/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Using Clang++ as the C++ compiler: /usr/bin/clang++
+-- Using Clang as the C compiler: /usr/bin/clang
+-- Build type: Release
+-- ccache not found
+-- CMAKE_INSTALL_PREFIX=/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install
+-- building CURVE_NAME=bn254 ; CURVE_INDEX=1 ; SUPPORTED_FEATURES=NTT,MSM,G2
+-- The CUDA compiler identification is NVIDIA 12.4.99 with host compiler GNU 11.5.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /work/HPC_software/LMOD/nvidia/packages/cuda-12.4/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Using multi-threaded CUDA compilation.
+-- Found CUDAToolkit: /work/HPC_software/LMOD/nvidia/packages/cuda-12.4/targets/x86_64-linux/include (found version "12.4.99")
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - found
+-- Found Threads: TRUE
+-- Configuring done (4.3s)
+-- Generating done (0.1s)
+-- Build files have been written to: /work/yuhan0916/zkla-pipeline-20261127/build-icicle
+[  7%] Building CUDA object backend/cuda/CMakeFiles/icicle_backend_cuda_device.dir/src/cuda_device_api.cu.o
+[  7%] Building CXX object CMakeFiles/icicle_device.dir/src/device_api.cpp.o
+[ 10%] Building CXX object CMakeFiles/icicle_device.dir/src/runtime.cpp.o
+[ 14%] Building CXX object CMakeFiles/icicle_device.dir/src/config_extension.cpp.o
+[ 17%] Linking CUDA shared library libicicle_backend_cuda_device.so
+[ 17%] Built target icicle_backend_cuda_device
+[ 21%] Building CXX object CMakeFiles/icicle_device.dir/backend/cpu/src/cpu_device_api.cpp.o
+[ 25%] Linking CXX shared library libicicle_device.so
+[ 25%] Built target icicle_device
+[ 32%] Building CXX object CMakeFiles/icicle_field.dir/src/fields/ffi_extern.cpp.o
+[ 32%] Building CXX object CMakeFiles/icicle_field.dir/src/vec_ops.cpp.o
+[ 35%] Building CXX object CMakeFiles/icicle_field.dir/src/ntt.cpp.o
+[ 39%] Building CXX object CMakeFiles/icicle_field.dir/backend/cpu/src/field/cpu_vec_ops.cpp.o
+[ 42%] Building CXX object CMakeFiles/icicle_field.dir/backend/cpu/src/field/cpu_ntt.cpp.o
+[ 46%] Linking CXX shared library libicicle_field_bn254.so
+[ 46%] Built target icicle_field
+[ 53%] Building CXX object CMakeFiles/icicle_curve.dir/src/curves/ffi_extern.cpp.o
+[ 53%] Building CUDA object backend/cuda/CMakeFiles/icicle_cuda_field.dir/src/field/cuda_vec_ops.cu.o
+[ 57%] Building CUDA object backend/cuda/CMakeFiles/icicle_cuda_field.dir/src/field/cuda_mont.cu.o
+[ 60%] Building CUDA object backend/cuda/CMakeFiles/icicle_cuda_field.dir/src/ntt/cuda_ntt.cu.o
+[ 64%] Building CUDA object backend/cuda/CMakeFiles/icicle_cuda_field.dir/src/ntt/mixed_radix_ntt.cu.o
+[ 67%] Building CXX object CMakeFiles/icicle_curve.dir/src/curves/montgomery_conversion.cpp.o
+[ 71%] Building CXX object CMakeFiles/icicle_curve.dir/src/msm.cpp.o
+[ 75%] Building CXX object CMakeFiles/icicle_curve.dir/backend/cpu/src/curve/cpu_mont_conversion.cpp.o
+[ 78%] Building CXX object CMakeFiles/icicle_curve.dir/backend/cpu/src/curve/cpu_msm.cpp.o
+[ 82%] Linking CUDA shared library libicicle_backend_cuda_field_bn254.so
+[ 82%] Built target icicle_cuda_field
+[ 85%] Linking CXX shared library libicicle_curve_bn254.so
+[ 85%] Built target icicle_curve
+[ 92%] Building CUDA object backend/cuda/CMakeFiles/icicle_cuda_curve.dir/src/curve/cuda_mont.cu.o
+[ 92%] Building CUDA object backend/cuda/CMakeFiles/icicle_cuda_curve.dir/src/msm/cuda_msm.cu.o
+[ 96%] Building CUDA object backend/cuda/CMakeFiles/icicle_cuda_curve.dir/src/msm/cuda_msm_g2.cu.o
+[100%] Linking CUDA shared library libicicle_backend_cuda_curve_bn254.so
+[100%] Built target icicle_cuda_curve
+Install the project...
+-- Install configuration: "Release"
+-- Installing: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_device.so
+-- Installing: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_field_bn254.so
+-- Set non-toolchain portion of runtime path of "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_field_bn254.so" to "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib"
+-- Installing: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_curve_bn254.so
+-- Set non-toolchain portion of runtime path of "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_curve_bn254.so" to "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib"
+-- Installing: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/cuda/libicicle_backend_cuda_device.so
+-- Set non-toolchain portion of runtime path of "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/cuda/libicicle_backend_cuda_device.so" to "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib"
+-- Installing: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_field_bn254.so
+-- Set non-toolchain portion of runtime path of "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_field_bn254.so" to "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib"
+-- Installing: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_curve_bn254.so
+-- Set non-toolchain portion of runtime path of "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_curve_bn254.so" to "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib"

@@ -1,7 +1,7 @@
 # 成員 4：實測結果與後續實驗
 
 2026-11-27，在 **1 張 RTX 4080 SUPER** 上完成真實 GPU Merkle → GPU witness → ICICLE Groth16 → verify。
-實作位於 `feature/pipeline`；兩份需求 PDF 僅保留於本機。尚未在 2／4 張 GPU 或 Nano 5 H100 上執行。
+實作位於 `feature/pipeline`；兩份需求 PDF 僅保留於本機。本頁保留最初的本機量測；後續 Nano 5 H100 單／雙卡實測見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。4 卡仍未測。
 
 最重要的結果：**N=1024 的完整流程沒有可辨識的吞吐提升**。前處理只有約 3 ms，而 proving 約 300 ms。
 此結果說明目前瓶頸在證明階段；多卡實驗應把額外卡分配給多個 prover，並同時觀察 CPU solver 是否成為瓶頸。
@@ -85,10 +85,10 @@ N=65536 的前處理循序版，JSON 解析與 host staging 中位數約 **74.18
 | --- | --- |
 | 讀懂並接上成員 1、2、3 | 已完成，真實端到端 proof 驗證通過 |
 | CUDA streams / event join / pinned buffers | 已完成，本機測試通過 |
-| 有界 epoch pipeline、跨 GPU worker 指派 | 已實作；單卡實測，跨實體卡尚待硬體驗證 |
+| 有界 epoch pipeline、跨 GPU worker 指派 | 已實作；單卡實測，H100 跨兩張實體卡已驗證 |
 | 修改前後吞吐、階段拆解、可重現腳本 | 已完成，CSV + PNG/PDF + host trace |
-| Nano 5 測試 job | 範本已完成，尚未提交（無帳號／partition／連線資訊） |
-| 1→2→4 GPU 真實 scaling 圖 | 尚待雙／四卡機器；沒有用 sleep 或模型替代實測 |
+| Nano 5 測試 job | 已完成 H100 正確性與單／雙卡初步量測，詳見 NANO5_RESULTS.md |
+| 1→2→4 GPU 真實 scaling 圖 | 已有 H100 1／2 卡初步數據；4 卡與充分重複量測尚待實驗室機器 |
 
 ## 下一步如何完成正式多卡交付
 

@@ -1,0 +1,9 @@
+{
+  "gpu_seconds": 292,
+  "estimated_total_su": 4.055555555555555,
+  "balance_before_user_report_su": 227.4,
+  "estimated_balance_after_su": 223.34444444444446,
+  "calculation": "sum top-level Slurm job ElapsedRaw (1+25+32+88 seconds) * 2 GPUs * 50 SU/GPU-hour / 3600",
+  "official_wallet_available": false,
+  "active_jobs_after": "none"
+}

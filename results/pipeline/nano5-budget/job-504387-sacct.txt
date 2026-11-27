@@ -1,0 +1,5 @@
+JobID|State|ElapsedRaw|AllocTRES|ExitCode
+504387|FAILED|32|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504387.batch|FAILED|32|cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504387.extern|COMPLETED|32|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+504387.0|FAILED|31|cpu=16,gres/gpu=2,mem=16G,node=1|1:0

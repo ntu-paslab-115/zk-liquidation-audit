@@ -103,7 +103,13 @@ python pipeline/scripts/plot.py results/pipeline/my-comparison --out results/pip
 同一台四卡機器上，分別跑 `--gpus 0`、`--gpus 0,1`、`--gpus 0,1,2,3`，每次使用不同結果目錄。
 固定 E、N 是 strong scaling；將 E 隨 GPU 數增加可另外量 weak scaling。
 吞吐量 scaling 應比較 **1 卡 serial 到各卡數 pipeline**；同卡數 serial/pipeline 則是排程 ablation。
-Slurm 範本在 `scripts/nano5.sbatch`，提交時填實際 account、partition；本機無 Nano 5 登入資訊，未提交遠端 job。
+Nano 5 課程規則限制 `ACD115218` / `dev`、每個 job 至多 2 GPU、6 分鐘，禁止 `salloc`。
+`scripts/nano5.sbatch` 已縮限為 2 GPU、1 分 50 秒（最多約 3.06 SU），只執行已編譯的程式。
+先在登入節點編譯，從本機複製 keys 與 inputs；所有測試必須在 Slurm job 內執行。
+登入與計算節點的 Python 安裝不同，須在共享目錄 `.python` 準備獨立 Python 3.12，並將
+CMake 的 `Python3_EXECUTABLE` 設為該絕對路徑。ICICLE 的 backend 子目錄也必須加入
+`LD_LIBRARY_PATH`，不能依賴動態庫掃描的檔案順序。
+提交前先查 `wallet ACD115218`，確認餘額；禁止批次提交／自動重試。4 卡 scaling 僅可在允許的實驗室主機做。
 
 理想兩階段模型，前處理 A、證明 B、E 個 epoch：
 
@@ -131,4 +137,4 @@ worker 錯誤、timeout、證明失敗會停止整批，輸出 `FAILED.txt`，�
 - [CUDA 12.4 Best Practices：pinned memory 與 copy/compute overlap](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-best-practices-guide/index.html#asynchronous-and-overlapping-transfers-with-computation)
 - [CUDA 12.4 Programming Guide：多裝置與 stream/event 的 device 關聯](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-programming-guide/index.html#multi-device-system)
 
-實測結果、限制與論文可用結論見 `RESULTS.md`。
+本機實測見 [RESULTS.md](RESULTS.md)；Nano 5 H100 單／雙卡結果、額度紀錄與部署修正見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。

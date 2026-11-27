@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/run.py", line 222, in <module>
+    run(args)
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/run.py", line 120, in run
+    result = w.call(json.dumps({'witness': str(wp), 'output': str(out/f'warmup-{i}.json')}))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/run.py", line 44, in call
+    return self.receive()
+           ^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/run.py", line 38, in receive
+    raise RuntimeError(f'worker exited unexpectedly; see {self.log_path}')
+RuntimeError: worker exited unexpectedly; see /work/yuhan0916/zkla-pipeline-20261127/out/nano5-504387-0-serial-1gpu/prover-0.log
