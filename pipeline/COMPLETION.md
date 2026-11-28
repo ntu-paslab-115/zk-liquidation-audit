@@ -1,9 +1,35 @@
-# 成員 4：最終實作、驗收與待修復硬體
+# 成員 4：單卡／雙卡實作與驗收
 
 分支 `feature/pipeline`。本輪已完成常駐多 GPU 排程的穩定性修補、冷啟動優化、
 Y 區 1／2 GPU 實測、H100 最終版本驗證、階段圖與英文論文片段。
-**唯一尚無法完成的指定硬體項目是 4 GPU 實測：Y 區 GPU 3 回報 Unknown Error。**
-使用者已知悉並同意先完成雙卡部分；未用模擬或外插填入四卡數字。
+依 2026-11-28 更新的交付範圍，本模組以單卡／雙卡為限。
+
+## 單卡 baseline、單卡 proposed、雙卡 proposed
+
+baseline 定義為整合後的循序版：每個 epoch 依序做 Merkle、witness、prove、verify，
+全部完成才處理下一個 epoch；仍重用 worker 與 key，並使用相同的 CUDA 資源清理修補。
+proposed 啟用 Merkle／witness streams 重疊與跨 epoch 流水線；雙卡版另有兩個獨立 prover。
+
+| 配置 | RTX 4090 同機、最終修補版吞吐中位數 | 比較用途 |
+| --- | ---: | --- |
+| 單卡 baseline，循序，1 × 16 threads | **尚未量測** | 評估加入流水線的效果 |
+| 單卡 proposed，1 × 16 threads | **3.41298 epochs/s** | 已啟用流水線的單卡配置 |
+| 雙卡 proposed，2 × 8 threads | **6.12069 epochs/s** | 相對單卡 proposed 為 **1.78996×** 配對加速 |
+
+因此，1.790× 是 proposed 的單卡→雙卡 scaling，不能寫成相對單卡循序 baseline 的加速。
+這輪最新資料中的 `2gpu-dedicated-8t` 也不是單卡 baseline：它用了兩張卡，且只有 8 prover threads。
+
+歷史資料另有以下比較，只供理解先前量測，不併入上表：
+
+- RTX 4080 SUPER 舊版：單卡 baseline **3.16569**、單卡 proposed **3.15999 epochs/s**，
+  比值 **0.9982×**，當時沒有可辨識的端到端提升；每配置 3 批。
+- H100 第一輪舊版：單卡 baseline **3.13009**、單卡 proposed **3.21041**、
+  雙卡舊 dedicated pipeline **3.30117 epochs/s**。baseline 只有 1 批，其餘各 2 批，
+  且雙卡仍只有一個 prover，不能代表目前的雙 prover proposed。
+
+[RTX 4080 SUPER 原始數據](../results/pipeline/rtx4080s-gpu-n1024/comparison.json)、
+[H100 第一輪原始數據](../results/pipeline/nano5-504390/comparison.json)。
+完整三配置的公平比較尚需在同機、同版、相同總 CPU 配額下量測單卡 baseline，並與兩個 proposed 配對重跑。
 
 ## 最終版本的結果
 
@@ -39,7 +65,18 @@ N=1024、相同四份快照與 proving key、queue depth 4、GPU ICICLE、每個
 對 dedicated-8t 的次要比較為 1.92269×，但它只使用 8 prover threads；
 因此正式主結果採固定總 CPU 配額的 **1.790×**，不把較大的次要倍率當作純 GPU scaling。
 
-## 冷啟動也已量測
+## 逐一啟動／平行啟動是什麼
+
+這項對照改變的是正式處理資料之前的準備方式，兩邊的正式批次都採雙卡 proposed 流水線：
+
+- `--startup serial`：等前處理 worker 準備好，再啟動並等待 GPU0 prover 讀完 key，
+  然後啟動並等待 GPU1 prover；各 prover 的 warmup 也逐一完成。
+- `--startup parallel`：先啟動所有 workers，讓它們同時建立環境、讀 keys，
+  再等待全部就緒；不同 prover 的 warmup 可以同時進行。
+
+這與 `--mode serial/pipeline` 不同；後者決定正式批次內各 epoch 是否能重疊。
+3.413／6.121 epochs/s 排除啟動與 warmup；以下 20.180／11.106 秒則包含啟動、warmup 與整批 12 epochs。
+兩個加速比測量不同範圍，不能互相替代或相乘。
 
 最終修補版在同一雙 RTX 4090 主機，固定 6 組、每批 12 epochs，比較逐一啟動與平行啟動。
 兩版都是 2 provers × 8 threads；每次重新建立程序與 CUDA contexts。磁碟 page cache 沒有刻意清除，
@@ -88,7 +125,8 @@ NTT streams、MSM reduction event、分塊 MSM 提早返回時的 streams/events
 | 跨 GPU 與跨 epoch 排程 | 已完成；dedicated/shared、bounded queue、獨立程序／device 指派 |
 | Nano 5 H100 跑通 | 最終修補版 job **504659**，N=1024，4 份計時 proof 驗證成功 |
 | 階段拆解、吞吐量 | 最終版 CSV、host trace、PNG、配對統計與穩定性數據均已交付 |
-| 1／2／4 GPU 實測 | **1／2 已完成；4 卡因 GPU 3 故障而待補** |
+| 單卡／雙卡 proposed 實測 | 同機、固定總 CPU 配額，已完成 8 組配對比較 |
+| 單卡 baseline／單卡 proposed／雙卡 proposed | 同機最終版尚缺單卡循序 baseline；舊版結果另列，不混用 |
 | 冷啟動與長時間降速改善 | 平行啟動已驗證；資源生命週期修補通過長批次測試 |
 | 本模組英文方法／結論、build/run scripts | `paper/member4.tex`、README 與 `scripts/` 已備妥 |
 
@@ -121,19 +159,17 @@ Y 區只部署必要 binaries、函式庫、keys、快照，起始約 250 MB。
 沒有刪除其他使用者或既有檔案。[清理紀錄](../results/pipeline/step4-completion/y46-cleanup.txt)。
 兩個遠端連線皆已關閉。需求 PDF、proof/witness 本體與 keys 都沒有納入 commit。
 
-## 四卡恢復後的最後驗收
+## 重現單卡／雙卡結果
 
-[硬體紀錄](../results/pipeline/step4-completion/y46-hardware.txt) 顯示 GPU 3 無法讀取。
-沒有重設 GPU、重開共用主機或繞過 Nano 5 的兩卡限制。
-管理員修復 GPU 3，或取得另一台可用四卡主機後，依 README 準備相同環境、快照及 keys，執行：
+依 README 準備相同環境、快照及 keys，在授權的實驗室主機執行：
 
 ```bash
 bash pipeline/scripts/lab_scaling.sh out/lab-scaling-final
 ```
 
-腳本固定 8 組、每批 24 epochs，1／2／4 卡各配置 16／8／4 prover threads，固定總 CPU 配額。
+腳本固定 8 組、每批 24 epochs，1／2 卡各配置 16／8 prover threads，固定總 CPU 配額。
 會驗證所有 proof、比較 witness、記錄遙測並產生 scaling／階段圖；GPU 不足或有人使用時拒絕執行。
-四卡數字尚未填入論文，必須等真實結果後再更新。
+此腳本比較 proposed 的 GPU 數，不包含單卡循序 baseline。
 
 重跑冷啟動比較（授權的實驗室主機）：
 

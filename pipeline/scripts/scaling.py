@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixed, randomized blocks of real 1/2/4-GPU runs on one allocation."""
+"""Fixed, randomized blocks of real 1/2-GPU proposed-pipeline runs on one allocation."""
 import argparse
 import csv
 import hashlib
@@ -21,13 +21,13 @@ from paired_benchmark import analyze
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('inputs',nargs='+');p.add_argument('--keys',required=True);p.add_argument('--out',required=True)
-    p.add_argument('--counts',default='1,2,4');p.add_argument('--trials',type=int,default=8)
+    p.add_argument('--counts',default='1,2');p.add_argument('--trials',type=int,default=8)
     p.add_argument('--epochs',type=int,default=12);p.add_argument('--total-threads',type=int,default=16)
     p.add_argument('--prover',default='out/pipeline_prover_gpu');p.add_argument('--seed',type=int,default=20261128)
     p.add_argument('--include-dedicated',action='store_true',help='extra 2-GPU, 1-prover, 8-thread historical control')
     a=p.parse_args(); counts=[int(x) for x in a.counts.split(',')]
-    if counts!=sorted(set(counts)) or not counts or counts[0]!=1 or any(x not in (1,2,4) for x in counts):
-        p.error('counts must be an increasing subset of 1,2,4 starting with 1')
+    if counts!=sorted(set(counts)) or not counts or counts[0]!=1 or any(x not in (1,2) for x in counts):
+        p.error('counts must be 1 or 1,2')
     if not 2<=a.trials<=16 or a.epochs<max(counts) or any(a.total_threads%x for x in counts):
         p.error('require 2..16 trials, epochs >= GPU count, and divisible total threads')
     if a.total_threads>len(os.sched_getaffinity(0)): p.error('total threads exceed available CPU affinity')

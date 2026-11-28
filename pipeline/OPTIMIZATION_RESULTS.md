@@ -148,7 +148,7 @@ python pipeline/tests/test_statistics.py
 python pipeline/scripts/plot_paired.py results/pipeline/nano5-paired-504437
 ```
 
-目前只驗證到 2 GPU、N=1024；4 GPU scaling 與更大 circuit 需要在允許的硬體和預算下另外量測。
+目前交付範圍為單卡／雙卡、N=1024；更大 circuit 需要在允許的硬體和預算下另外量測。
 報告可使用以下文字：
 
 > On a fixed allocation of two H100 GPUs and 16 CPUs, assigning a proving worker to the preparation GPU

@@ -8,7 +8,8 @@
 固定總 16 CPU threads，達到 **1.790×**（95% CI **1.771–1.809×**，p=0.0078125），雙卡吞吐變異係數約 **1.35%**。
 平行啟動的端到端冷啟動比較為 **1.818×**。最終版 800 份計時 proofs 均重新 CPU 驗證，H100 N=1024 短測試成功。
 已修補常駐 prover 的 CUDA 資源清理缺漏；舊 2.475× 數據僅保留為診斷紀錄。
-**四卡實測仍待 Y 區 GPU 3 故障修復**，尚未產生四卡數字。
+目前交付範圍為單卡／雙卡。上述 1.790× 是 **proposed 單卡→雙卡 scaling**；
+同機最終版的單卡循序 baseline 尚未量測，不能將 3.413 epochs/s 當成 baseline。
 
 ## 讀完 1、2、3 後的設計判斷
 
@@ -35,8 +36,6 @@ flowchart LR
   D --> Q[bounded epoch queue]
   Q --> P0[GPU0 prover + verify]
   Q --> P[GPU1 prover + verify]
-  Q --> P2[GPU2 prover + verify, if present]
-  Q --> P3[GPU3 prover + verify, if present]
 ```
 
 - 每個前處理 worker 只配置一次 device buffer、pinned host buffer、三條 nonblocking stream 與 events。
@@ -45,7 +44,7 @@ flowchart LR
 - 只在交給 Go 前同步完成 event；熱路徑沒有 `cudaMalloc`、`cudaFree` 或 `cudaDeviceSynchronize`。
 - Python 排程讓 epoch t 的前處理與較早 epoch 的證明重疊；每個 epoch 有獨立檔名，future 完成前不覆寫。
 - `--queue-depth` 限制未完成證明數，避免慢速 prover 造成無限排隊。完成的檔案保留供驗證，磁碟使用量仍隨總 epoch 數成長。
-- 預設 `--placement shared`：每張 GPU 各有一個 prover，GPU0 另外負責前處理。1／2／4 GPU 對應 1／2／4 個 prover。
+- 預設 `--placement shared`：每張 GPU 各有一個 prover，GPU0 另外負責前處理。1／2 GPU 對應 1／2 個 prover。
 - `--placement dedicated` 保留舊配置：GPU0 專做前處理，其餘 GPU proving；只有一張卡時仍共用。
 - gnark v0.14 的 ICICLE 程式指定程序內 CUDA device 0，因此以獨立程序的 `CUDA_VISIBLE_DEVICES` 指派卡，並尊重既有 Slurm allocation。
 
@@ -80,8 +79,7 @@ keys 每個 N 建一次，同一比較內所有 worker 共用同一份；worker 
 預設 `--startup parallel` 同時啟動 workers、讀取 keys，並讓不同 prover 平行 warmup；
 `--startup serial` 保留逐一啟動的對照。每個 worker 內的請求仍保持循序，`workers/startup.json` 記錄各階段。
 預設每個 prover `GOMAXPROCS=8`，多卡請配置足夠 CPU，避免 CPU solver 爭搶掩蓋 GPU scaling。
-雙卡推薦 `--gpus 0,1 --placement shared --prover-threads 8 --queue-depth 4`，配置 16 CPU；
-四卡同樣每個 prover 8 threads 時需配置 32 CPU，並提高 queue depth 至少 4。四卡尚未實測。
+雙卡推薦 `--gpus 0,1 --placement shared --prover-threads 8 --queue-depth 4`，配置 16 CPU。
 `Runtime.batch()` 可在同一組常駐 workers 上處理多批；CLI 的單次 `run.py` 仍只執行一批。
 
 `--backend cpu`：真實 CPU Groth16 + GPU 前處理；`--backend gpu`：真實 ICICLE Groth16 + GPU 前處理；
@@ -128,16 +126,26 @@ python pipeline/scripts/plot.py results/pipeline/my-comparison --out results/pip
 - CUDA event 的 `merkle_ms` / `witness_ms` 可能重疊，不能相加當總耗時；`gpu_ms` 是 H2D 開始到 D2H 完成的跨度，包含中間空檔。
 - witness 格式與 bytes 必須相同；Groth16 證明有隨機性，不要求 proof bytes 相同，改為每個都 verify。
 
-同一台四卡機器上，分別跑 `--gpus 0`、`--gpus 0,1`、`--gpus 0,1,2,3`，每次使用不同結果目錄。
-固定 E、N 是 strong scaling；將 E 隨 GPU 數增加可另外量 weak scaling。
-吞吐量 scaling 應比較 **1 卡 serial 到各卡數 pipeline**；同卡數 serial/pipeline 則是排程 ablation。
+正式比較應在同一台雙卡機器上，固定 inputs、keys、N、E、queue depth 與總 16 prover threads：
+
+| 配置 | `--gpus` | `--mode` | `--prep-mode` | `--prover-threads` |
+| --- | --- | --- | --- | ---: |
+| 單卡 baseline | `0` | `serial` | `serial` | 16 |
+| 單卡 proposed | `0` | `pipeline` | `overlap` | 16 |
+| 雙卡 proposed | `0,1` | `pipeline` | `overlap` | 8 |
+
+三者使用相同的資源清理修補，均採 `--startup parallel` 並在 warmup 後才計算吞吐。
+單卡 baseline→單卡 proposed 衡量流水線本身；單卡 proposed→雙卡 proposed 衡量 GPU scaling。
+最新實測只包含後一項，完整三配置比較仍缺同機 baseline。
+`--startup serial/parallel` 只控制初始化與 warmup，不等同於 `--mode serial/pipeline` 的計時批次排程。
+詳細數字與啟動時間的定義見 [COMPLETION.md](COMPLETION.md)。
 Nano 5 課程規則限制 `ACD115218` / `dev`、每個 job 至多 2 GPU、6 分鐘，禁止 `salloc`。
 `scripts/nano5.sbatch` 已縮限為 2 GPU、1 分 50 秒（最多約 3.06 SU），只執行已編譯的程式。
 先在登入節點編譯，從本機複製 keys 與 inputs；所有測試必須在 Slurm job 內執行。
 登入與計算節點的 Python 安裝不同，須在共享目錄 `.python` 準備獨立 Python 3.12，並將
 CMake 的 `Python3_EXECUTABLE` 設為該絕對路徑。ICICLE 的 backend 子目錄也必須加入
 `LD_LIBRARY_PATH`，不能依賴動態庫掃描的檔案順序。
-提交前先查 `wallet ACD115218`，確認餘額；禁止批次提交／自動重試。4 卡 scaling 僅可在允許的實驗室主機做。
+提交前先查 `wallet ACD115218`，確認餘額；禁止批次提交／自動重試。
 
 理想兩階段模型，前處理 A、證明 B、E 個 epoch：
 

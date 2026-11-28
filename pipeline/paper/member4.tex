@@ -26,7 +26,10 @@ the pinned backend; preprocessing streams remain asynchronous.
 \subsection{Evaluation of the member-4 scheduler}
 On one workstation with RTX 4090 GPUs and a Threadripper PRO 5975WX CPU, we fix the total prover
 execution budget at 16 threads and compare one GPU (one 16-thread prover) against two GPUs
-(two 8-thread provers). Both configurations use the same pipeline, snapshots, keys, and queue depth.
+(two 8-thread provers). Both configurations use the proposed pipeline, snapshots, keys, and queue depth.
+This measures GPU-count scaling of the proposed scheduler. A sequential one-GPU baseline has not yet
+been measured on this workstation with the final patched backend, so this result does not quantify
+the improvement from sequential execution to pipelining.
 Eight randomized-order blocks of 24-epoch batches at $N=1024$ give a paired geometric-mean speedup
 of $1.790\times$ (percentile bootstrap 95\% interval $[1.771,1.809]$, exact paired two-sided
 $p=0.0078125$). Median throughput increases from 3.413 to 6.121 verified epochs per second.
@@ -42,6 +45,9 @@ we use the fixed-total-budget comparison above as our primary scaling result. Ac
 configurations, 576 timed proofs pass both online verification and independent offline CPU verification.
 
 In a separate six-pair experiment on the same two GPUs, fresh workers use serial or concurrent startup.
+Serial startup waits for each worker to load before starting the next and warms provers in sequence;
+concurrent startup overlaps worker initialization and prover warmups. Both configurations subsequently
+execute the same proposed epoch pipeline. This startup policy is distinct from sequential epoch execution.
 Each batch contains 12 epochs and uses two 8-thread provers. Median startup plus warmup decreases
 from 18.142 s to 9.048 s; elapsed time from startup through batch completion decreases from 20.180 s
 to 11.106 s. Paired end-to-end speedup is $1.818\times$ (95\% interval $[1.815,1.821]$,
@@ -69,15 +75,11 @@ four snapshots contain three overlapping kernel pairs, with a summed intersectio
 $643\,\mu$s. This profiling experiment does not include Groth16 proving at that size and is not used
 as an end-to-end throughput measurement.
 
-% Fill only after the designated hardware is available and actual data is collected.
-The reproducible 1/2/4-GPU driver is provided. The four-GPU point remains unmeasured because one GPU
-on the designated workstation is unavailable. No value is interpolated or simulated for that point.
-
 \paragraph{Conclusion contribution (merge with the team's conclusion).}
 Reusable pinned buffers, event-ordered preprocessing, persistent proving workers, and a bounded epoch
 queue provide a verified end-to-end pipeline. Sharing the preprocessing GPU with a prover improves
 throughput when proof generation dominates. Explicit resource cleanup prevents cumulative degradation
 in the tested execution window, and concurrent initialization reduces startup latency. Our final
-results cover $N=1024$ on one and two GPUs; cross-session generalization, larger proof circuits, and
-four-GPU measurements require further evidence. CPU solving, memory capacity, and host handoff remain
+results cover $N=1024$ on one and two GPUs; a matched sequential baseline, cross-session generalization,
+and larger proof circuits require further evidence. CPU solving, memory capacity, and host handoff remain
 constraints on scaling.

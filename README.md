@@ -47,5 +47,5 @@ Do not install the latest versions on your own. To change a version, tell the gr
 ## Member 4: epoch pipeline
 
 See [pipeline/README.md](pipeline/README.md) for serial/stream comparisons, persistent
-CPU/ICICLE proof workers, bounded epoch scheduling, and 1/2/4-GPU commands.
-Local measured results are recorded in [pipeline/RESULTS.md](pipeline/RESULTS.md).
+CPU/ICICLE proof workers, bounded epoch scheduling, and 1/2-GPU commands.
+Current results and comparison definitions are recorded in [pipeline/COMPLETION.md](pipeline/COMPLETION.md).

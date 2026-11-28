@@ -3,7 +3,7 @@
 > 歷史量測：舊倍率受 CUDA 資源未釋放的累積影響，不再作為最終穩態結論。修補後的統計與驗收狀態見 [COMPLETION.md](COMPLETION.md)。
 
 2026-11-27，在 **1 張 RTX 4080 SUPER** 上完成真實 GPU Merkle → GPU witness → ICICLE Groth16 → verify。
-實作位於 `feature/pipeline`；兩份需求 PDF 僅保留於本機。本頁保留最初的本機量測；後續 Nano 5 H100 單／雙卡實測見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。4 卡仍未測。
+實作位於 `feature/pipeline`；兩份需求 PDF 僅保留於本機。本頁保留最初的本機量測；後續 Nano 5 H100 單／雙卡實測見 [NANO5_RESULTS.md](NANO5_RESULTS.md)。
 
 最新雙 H100 多 prover 優化已完成固定 10 組配對測試，配對幾何平均加速 **2.475×**，
 詳見 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)。以下單卡結果保持原始量測值。
@@ -93,16 +93,13 @@ N=65536 的前處理循序版，JSON 解析與 host staging 中位數約 **74.18
 | 有界 epoch pipeline、跨 GPU worker 指派 | 已實作；單卡實測，H100 跨兩張實體卡已驗證 |
 | 修改前後吞吐、階段拆解、可重現腳本 | 已完成，CSV + PNG + host trace；PDF 僅本機 |
 | Nano 5 測試 job | 已完成 H100 正確性、初步量測及雙卡固定 10 組配對比較，詳見 OPTIMIZATION_RESULTS.md |
-| 1→2→4 GPU 真實 scaling 圖 | 已有 1／2 卡初步數據與雙卡配置比較；同節點 1→2→4 卡正式 scaling 仍待實驗室機器 |
+| 單卡／雙卡 proposed scaling 圖 | 最終修補版已在同一節點實測，見 COMPLETION.md |
 
-## 下一步如何完成正式多卡交付
+## 目前比較範圍
 
-1. 在同一台四卡主機跑相同 snapshots、N=1024，分別 `--gpus 0`、`0,1`、`0,1,2,3`。
-   四卡 shared 配置使用 `--queue-depth 8`、每個 prover 8 threads，至少配置 32 個可用 CPU 執行緒並記錄 CPU 利用率。
-2. 比較 1 卡 serial 與 1／2／4 卡 pipeline 的 throughput。另用 `--prep-mode overlap` 固定前處理，隔離 epoch 排程效果。
-3. 增加到 N=4096、8192，再按記憶體餘量擴大；每輪包含 fill/drain，增加 epochs 到 24–48 避免短批次低估穩態。
-4. 用 Nsight Systems 驗證 GPU0 前處理與 GPU0–3 proving 的實際重疊，區分 CUDA API blocking、CPU solver 和 kernel 時間。
-5. H100 雙卡優化結果已另列 OPTIMIZATION_RESULTS.md。兩／四卡 scaling 不能直接由本機單卡比例宣稱。
+單卡／雙卡 proposed 的最終實測與 Nsight 前處理時序見 [COMPLETION.md](COMPLETION.md)。
+完整的「單卡循序 baseline／單卡 proposed／雙卡 proposed」比較尚缺同機最終版 baseline；
+不能把本頁 RTX 4080 SUPER 的循序版結果，與另一台 RTX 4090 主機的新版本結果混合計算倍率。
 
 論文可直接使用的英文描述：
 
