@@ -1,0 +1,9 @@
+# Foundry 產生的檔案
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lib/
+# 每次 demo / gas 量測重寫的中間檔
+contracts/deployments/
+contracts/data/*
+!contracts/data/.gitkeep

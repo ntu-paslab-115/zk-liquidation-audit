@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "epoch": 1,
+  "from_block": 1,
+  "to_block": 5,
+  "maintenance_margin_bps": 500,
+  "decimals": { "collateral": 6, "size": 6, "price": 6 },
+  "n": 0,
+  "liquidations": [
+  ]
+}

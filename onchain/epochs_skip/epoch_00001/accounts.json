@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "block_number": 5,
+  "price": "3002700000",
+  "maintenance_margin_bps": 500,
+  "decimals": { "collateral": 6, "size": 6, "price": 6 },
+  "n": 1024,
+  "accounts": [
+    { "id": 0, "position_id": 0, "collateral": "9809000000", "size": "49000899", "entry_price": "3002700000" },
+    { "id": 1, "position_id": 1, "collateral": "465000000", "size": "1393745", "entry_price": "3002700000" },
+    { "id": 2, "position_id": 2, "collateral": "5405000000", "size": "-16200419", "entry_price": "3002700000" },
+    { "id": 3, "position_id": 3, "collateral": "7831000000", "size": "31295833", "entry_price": "3002700000" },
+    { "id": 4, "position_id": 4, "collateral": "3218000000", "size": "2143404", "entry_price": "3002700000" },
+    { "id": 5, "position_id": 5, "collateral": "7901000000", "size": "-18419089", "entry_price": "3002700000" },
+    { "id": 6, "position_id": 6, "collateral": "4714000000", "size": "4709761", "entry_price": "3002700000" },
+    { "id": 7, "position_id": 7, "collateral": "4772000000", "size": "-3178472", "entry_price": "3002700000" },
+    { "id": 8, "position_id": 8, "collateral": "1658000000", "size": "-5521697", "entry_price": "3002700000" },
+    { "id": 9, "position_id": 9, "collateral": "7808000000", "size": "-5200652", "entry_price": "3002700000" }
+  ]
+}
