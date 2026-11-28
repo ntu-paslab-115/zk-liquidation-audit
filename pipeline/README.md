@@ -1,196 +1,232 @@
-# 成員 4：CUDA streams 與跨 epoch 多 GPU 流水線
+# Member 4: CUDA Streams and Multi-GPU Epoch Pipeline
 
-此模組把成員 1 的 Merkle、成員 2 的 witness、成員 3 的 Groth16 prover 串接起來。
-輸入仍為既有 `accounts.json`，產生 gnark 相容的 `witness.bin` 與已驗證的 proof JSON。
-分支：`feature/pipeline`。兩份專案需求 PDF 僅保留於本機，不納入版本控制。
+This module connects the team's GPU Merkle tree, witness generator, and Groth16 prover into a bounded epoch pipeline. It consumes the existing account snapshots and produces witnesses plus freshly generated, verified proofs.
 
-第 4 項的 tracked code、腳本、報告與實驗資料集中在本資料夾。它透過既有介面依賴同一 repo 的
-`merkle_tree/`、`witness/`、`prover/zkc` 與 `interfaces/`，不是可脫離整個 repo 執行的套件。
-目錄配置、與第 5／6 項的分工界線及交接方式見 [HANDOFF.md](HANDOFF.md)。
+All committed member-4 changes are contained in `pipeline/` on `feature/pipeline`. The module uses the existing `merkle_tree/`, `witness/`, `prover/zkc`, and `interfaces/` directories in the same repository. It can be built independently of the top-level CMake project, but requires those dependencies.
 
-完整比較與驗收見 [COMPLETION.md](COMPLETION.md)。新版本修正 proving 的跨 stream 相依性，
-使用 async launches、CUDA host sleep 與較大的常駐 prover pool；單卡選用 8 個 workers。
-固定 16 CPU 的 GPU scaling，與增加 CPU 配額的系統 scaling 分開實測及報告。
-每個 worker 的 Go/solver budget 為 2；實際 CPU 配額由所有 OS threads 的 affinity 限制。
-平行啟動是共用設定，初始化／warmup 排除於正式吞吐計時。
-修補及使用條件見 [ASYNC_FIX.md](ASYNC_FIX.md)；舊四-worker 結果見 [FOUR_WORKER_RESULTS.md](FOUR_WORKER_RESULTS.md)。
-先前每卡一個 prover 的 scaling 與啟動比較保留於 [歷史紀錄](SCALING_STARTUP_HISTORY.md)。
+## Directory layout
 
-## 讀完 1、2、3 後的設計判斷
+| Path | Purpose |
+| --- | --- |
+| [run.py](run.py), [cuda_devices.py](cuda_devices.py) | Epoch scheduling, resident workers, bounded queues, GPU assignment |
+| [src/prepare.cu](src/prepare.cu) | Reusable buffers, CUDA streams, Merkle/witness synchronization |
+| [prover/](prover/) | Independent Go module `zkpipeline`, CPU/GPU prover adapter, ICICLE environment |
+| [prover/circuit/](prover/circuit/) | Circuit definition and consistency test against member 3 |
+| [scripts/](scripts/) | Builds, benchmarks, profiling, plots, Slurm jobs, dependency patches |
+| [tests/](tests/) | Preparation, runtime, device mapping, validation, and statistics tests |
+| [results/](results/) | Measurement data, protocols, verification manifests, and accounting |
+| [paper/member4.tex](paper/member4.tex) | Member-4 material for the team's paper |
 
-| 現有模組 | 已有能力 | 第 4 項需要補上的部分 |
-| --- | --- | --- |
-| `merkle_tree/src/merkle_api.cu` | `build_merkle_soa()` 使用 caller 提供的 stream/buffer，無內部同步 | 與 witness 共用一次 SoA 上傳，管理 root 相依性 |
-| `witness/src/witness.cu` | `gen_witness()` 非同步，允許 `root_be=nullptr` | 先與 Merkle 同時跑，最後在 GPU 補上 root；使用 pinned staging |
-| `prover/audit/main.go` | circuit、CPU/GPU 證明與驗證、讀 witness | `pipeline/prover/circuit` 保存相同定義並測試一致性；adapter 常駐 worker 重用 key |
-| `prover/zkc/witness.go` | 嚴格驗證 witness，CPU 重算 root | 保留交接檢查並將時間算進端到端耗時 |
+The previous paths `prover/pipeline/`, `prover/circuit/`, and `results/pipeline/` were relocated here on 2026-11-29. Historical protocols, hashes, CSVs, logs, and source snapshots retain their original contents and paths. Directory reorganization was validated functionally; it did not produce new performance measurements.
 
-注意：GPU witness 是 **circuit 輸入**的計算／序列化，不是 gnark solver 的全部中間 wire。
-因此即使啟用 ICICLE，proving 仍含 CPU solver；不能把整段 `prove_ms` 當作 GPU kernel 時間。
-
-## 排程與資料相依性
+## Pipeline design
 
 ```mermaid
 flowchart LR
-  A[epoch t accounts.json] --> H[GPU0 pinned SoA H2D]
-  H --> M[Merkle stream]
-  H --> W[Witness stream]
-  M --> E[event join + GPU root patch]
-  W --> E
-  E --> D[pinned D2H + witness.bin]
-  D --> Q[bounded epoch queue]
-  Q --> P0[GPU0 prover pool + verify]
-  Q --> P[GPU1 prover pool + verify]
+    A[Account snapshot] --> H[GPU 0: pinned SoA upload]
+    H --> M[Merkle stream]
+    H --> W[Witness stream]
+    M --> J[Event join and root patch]
+    W --> J
+    J --> D[Pinned download and witness file]
+    D --> Q[Bounded epoch queue]
+    Q --> P0[GPU 0: prover pool and verification]
+    Q --> P1[GPU 1: prover pool and verification]
 ```
 
-- 每個前處理 worker 只配置一次 device buffer、pinned host buffer、三條 nonblocking stream 與 events。
-- H2D 完成後，Merkle 和 witness 各自等待同一個 event。兩者獨立讀取 SoA。
-- witness 暫時寫零 root。transfer stream 等兩者完成，再用 32-thread kernel 將 root 從 little-endian `Fr` 轉成 big-endian bytes，寫到 witness 開頭。
-- 只在交給 Go 前同步完成 event；熱路徑沒有 `cudaMalloc`、`cudaFree` 或 `cudaDeviceSynchronize`。
-- Python 排程讓 epoch t 的前處理與較早 epoch 的證明重疊；每個 epoch 有獨立檔名，future 完成前不覆寫。
-- `--queue-depth` 限制未完成證明數，避免慢速 prover 造成無限排隊。完成的檔案保留供驗證，磁碟使用量仍隨總 epoch 數成長。
-- `--placement shared` 讓 GPU0 同時做前處理與 proving。`--provers-per-gpu` 控制每張卡的 worker 數。
-- `Runtime.batch(..., prover_indices=...)` 可選用已預熱的 pool 子集合，避免不同配置重複載入 keys 耗盡 VRAM；沒有快取 proof。
-- 新比較的單卡使用 8 個 workers；雙卡固定 16 CPU 時使用每卡 12 個，CPU 隨 GPU 擴充時使用每卡 8 個。每個 worker 2 個 Go/solver threads。
-- 每個 prover 有自己的 CUDA context、key 與 witness。同卡 workers 可交錯 CPU／GPU 工作；未宣稱不同 contexts 的 kernels 必然同時執行。
-- `--placement dedicated` 保留舊配置：GPU0 專做前處理，其餘 GPU proving；只有一張卡時仍共用。
-- gnark v0.14 的 ICICLE 程式指定程序內 CUDA device 0，因此以獨立程序的 `CUDA_VISIBLE_DEVICES` 指派卡，並尊重既有 Slurm allocation。
+The preparation worker allocates device buffers, pinned host buffers, streams, and events once. Merkle construction and witness serialization wait for the same upload event. A transfer stream joins their completion events, patches the big-endian root, and downloads the completed witness. The preparation hot path does not allocate device buffers or perform device-wide synchronization.
 
-現有 Go 接口讀取 host witness 並自行配置 ICICLE buffer，因此交接採 D2H + 檔案 + Go 讀取。
-沒有宣稱實作 GPU P2P／NVLink 傳輸。CUDA stream 並行代表允許重疊，實際 kernel 是否同時執行仍受硬體資源限制。
-`trace.json` 記錄 **host stage**；若要證明 kernel overlap，須另用 Nsight Systems。
+Each epoch owns separate artifact paths until its proof is verified. `--queue-depth` limits unfinished proofs; retained artifacts still consume disk space proportional to the number of completed epochs. Each prover process owns a CUDA context and loaded key, and processes its requests sequentially. Multiple processes interleave CPU solving and GPU work across epochs. This does not imply simultaneous kernel execution across separate CUDA contexts.
 
-## 建置與執行
+`Runtime.batch(..., prover_indices=...)` selects subsets of an existing worker pool. Inactive workers retain keys without generating proofs. The implementation never caches proofs. GPU preprocessing produces the circuit inputs; gnark still computes intermediate wires with its CPU solver. Consequently, `prove_ms` includes CPU work and is not GPU kernel time alone.
 
-先完成根目錄 README 的 Python 3.12 / CUDA 12.4 / Go 1.24.4 環境。
+The file-based handoff preserves the existing host witness validator, including CPU recomputation of the Merkle root. `trace.json` contains host-stage timings; kernel overlap requires a CUDA profiler trace. This implementation does not use GPU P2P or NVLink transfers.
+
+### Synchronization and host waiting
+
+[scripts/patch_icicle_lifetimes.py](scripts/patch_icicle_lifetimes.py) validates pinned source hashes and patches local copies or Go overlays. It never edits the Go module cache or the team's original prover source. The patches:
+
+- Release NTT streams and MSM events/streams after their final use.
+- Replace the competing half-free-memory device warmup with a bounded 64 MiB allocation, release, and synchronization.
+- Join both G2 and KRS/G1 work before returning a proof or freeing shared buffers, and finish cleanup before the next request.
+- Add explicit MSM stream dependencies and join the large-bucket branch before freeing its input arrays.
+- Allocate persistent NTT twiddle tables synchronously during initialization and publish initialized key/domain state before use.
+
+`--gpu-safety async` enables asynchronous proving launches after these fixes. `--cuda-wait sleep` sets and checks `CU_CTX_SCHED_BLOCKING_SYNC` before primary-context creation, releasing host CPU time during GPU waits. These options control different behaviors. The generic runner retains `blocking/auto` defaults for compatibility; the latest measurements explicitly use `async/sleep` with the patched backend.
+
+## Build and run
+
+Run the following from the repository root. Follow the repository's toolchain setup: Python 3.12, Go 1.24.4, and CUDA 12.4. The Go dependencies pin gnark v0.14.0 and ICICLE v3.2.2.
 
 ```bash
 source env.sh
-cmake -S pipeline -B build/pipeline -DCMAKE_CUDA_ARCHITECTURES=89  # H100 改 90
-cmake --build build/pipeline --target prepare_worker -j 8
+cmake -S pipeline -B build/pipeline -DCMAKE_CUDA_ARCHITECTURES=89
+cmake --build build/pipeline --target prepare_worker -j 4
 bash pipeline/scripts/build_prover.sh cpu
-# GPU 路徑：從 go.mod 指定的 ICICLE v3.2.2 編譯，安裝到 out/，不用 sudo
 bash pipeline/scripts/build_prover.sh gpu
 export ICI_PREFIX="$PWD/out/icicle-install"
 source pipeline/prover/env_icicle.sh
+```
 
+Use architecture `90` for H100. When building the ICICLE backend for H100, set `ZKLA_ICICLE_ARCH=90`. Generated binaries and patched dependencies live in the ignored `build/` and `out/` directories. The GPU build uses a local C++ source copy and a Go build overlay without requiring sudo.
+
+Generate inputs and one key set for the chosen circuit size, then run a small GPU example:
+
+```bash
 python pipeline/scripts/gen_epochs.py --n 1024 --out out/my-epochs
 GOMAXPROCS=8 out/pipeline_prover setup 1024 out/my-keys
 python pipeline/run.py out/my-epochs/*.json --keys out/my-keys \
   --backend gpu --prover out/pipeline_prover_gpu --gpus 0 \
-  --mode pipeline --provers-per-gpu 4 --prover-threads 4 --queue-depth 8 \
-  --epochs 12 --warmup 4 --out out/my-run
+  --mode pipeline --provers-per-gpu 4 --prover-threads 4 \
+  --queue-depth 8 --epochs 12 --warmup 4 \
+  --gpu-safety async --cuda-wait sleep --out out/my-run
 out/pipeline_prover verify out/my-keys out/my-run/epoch-000000.json
 ```
 
-`setup`、輸入產生器、run 的輸出目錄須是新路徑，以免重用舊結果。
-keys 每個 N 建一次，同一比較內所有 worker 共用同一份；worker 常駐並完成 warmup 後才開始計時。
-預設 `--startup parallel` 同時啟動 workers、讀取 keys，並讓不同 prover 平行 warmup；
-`--startup serial` 保留逐一啟動的對照。每個 worker 內的請求仍保持循序，`workers/startup.json` 記錄各階段。
-通用 runner 保留每卡 1 worker、每 worker 8 threads 的預設值；正式方案使用上面的明確設定。
-雙卡推薦 `--gpus 0,1 --placement shared --provers-per-gpu 2 --prover-threads 4 --queue-depth 8`，配置 16 CPU。
-建置會套用固定 64 MiB 的裝置預熱及 stream 清理，避免同卡多 prover 各配置半張卡的可用記憶體而互相競爭。
-多 worker 需讀取多份 key、使用較多 host RAM；一次性小批次應連同初始化成本評估。
-`Runtime.batch()` 可在同一組常駐 workers 上處理多批；CLI 的單次 `run.py` 仍只執行一批。
+This is a small execution example, not the tuned benchmark configuration below. Setup, input generation, and run outputs require new directories. Within a comparison, all workers use the same inputs and keys. Initialization and real-proof warmup precede batch timing.
 
-`--backend cpu`：真實 CPU Groth16 + GPU 前處理；`--backend gpu`：真實 ICICLE Groth16 + GPU 前處理；
-`--backend none`：只量前處理，**不產生證明**。CPU binary 請求 GPU 時直接失敗，不會暗中 fallback。
-GPU 預設 `--gpu-safety blocking`，只在 prover 程序設定 `CUDA_LAUNCH_BLOCKING=1`，對應成員 3 記錄的重複 prove 問題。
-`--gpu-safety async` 是實驗選項；若 crash 整批失敗，不能拿失敗批次做吞吐量。
+| Option | Meaning |
+| --- | --- |
+| `--mode serial` | Finish one epoch's proof and verification before admitting the next |
+| `--mode pipeline` | Overlap preparation and proving across epochs |
+| `--prep-mode serial\|overlap` | Select preparation scheduling independently for ablation |
+| `--startup serial\|parallel` | Control initialization and warmup, separately from timed scheduling |
+| `--placement shared` | Permit proving on every selected GPU, including the preparation GPU |
+| `--placement dedicated` | Reserve the first GPU for preparation when multiple GPUs are available |
+| `--provers-per-gpu` | Number of independent proving processes on each GPU |
+| `--prover-threads` | Per-process Go/solver budget; not an overall CPU allocation limit |
+| `--backend cpu` | CPU Groth16 proving with GPU preparation |
+| `--backend gpu` | ICICLE Groth16 proving with GPU preparation |
+| `--backend none` | Preparation only; no proofs |
 
-proof JSON 是 `gnark-v0.14-bn254-groth16-write-to-v1` 格式，含 `proof_hex` 與 `public_witness_hex`；
-可用上述 verify 指令重新驗證，**尚非 Solidity calldata**。鏈上提交屬成員 5 的整合範圍。
+GPU ordinals are interpreted within the allocation's visible devices and resolved to UUIDs. A CPU-only binary rejects GPU requests. Worker failure, timeout, unhealthy input, or verification failure aborts the batch and prevents a successful summary.
 
-## 公平比較、ablation 與多卡測試
+### Output and integration interface
 
-正式三配置比較使用固定批次數與隨機順序的腳本：
+Each run produces `epoch-*.bin` witnesses, `epoch-*.json` proofs, `summary.json`, `epochs.csv`, `trace.json`, and worker startup records. Proof JSON uses format `gnark-v0.14-bn254-groth16-write-to-v1`, containing `proof_hex` and `public_witness_hex`. It is a gnark serialization artifact, not Solidity calldata. `verified: true` means off-chain Groth16 verification succeeded.
+
+The public input order remains root, price, blockNumber. Account and witness formats in `interfaces/` are unchanged. Proof bytes are randomized and need not match between runs; witness bytes must match, and every proof must verify.
+
+## Benchmark definitions and reproduction
+
+The sequential baseline uses one GPU and one 16-thread prover, completing preparation, proving, and verification before the next epoch. The proposed method combines stream overlap, epoch scheduling, and resident prover pools. Parallel startup is a common initialization setting.
+
+The latest configurations use two Go/solver threads per prover:
+
+| Configuration | Active provers | Actual CPU allocation |
+| --- | ---: | ---: |
+| One-GPU proposed | 8 | 16 |
+| Two-GPU proposed, fixed CPU budget | 12 per GPU | 16 |
+| Two-GPU proposed, expanded CPU budget | 8 per GPU | 32 on RTX 4090; 24 on Nano 5 |
+| Additional H100 one-GPU control | 8 | 12 |
+
+The comparison retains a common pool of 12 workers per GPU and selects subsets. Linux affinity caps all OS threads, including scheduler, preparation, prover, and CUDA host threads. Per-process Go budgets may sum to more than the actual CPU allocation. Fixed-CPU GPU scaling and CPU-plus-GPU system scaling are reported separately.
+
+To reproduce the final RTX 4090 comparison on idle GPUs 0 and 2 with at least 32 available CPUs:
 
 ```bash
-CUDA_VISIBLE_DEVICES=0,1 python pipeline/scripts/three_way.py out/my-epochs/*.json \
-  --keys out/my-keys --trials 8 --epochs 12 --out out/my-three-way
-python pipeline/scripts/verify_three_way.py out/my-three-way --keys out/my-keys
-python pipeline/scripts/plot_three_way.py out/my-three-way --title 'My workstation'
+CUDA_VISIBLE_DEVICES=0,2 python pipeline/scripts/three_way.py out/my-epochs/*.json \
+  --keys out/my-keys --out out/my-long-scaling --trials 8 --epochs 256 --seed 20261130 \
+  --single-provers 8 --dual-provers-per-gpu 12 --gpu-safety async --queue-depth 48 \
+  --timeout 120 --cuda-wait sleep --cpu-policy shared --worker-threads 2 \
+  --shared-pool --system-scaling --system-provers-per-gpu 8 --scaling-only
+python pipeline/scripts/verify_three_way.py out/my-long-scaling --keys out/my-keys
+python pipeline/scripts/plot_three_way.py out/my-long-scaling --title 'RTX 4090'
 ```
 
-此比較固定總 prover threads 為 16。Workers 只啟動一次，每批 proof 都驗證、三組 witness 逐位元組比較；
-未完成全部批次就不產生成功統計。統計單位為 batch pair，不把批內 epochs 當成獨立樣本。
-輸出包含事前 protocol、逐批結果、bootstrap CI、精確配對 p 值及三項比較的 Holm 校正。
-Nano 5 對應 `scripts/nano5_three_way.sbatch`，2 GPU / 16 CPU / 32 GB RAM / 3 分鐘，單 job 最多 5 SU。
-只有在配置內進行 CUDA 裝置預檢及測試；該腳本依 Nano 5 的裝置檔配置啟用 UUID 對應。
-`paired_benchmark.py` 與 `nano5_optimized.sbatch` 保留為早期 dedicated/shared 比較，非正式四-worker 方案。
+Omit `--scaling-only` to include the sequential baseline in a new experiment. The script writes its protocol before loading keys, uses fixed randomized blocks, verifies every proof, and checks witness equality and CPU affinity. It reports paired geometric-mean speedups, exact two-sided permutation tests, 50,000-resample percentile bootstrap intervals, and Holm correction across the declared comparisons. The experimental unit is the complete batch pair, not an individual epoch.
 
-若要比較同一 placement 的 serial/pipeline 排程效果，使用原有腳本：
+`elapsed_ms` includes I/O, validation, solver work, GPU proving, verification, writes, and pipeline fill/drain. Startup and warmup are recorded separately. `mean_latency_ms` includes admitted-epoch queueing. Overlapping stage times cannot be added to infer the batch critical path.
+
+The default `three_way.py` configuration and `nano5_three_way.sbatch` retain the earlier four-worker, blocking-launch experiment. `benchmark.py` supports serial/pipeline ablation with fixed placement; `paired_benchmark.py` retains the earlier dedicated/shared comparison. These experiments have distinct protocols and should not be pooled.
+
+## Measured results
+
+Measurements below were collected on 2026-11-28 at N=1024. Throughput is the median verified epochs/s, excluding startup. Speedups are paired geometric means, so they can differ from ratios of medians.
+
+| Platform | CPUs: single to dual | Single-GPU proposed | Dual-GPU proposed | Speedup [95% CI] |
+| --- | --- | ---: | ---: | --- |
+| RTX 4090, GPUs 0 and 2 | 16 to 16 | 13.348 | 23.824 | 1.7996x [1.760, 1.843] |
+| RTX 4090, GPUs 0 and 2 | 16 to 32 | 13.348 | 25.466 | 1.9141x [1.887, 1.943] |
+| Nano 5 H100 | 16 to 16 | 9.595 | 16.389 | 1.7089x [1.628, 1.787] |
+| Nano 5 H100 | 16 to 24 | 9.595 | 16.566 | 1.7375x [1.673, 1.803] |
+| H100, additional per-GPU CPU control | 12 to 24 | 8.881 | 16.566 | 1.8591x [1.841, 1.876] |
+
+The final H100 row has a slower, 12-CPU single-GPU denominator. It does not establish 1.86x scaling from the faster 16-CPU single-GPU configuration. Expanded CPU budgets measure system scaling. The strict predeclared near-double threshold was a point estimate of at least 1.8 and a CI lower bound above one: the RTX fixed-CPU value of 1.7996418 narrowly misses that numerical threshold, despite rounding to 1.800.
+
+Each platform used four fixed snapshots, queue depth 48, 24 warmup proofs, and eight randomized blocks. RTX batches contained 256 epochs; H100 batches contained 48. Platform rates therefore do not isolate GPU-generation effects. RTX's three comparisons have Holm-adjusted p=0.0234375. H100's three single-to-dual comparisons have adjusted p=0.03125; increasing the dual-GPU CPU budget from 16 to 24 was not significant (1.0167x, CI [0.975, 1.064], p=0.5391). Confidence intervals are individual, not simultaneous.
+
+![RTX 4090 throughput](results/scaling-20261128/y46-256-gpu02/three-way.png)
+
+![H100 resource controls](results/scaling-20261128/nano5-507011/three-way.png)
+
+### Sequential baseline and earlier experiments
+
+An earlier eight-block RTX experiment used GPUs 0 and 1 and 64 epochs per batch:
+
+| Configuration | Median epochs/s | Paired speedup versus that experiment's baseline |
+| --- | ---: | --- |
+| One-GPU sequential baseline, 16 CPUs | 3.769 | 1x |
+| One-GPU proposed, 16 CPUs | 12.509 | 3.316x [3.246, 3.387] |
+| Two-GPU proposed, 16 CPUs | 18.597 | 4.756x [4.368, 5.050] |
+| Two-GPU proposed, 32 CPUs | 21.324 | Not a declared baseline comparison |
+
+Its dual/single speedups were 1.434x and 1.704x. All blocks, including a slow fixed-CPU dual-GPU block, are retained. GPU 1 had a current PCIe width of x8; GPUs 0 and 2 had x16. Later work changed both GPU pair and batch size, so the entire improvement cannot be attributed to either factor alone.
+
+The earlier blocking, four-worker experiment is preserved in [results/three-way-20261128/](results/three-way-20261128/): median baseline/single/dual rates were 3.241/6.849/8.612 on RTX 4090 and 2.909/4.802/7.435 on H100. Its paired single/baseline gains were 2.098x and 1.662x. Do not combine these older baselines with the new configuration to claim a new paired speedup.
+
+### Evidence and limitations
+
+| Data directory | Experiment | Independently CPU-verified timed proofs |
+| --- | --- | ---: |
+| [y46-64-gpu01](results/scaling-20261128/y46-64-gpu01/) | Four configurations, 64 epochs, 8 blocks | 2,048 |
+| [y46-256-gpu02](results/scaling-20261128/y46-256-gpu02/) | Final RTX comparison, 256 epochs, 8 blocks | 6,144 |
+| [nano5-507011](results/scaling-20261128/nano5-507011/) | Four H100 resource controls, 48 epochs, 8 blocks | 1,536 |
+
+All 9,728 timed proofs passed independent CPU verification; witness equality, key hashes, statistics, and recorded affinity were checked. [Exploration records](results/scaling-20261128/exploration/) retain failed configurations and 4,664 independently verified exploratory artifacts, without pooling them into formal inference. A 16-prover single-GPU setting exhausted VRAM; a shared-key concurrent prototype was slower and was removed.
+
+The final RTX single/fixed-CPU dual/expanded-CPU dual throughput CVs were 2.04%/1.70%/0.95%. All passed the descriptive second-half/first-half throughput check within 5%. H100 also passed that half-session check, but fixed-CPU dual-GPU throughput had a 6.24% CV. Cross-day repeatability is not established.
+
+The complete comparison pool took 47.92 s to initialize and warm up on RTX and 117.76 s on H100. These are pool-wide costs, not standalone cold-start measurements for each configuration. More resident keys consume more RAM/VRAM, and queueing increases individual latency. The method targets sustained throughput.
+
+[Compute Sanitizer evidence](results/scaling-20261128/sanitizer/) reports zero memcheck errors with stream-ordered race tracking for one warmup and eight timed N=1024 proofs on the local GPU. It used the same patched sources in a validation installation; this is not exhaustive coverage of all circuits or remote library binaries. [CPU profiling](results/scaling-20261128/cpu-profile.txt) attributed about 63.6% of CPU samples to `solveR1C` in a local single-prover diagnostic, not 63.6% of end-to-end wall time on every platform.
+
+Protocols record hardware, configuration, binary/library hashes, and source hashes. Original proof/witness files and compressed backups remain under ignored `out/` paths. `offline-validation.json` records proof hashes; `raw-artifact-sha256.json` describes raw files. Exported affinity, health, and trace JSON may have whitespace compacted without changing JSON data; compare raw byte hashes against the raw backups. Historical paths and source snapshots remain unchanged by documentation consolidation or commit-message rewriting.
+
+## Nano 5 execution and accounting
+
+Use account `ACD115218`, partition `dev`, at most two GPUs, and a maximum six-minute job. Do not use `salloc`, run GPU tests on login nodes, or submit automatic retries. CPU-prover integration tests also use GPU preparation. Build on the login node and execute through Slurm. Nano 5 allows at most 12 CPUs per allocated GPU.
+
+[scripts/nano5_scaling.sbatch](scripts/nano5_scaling.sbatch) reproduces the four H100 controls, with a maximum charge of 10 SU. Completed job 507011 allocated two GPUs and 24 CPUs for 265 seconds, costing **7.3611 SU**. A 32-CPU request was rejected before allocation and was not charged. See [accounting](results/scaling-20261128/accounting.txt) and [usage](results/scaling-20261128/usage.json).
+
+At the last recorded check, `wallet` was unavailable. The estimated remaining balance after that job was 199.3722 SU; this is historical bookkeeping, not a current official balance. Check the available quota before submitting another job.
+
+[scripts/nano5_scaling_long.sbatch](scripts/nano5_scaling_long.sbatch) prepares six fixed 128-epoch pairs, comparing one GPU/16 CPUs with two GPUs/24 CPUs. It has not been submitted: its maximum 6.6667 SU charge would exceed the session's previously agreed 10-SU cap, and the proposed increase to 15 SU remains unapproved.
+
+Remote results were checksum-verified against local backups before cleanup. The Y-area deployment was removed. Cleanup and accounting records remain under [results/scaling-20261128/](results/scaling-20261128/).
+
+## Tests and team handoff
 
 ```bash
-python pipeline/scripts/benchmark.py out/my-epochs/*.json \
-  --keys out/my-keys --backend gpu --gpus 0 --epochs 12 --trials 3 \
-  --out pipeline/results/my-comparison --work out/my-comparison
-python pipeline/scripts/plot.py pipeline/results/my-comparison --out pipeline/results/my-figure
-```
-
-`serial` 在每個 epoch 完成證明後才處理下一個，前處理也依序做 Merkle / witness；
-`pipeline` 使用 streams + epoch 重疊。兩者使用相同 kernels、key、輸入順序、worker 數與 CPU threads。
-為隔離 epoch 排程的效果，可在 benchmark 加 `--prep-mode overlap`，固定兩版都使用並行前處理。
-三組 trial 交替 serial→pipeline／pipeline→serial；報告 median、min/max，保留逐 epoch CSV。
-這是相對於**整合後的循序版**，不是把舊 `audit` 每次重做 setup 的時間拿來計算加速比。
-
-- `elapsed_ms`：整批首個 epoch 開始至最後一個驗證／寫檔完成，含 fill/drain、JSON parse、I/O、交接、驗證、排程等待。
-- `startup_and_warmup_ms`：worker 啟動、讀 key、warmup，獨立記錄；setup 由 setup 命令獨立量測。
-- `epochs_per_second = E / batch_seconds`。`mean_latency_ms` 從開始前處理到驗證完成，含內部排隊，不含尚未被 admission 的等待。
-- CUDA event 的 `merkle_ms` / `witness_ms` 可能重疊，不能相加當總耗時；`gpu_ms` 是 H2D 開始到 D2H 完成的跨度，包含中間空檔。
-- witness 格式與 bytes 必須相同；Groth16 證明有隨機性，不要求 proof bytes 相同，改為每個都 verify。
-
-正式比較應在同一台雙卡機器上，固定 inputs、keys、N、E、queue depth 與總 16 prover threads：
-
-| 配置 | `--gpus` | `--mode` | `--prep-mode` | `--provers-per-gpu` | `--prover-threads` |
-| --- | --- | --- | --- | ---: | ---: |
-| 單卡 baseline | `0` | `serial` | `serial` | 1 | 16 |
-| 單卡 proposed | `0` | `pipeline` | `overlap` | 4 | 4 |
-| 雙卡 proposed | `0,1` | `pipeline` | `overlap` | 2 | 4 |
-
-三者使用相同的資源清理修補，均採 `--startup parallel` 並在 warmup 後才計算吞吐。
-單卡 baseline→單卡 proposed 衡量前處理／epoch 流水線與同卡多 prover 的整體效果；
-單卡 proposed→雙卡 proposed 保持四個 prover 與相同 CPU 配額，衡量 GPU 數量的效果。
-`--startup serial/parallel` 只控制初始化與 warmup，不等同於 `--mode serial/pipeline` 的計時批次排程。
-詳細數字與啟動時間的定義見 [COMPLETION.md](COMPLETION.md)。
-Nano 5 課程規則限制 `ACD115218` / `dev`、每個 job 至多 2 GPU、6 分鐘，禁止 `salloc`。
-正式腳本只執行已編譯的程式，三分鐘包含所有配置的 key 載入與驗證，需查帳務計算實際費用。
-先在登入節點編譯，從本機複製 keys 與 inputs；所有測試必須在 Slurm job 內執行。
-登入與計算節點的 Python 安裝不同，須在共享目錄 `.python` 準備獨立 Python 3.12，並將
-CMake 的 `Python3_EXECUTABLE` 設為該絕對路徑。ICICLE 的 backend 子目錄也必須加入
-`LD_LIBRARY_PATH`，不能依賴動態庫掃描的檔案順序。
-提交前先查 `wallet ACD115218`，確認餘額；禁止批次提交／自動重試。
-
-理想兩階段模型，前處理 A、證明 B、E 個 epoch：
-
-- 循序：`E × (A+B)`。
-- 兩卡 dedicated 流水線、只有一個 prover：`A+B+(E−1)×max(A,B)`。
-- 若 `B >> A`，一張卡專做 proving 時的重疊上限只有 `1+A/B`；不應預期 2 倍。
-- P 個獨立 prover 的穩態吞吐上限約 `min(1/A, P/B)`，另受 CPU solver、讀檔和記憶體頻寬限制。
-
-## 驗證
-
-```bash
+source env.sh
 ctest --test-dir build/pipeline -R '^pipeline\.' --output-on-failure
-go -C pipeline/prover test ./...  # adapter 與 circuit 同步檢查
-go -C prover test ./...          # 確認第 3 項模組仍能獨立測試
+go -C pipeline/prover test ./...
+go -C prover test ./...
 python pipeline/tests/test_e2e.py
-python pipeline/tests/test_runtime.py  # 需先有 out/keys-4；以兩個 CPU provers 測共用排程路徑
-# 可選本機統計驗證，需要 requirements-analysis.txt 中的 SciPy
+# Requires an existing out/keys-4 key set:
+python pipeline/tests/test_runtime.py
+python pipeline/tests/test_devices.py
+python pipeline/tests/test_startup.py
+# Requires the optional analysis dependencies:
 python pipeline/tests/test_statistics.py
 ```
 
-前處理測試涵蓋 N=1,2,4,1024、變動快照、big-endian root、逐位元組比較與 Python 獨立重算；
-端到端測試涵蓋 12 個真實證明、重新讀取驗證、篡改 root/public input、拒絕不健康帳戶與錯誤 backend。
-CUDA memcheck / racecheck / synccheck 可對 `prepare_worker` 執行； stdin 每行為兩個 quoted paths（輸入 JSON、輸出 witness）。
-worker 錯誤、timeout、證明失敗會停止整批，輸出 `FAILED.txt`，不產生成功 summary。
+The 2026-11-29 isolation checks covered standalone CUDA builds, CPU/GPU adapter builds, 36 CPU proofs, eight GPU proofs independently verified on CPU, circuit consistency, input rejection, and byte-for-byte preservation of 2,210 moved non-Markdown result files. See [validation.json](results/isolation-20261129/validation.json). No paid remote tests were used for the move.
 
-## CUDA 官方依據
+Member 3 owns the circuit. Because its original definition is in `package main`, this adapter keeps an identical definition and uses `TestMember3CircuitUnchanged` to detect drift. It imports the original `prover/zkc` through a local Go module replacement. Shared build files, interfaces, and member-3 source files remain unchanged relative to the branch's main base.
 
-- [CUDA 12.4 Programming Guide：streams、events、nonblocking streams](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-programming-guide/index.html#streams)
-- [CUDA 12.4 Best Practices：pinned memory 與 copy/compute overlap](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-best-practices-guide/index.html#asynchronous-and-overlapping-transfers-with-computation)
-- [CUDA 12.4 Programming Guide：多裝置與 stream/event 的 device 關聯](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-programming-guide/index.html#multi-device-system)
+**Member 5** owns Anvil snapshots, PerpMarket/AuditRegistry, conversion of proof artifacts to Solidity calldata, `submitAudit()`, on-chain verification, gas measurements, and crash scenarios. This module provides the GPU stage and off-chain artifacts; it does not implement those blockchain tasks.
 
-最終修補版的三配置統計、啟動代價、驗收狀態與額度見 [COMPLETION.md](COMPLETION.md)。
-早期診斷紀錄保留於 [RESULTS.md](RESULTS.md)、[NANO5_RESULTS.md](NANO5_RESULTS.md)
-與 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)，其中未修補資源清理的倍率不作為最終結論。
+**Member 6** owns the OpenMP/AVX-512 CPU baseline, CPU core scaling, project-wide strong/weak scaling, roofline analysis, full ablation, and integration of the Experiments section and LaTeX layout. Pipeline-specific throughput, profiling, statistics, and figures are inputs to that work. The single-GPU sequential baseline here is a scheduling control, distinct from member 6's CPU baseline.
+
+Four-GPU evaluation is outside the current scope. Project specification PDFs, generated PDFs, keys, and large proof/witness artifacts are not committed. Use conventional commit subjects such as `feat(pipeline): ...`, `fix(pipeline): ...`, `docs(pipeline): ...`, or `chore(pipeline): ...` for subsequent changes.
