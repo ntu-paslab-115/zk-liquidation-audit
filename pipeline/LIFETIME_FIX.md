@@ -1,5 +1,7 @@
 # 常駐 prover 的 CUDA 資源清理
 
+後續 async proving 的跨 stream 同步、NTT persistent allocation、G2 completion 及 CPU 等待修補，見 [ASYNC_FIX.md](ASYNC_FIX.md)。
+
 原本的長批次實驗發現 proving 隨同一程序處理過的 epoch 數持續變慢。這不能只用「時脈變動」解釋。
 檢查固定版本與 Nsight 後，找到三處應釋放但未釋放的 CUDA 資源：
 

@@ -4,11 +4,12 @@
 輸入仍為既有 `accounts.json`，產生 gnark 相容的 `witness.bin` 與已驗證的 proof JSON。
 分支：`feature/pipeline`。兩份專案需求 PDF 僅保留於本機，不納入版本控制。
 
-完整三配置比較與驗收見 [COMPLETION.md](COMPLETION.md)。正式 proposed 使用固定的四個 proving workers，
-在單卡上交錯處理 epochs，或平均分配到兩張卡；總 prover CPU threads 都是 16。
-RTX 4090 單卡／雙卡 proposed 相對單卡循序 baseline 已分別達到 **2.098×／2.662×** 配對加速。
-Nano 5 H100 的相同比較為 **1.662×／2.485×**。
-平行啟動是三組共用設定，初始化／warmup 排除於正式吞吐計時。
+完整比較與驗收見 [COMPLETION.md](COMPLETION.md)。新版本修正 proving 的跨 stream 相依性，
+使用 async launches、CUDA host sleep 與較大的常駐 prover pool；單卡選用 8 個 workers。
+固定 16 CPU 的 GPU scaling，與增加 CPU 配額的系統 scaling 分開實測及報告。
+每個 worker 的 Go/solver budget 為 2；實際 CPU 配額由所有 OS threads 的 affinity 限制。
+平行啟動是共用設定，初始化／warmup 排除於正式吞吐計時。
+修補及使用條件見 [ASYNC_FIX.md](ASYNC_FIX.md)；舊四-worker 結果見 [FOUR_WORKER_RESULTS.md](FOUR_WORKER_RESULTS.md)。
 先前每卡一個 prover 的 scaling 與啟動比較保留於 [歷史紀錄](SCALING_STARTUP_HISTORY.md)。
 
 ## 讀完 1、2、3 後的設計判斷
@@ -45,7 +46,8 @@ flowchart LR
 - Python 排程讓 epoch t 的前處理與較早 epoch 的證明重疊；每個 epoch 有獨立檔名，future 完成前不覆寫。
 - `--queue-depth` 限制未完成證明數，避免慢速 prover 造成無限排隊。完成的檔案保留供驗證，磁碟使用量仍隨總 epoch 數成長。
 - `--placement shared` 讓 GPU0 同時做前處理與 proving。`--provers-per-gpu` 控制每張卡的 worker 數。
-- 正式 proposed 固定四個 workers：單卡 `--provers-per-gpu 4`；雙卡 `--provers-per-gpu 2`。每個 worker 4 CPU threads。
+- `Runtime.batch(..., prover_indices=...)` 可選用已預熱的 pool 子集合，避免不同配置重複載入 keys 耗盡 VRAM；沒有快取 proof。
+- 新比較的單卡使用 8 個 workers；雙卡固定 16 CPU 時使用每卡 12 個，CPU 隨 GPU 擴充時使用每卡 8 個。每個 worker 2 個 Go/solver threads。
 - 每個 prover 有自己的 CUDA context、key 與 witness。同卡 workers 可交錯 CPU／GPU 工作；未宣稱不同 contexts 的 kernels 必然同時執行。
 - `--placement dedicated` 保留舊配置：GPU0 專做前處理，其餘 GPU proving；只有一張卡時仍共用。
 - gnark v0.14 的 ICICLE 程式指定程序內 CUDA device 0，因此以獨立程序的 `CUDA_VISIBLE_DEVICES` 指派卡，並尊重既有 Slurm allocation。

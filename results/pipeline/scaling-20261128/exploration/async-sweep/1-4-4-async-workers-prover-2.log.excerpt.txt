@@ -1,0 +1,32 @@
+[INFO] ICICLE backend loaded from $ICICLE_BACKEND_INSTALL_DIR=/home/yuhan/zkla-scaling-20261128/out/icicle-install/lib/backend
+!!!Unrecoverable!!! : an illegal memory access was encountered : detected by: cudaStreamSynchronize(cuda_stream) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/field/cuda_vec_ops.cu:50
+The error is reported there and may be caused by prior calls.
+
+terminate called after throwing an instance of 'IcicleError'
+  what():  CUDA Error: an illegal memory access was encountered !!!Unrecoverable!!! : an illegal memory access was encountered : detected by: cudaStreamSynchronize(cuda_stream) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/field/cuda_vec_ops.cu:50
+The error is reported there and may be caused by prior calls.
+
+!!!Unrecoverable!!! : an illegal memory access was encountered : detected by: cudaFreeAsync(temp_buckets1, stream) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/msm/cuda_msm.cuh:942
+The error is reported there and may be caused by prior calls.
+
+!!!Unrecoverable!!! : an illegal memory access was encountered : detected by: cudaStreamCreate(&stream_reduction) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/msm/cuda_msm.cuh:853
+The error is reported there and may be caused by prior calls.
+
+!!!Unrecoverable!!! : an illegal memory access was encountered : detected by: cudaMallocAsync( &temp_buckets2, sizeof(P) * source_buckets_count * batch_size, stream) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/msm/cuda_msm.cuh:874
+The error is reported there and may be caused by prior calls.
+
+terminate called recursively
+terminate called recursively
+terminate called recursively
+SIGABRT: abort
+PC=0x7f0a0e0969fc m=10 sigcode=18446744073709551610
+signal arrived during cgo execution
+
+goroutine 554 gp=0xc000083340 m=10 mp=0xc000226808 [syscall, locked to thread]:
+runtime.cgocall(0xa19cf0, 0xc002be8af8)
+	/home/yuhan/pp/zk-liquidation-audit/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc002be8ad0 sp=0xc002be8a98 pc=0x46ee2b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/vecOps._Cfunc_bn254_vector_sub(0x310e81400, 0x307340e00, 0x100000, 0xc002be8bc8, 0x310e81400)
+	_cgo_gotypes.go:90 +0x46 fp=0xc002be8af8 sp=0xc002be8ad0 pc=0x922ae6
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/vecOps.VecOp.func1(...)
+	/home/yuhan/pp/zk-liquidation-audit/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-
+[truncated excerpt; full raw log retained locally]

@@ -1,140 +1,130 @@
-# 成員 4：單卡／雙卡完整比較與最終交付
+# 成員 4：流水線優化與單卡／雙卡實測
 
-2026-11-28，分支 `feature/pipeline`。兩個平台都已完成單卡 baseline、單卡 proposed、雙卡 proposed 的正式比較。
-**單卡 proposed 已有明顯加速：RTX 4090 為 2.098×，Nano 5 H100 為 1.662×。**
-這是常駐 workers 的端到端吞吐改善；初始化成本與單筆延遲另外列出。
+分支 `feature/pipeline`，2026-11-28。**RTX 4090 的雙卡／單卡吞吐已提升至約 1.80×（固定 16 CPU），或 1.91×（雙卡搭配 32 CPU）**。
+單卡 proposed 本身也提升到 13.35 epochs/s，沒有換成較慢的單卡作為主要分母。
+Nano 5 已完成新的 async 實測；以較快的單卡 16 CPU 為分母，雙卡目前為 1.71–1.74×。
+H100 的長批次補驗腳本已準備，尚待本輪 SU 上限由 10 提高至 15 的回覆，**尚未提交**。
 
-## baseline 與 proposed
+## 方法與比較條件
 
-三組共用相同 inputs、keys、circuit、GPU kernels、資源清理修補與總 16 prover CPU threads。
+baseline 仍是單卡、單 prover，逐 epoch 完成 Merkle → witness → prove → verify。
+proposed 是 streams 前處理重疊＋跨 epoch 有界 queue＋常駐多 GPU prover 排程。
+平行啟動是共用的初始化設定，與正式計時中的流水線排程不同。
 
-| 配置 | GPU | Provers | 每 prover threads | 工作方式 |
-| --- | ---: | ---: | ---: | --- |
-| 單卡 baseline | 1 | 1 | 16 | Merkle → witness → prove → verify，完成後才處理下一個 epoch |
-| 單卡 proposed | 1 | 4 | 4 | streams 前處理重疊＋epoch queue＋同卡四個 prover 交錯處理 |
-| 雙卡 proposed | 2 | 4，平均每卡 2 個 | 4 | 相同四個 prover 平均分配至兩張卡 |
+本輪新增跨 stream 同步修補，讓 proving 可以使用 async launches；CUDA 等待改為 host sleep。
+每個 prover 的 Go/solver budget 為 2，Linux affinity 限制整個配置實際可使用的 CPU IDs，
+包含所有 prover 的所有 OS threads、前處理與排程。**名義 Go thread budgets 總和不等於實際 CPU 配額**。
+baseline 與 proposed 使用相同同步修補、密碼學演算法、keys、輸入與 verification。
 
-所有配置使用平行啟動；初始化與 warmup 不計入 throughput。
-CPU 配額指各 worker 的 GOMAXPROCS／solver task budgets 總和；Nano 5 另有 Slurm 16-CPU affinity 限制。
-前處理與 scheduler 的少量 CPU 工作皆包含在端到端時間。
-
-之前每卡只放一個 prover，單卡前處理約 3 ms、proving 約 300 ms，單靠重疊前處理只能改善約 1%。
-現在讓不同 epochs 的 CPU witness 檢查、solver 與 GPU proving 在多個程序間交錯，增加常駐 proof 並行度。
-每個 worker 的 CUDA context／key／witness 獨立，worker pool 與 epoch queue 有界，全部 proofs 都驗證。
-同卡不同 contexts 的 kernels 可能交錯執行；本研究沒有把它說成所有 kernels 同時佔用 GPU。
-
-## 實測表
-
-N=1024、固定四份快照、queue depth 8、4 warmups。每台固定 8 個隨機順序區塊，每種配置每批 12 epochs。
-所有 workers 常駐；計時包含 I/O、witness 檢查、proving、verification、寫檔及批次 fill/drain。
-每平台每配置 96 份計時 proof，共 288；兩個平台合計 **576 份**，取回後全部再次獨立 CPU 驗證。
-
-| 平台 | 單卡 baseline | 單卡 proposed | 雙卡 proposed |
+| 配置 | 活躍 GPU | 活躍 provers | 實際 CPU 配額 |
 | --- | ---: | ---: | ---: |
-| RTX 4090 工作機 | **3.241** | **6.849** | **8.612** |
-| Nano 5 H100，job 506885 | **2.909** | **4.802** | **7.435** |
+| 單卡 proposed | 1 | 8 | 16 |
+| 雙卡 proposed，固定 CPU | 2 | 每卡 12，共 24 | 16 |
+| 雙卡 proposed，擴充 CPU | 2 | 每卡 8，共 16 | Y 區 32；Nano 5 24 |
+| Nano 5 額外單卡對照 | 1 | 8 | 12 |
 
-單位：verified epochs/s，表中為各配置吞吐的中位數。
-以下加速是逐組配對後的幾何平均，與直接相除兩個中位數略有差異。
+正式比較共用一個每卡 12-worker 的常駐 pool，選取不同子集合，避免每種配置另外載入 keys 耗盡 VRAM。
+未被選用的 workers 保留 keys，不執行證明。每份 epoch 都重新 prove、verify，沒有 proof cache。
 
-| 比較 | RTX 4090，加速與 95% CI | Nano 5 H100，加速與 95% CI |
-| --- | --- | --- |
-| 單卡 proposed／單卡 baseline | **2.098× [2.012, 2.194]** | **1.662× [1.625, 1.705]** |
-| 雙卡 proposed／單卡 proposed | **1.269× [1.202, 1.335]** | **1.495× [1.370, 1.585]** |
-| 雙卡 proposed／單卡 baseline | **2.662× [2.619, 2.708]** | **2.485× [2.263, 2.657]** |
+## 主要實測結果
 
-每項比較的 8 組全部加速。精確雙尾配對置換檢定 raw p=0.0078125；
-每平台三項比較做 Holm 校正後皆為 **p=0.0234375**。50,000 次 percentile bootstrap 的各別 95% CI
-下界均超過 1.05，通過預先設定的實務加速門檻。CI 未作 simultaneous-interval 校正。
-統計單位是完整 batch pair，沒有把 12 個 epochs 當成 12 個獨立樣本。
+單位為 **verified epochs/s 的中位數**；加速為逐組配對倍率的幾何平均，與直接相除中位數略有差異。
 
-[RTX 4090 原始統計](../results/pipeline/three-way-20261128/y46/statistics.json)、
-[H100 原始統計](../results/pipeline/three-way-20261128/nano5/statistics.json)。
+| 平台／條件 | 單卡 CPU | 單卡 proposed | 雙卡 CPU | 雙卡 proposed | 配對加速與 95% CI |
+| --- | ---: | ---: | ---: | ---: | --- |
+| RTX 4090，GPU 0＋2，固定 CPU | 16 | **13.348** | 16 | **23.824** | **1.7996× [1.760, 1.843]** |
+| RTX 4090，GPU 0＋2，擴充 CPU | 16 | **13.348** | 32 | **25.466** | **1.9141× [1.887, 1.943]** |
+| Nano 5 H100，固定 CPU | 16 | **9.595** | 16 | **16.389** | **1.7089× [1.628, 1.787]** |
+| Nano 5 H100，擴充 CPU | 16 | **9.595** | 24 | **16.566** | **1.7375× [1.673, 1.803]** |
+| Nano 5，每張 GPU 固定 12 CPU 的額外對照 | 12 | **8.881** | 24 | **16.566** | **1.8591× [1.841, 1.876]** |
 
-![RTX 4090 complete comparison](../results/pipeline/three-way-20261128/y46/three-way.png)
+最後一列使用較少 CPU 的單卡，**不能用它宣稱相對單卡 16 CPU 已達 1.86×**。
+同樣地，32／24 CPU 結果是 CPU＋GPU 系統擴展，不能歸因於單獨增加 GPU。
+事前的「接近兩倍」數值門檻為點估計 ≥1.8 且 CI 下界 >1；4090 固定 CPU 的原始值 1.7996418
+略低於嚴格門檻，即使四捨五入顯示 1.800 也不改判定。4090 擴充 CPU 的配置通過。
 
-![H100 complete comparison](../results/pipeline/three-way-20261128/nano5/three-way.png)
+Y 區每批 256 epochs；Nano 5 每批 48 epochs。兩者皆 N=1024、循環相同四份輸入、queue depth 48、
+24 份 warmup，之後固定 8 個隨機順序區塊。各平台內每種配置處理相同工作量；
+不同平台的批次大小、CPU 與硬體不同，不能用絕對吞吐比較 GPU 世代。
+初始化不計時；I/O、witness 檢查、solver、proving、verification、寫檔、填入及排空均計時。
 
-## 穩定性、啟動及延遲的限制
+Y 區三項比較做 Holm 校正後 p=0.0234375。Nano 5 四項比較中，三項單卡→雙卡比較校正後 p=0.03125；
+雙卡 24 CPU／雙卡 16 CPU 只有 1.0167×、CI [0.975,1.064]、p=0.5391，**無顯著改善**。
+95% percentile bootstrap CI 使用 50,000 次重抽樣，是各別區間，沒有作 simultaneous CI 校正。
+統計單位是完整 batch pair，沒有把 epochs 當作獨立樣本，也沒有中途看到 p 值就增減組數。
 
-配對加速在每組都成立，但絕對吞吐仍有時間變動。事前另列的描述性穩定檢查是
-「後半段／前半段幾何平均吞吐在 ±5% 內」；下表保留未通過的項目，不以顯著加速代替穩定性檢查。
+[4090 protocol／統計](../results/pipeline/scaling-20261128/y46-256-gpu02/)、
+[H100 protocol／統計](../results/pipeline/scaling-20261128/nano5-507011/)。
 
-| 平台／配置 | 吞吐 CV | 後半／前半 | ±5% 檢查 |
-| --- | ---: | ---: | --- |
-| RTX 4090 baseline | 0.78% | 1.0086 | 通過 |
-| RTX 4090 單卡 proposed | 6.53% | 1.0687 | **未通過** |
-| RTX 4090 雙卡 proposed | 2.23% | 1.0086 | 通過 |
-| H100 baseline | 3.41% | 0.9982 | 通過 |
-| H100 單卡 proposed | 0.94% | 1.0136 | 通過 |
-| H100 雙卡 proposed | 10.03% | 1.0866 | **未通過** |
+![RTX 4090 long batches](../results/pipeline/scaling-20261128/y46-256-gpu02/three-way.png)
 
-因此可以主張本次八組中穩定有加速方向，不能主張所有配置的絕對吞吐波動都小於 5%，也沒有跨日保證。
+![H100 resource controls](../results/pipeline/scaling-20261128/nano5-507011/three-way.png)
 
-| 平台 | 啟動＋warmup，baseline／單卡 proposed／雙卡 proposed | 批內平均 epoch 延遲的中位數，對應三配置 |
-| --- | --- | --- |
-| RTX 4090 | 6.47／16.44／16.38 s | 309／937／734 ms |
-| H100 | 10.43／27.04／27.68 s | 344／1372／874 ms |
+## baseline 與第一輪結果也完整保留
 
-多 worker 的記憶體與啟動成本較高：各配置 worker RSS 合計峰值，baseline 約 1.6–1.7 GiB，
-proposed 約 6.2–6.3 GiB；本實驗同時保留三組 runtime，因此整場 job 的常駐記憶體更多。
-吞吐改善不表示單筆 latency 下降；一次性小批次須把啟動時間算回去。本方法適合常駐服務及連續 epochs。
+4090 第一輪使用 GPU 0＋1，每批 64 epochs，同樣固定 8 組，得到以下結果；不能與上面的 256-epoch 批次混算配對倍率。
 
-[RTX 4090 階段均值](../results/pipeline/three-way-20261128/y46/stages.png)、
-[H100 階段均值](../results/pipeline/three-way-20261128/nano5/stages.png) 是每個 epoch 的 service time，
-排除排隊，不能直接相加推算整批流水線完成時間。
-兩平台 CPU、排程與執行環境不同；絕對 throughput 不能單獨當成 GPU 世代效能排名。
+| 配置 | 吞吐中位數 | 對同輪 baseline 的配對加速 |
+| --- | ---: | --- |
+| 單卡 baseline，16 CPU | 3.769 | 1× |
+| 單卡 proposed，16 CPU | 12.509 | 3.316× [3.246,3.387] |
+| 雙卡 proposed，16 CPU | 18.597 | 4.756× [4.368,5.050] |
+| 雙卡 proposed，32 CPU | 21.324 | 該項未列入同輪預先宣告比較 |
 
-## 實作與調參驗證
+這輪雙卡／單卡為 1.434×（16 CPU）或 1.704×（32 CPU），保留所有較慢的區塊。
+後續確認 GPU 1 的 current PCIe width 為 ×8，GPU 0／2 為 ×16，並測試較長批次。
+新實驗同時改了 GPU pair 與批次大小，不能把全部改善歸因於單一因素。
+探索中相同 256-epoch、32-CPU 雙卡配置由 GPU 0＋1 的 23.98 提升至 GPU 0＋2 的 25.37 epochs/s；
+探索樣本未合併進正式 CI。
 
-- 保留並整合成員 1／2／3：可重用 pinned buffers、事件同步、正確 root patch、bounded epoch queue、常駐真實 ICICLE provers。
-- 新增 `--provers-per-gpu`。單卡調參固定總 16 threads，探索 1／2／4 workers 各三次，吞吐中位數約 3.3／4.9／6.6 epochs/s；選定四個 workers 後才做獨立八組正式測試。
-- 修補同卡多程序初始化配置競爭：gnark 原本的 ICICLE warmup 各配置一半 free VRAM，造成 AllocationFailed。現在每程序先配置 64 MiB、釋放、同步、銷毀 stream，再使用真實 proof warmup。
-- baseline 與 proposed 都套用相同的 bounded warmup、NTT streams 與 MSM events／streams 清理；只修補本機副本／Go overlay，原始來源經 SHA-256 檢查。
-- 修補 Nano 5 step-local GPU 編號與裝置檔編號的對應，以 CUDA UUID 指派每個 worker；預檢失敗時先停止，不載入大量 keys。
-- `test_devices.py`、`test_runtime.py` 通過；24 份真實 CPU proofs 驗證多 worker 重用與錯誤拒絕。另有 8 份同卡雙 prover GPU smoke proofs 獨立驗證。
-- 主比較 576 份、調參 144 份 proof 全部獨立 CPU 驗證；三配置 witness bytes 相同。統計重新計算與 keys／來源 SHA-256 核對通過。
+更早的完整 baseline／單卡／雙卡比較（blocking、12 epochs/batch）封存於
+[FOUR_WORKER_RESULTS.md](FOUR_WORKER_RESULTS.md)。舊 H100 baseline 2.909 不是這輪重測值；
+不拿它與新 H100 9.595／16.389 直接宣稱新的配對加速。
 
-[資源修補細節](LIFETIME_FIX.md)、[全部 protocol／調參／失敗紀錄](../results/pipeline/three-way-20261128/README.md)。
-沒有替換 circuit、減少驗證、快取 proof，或重用舊 proof 冒充新的工作量。
+## 穩定性與成本
 
-## Nano 5 費用與清理
+主要 4090 實驗的單卡／雙卡16CPU／雙卡32CPU 吞吐 CV 分別為 **2.04%／1.70%／0.95%**，
+後半／前半吞吐比分別為 1.0065／1.0033／0.9922，皆通過 ±5% 的描述性檢查。
+H100 四配置的後半／前半也都在 ±5% 內，但雙卡16CPU 的 CV 為 6.24%；這項檢查並不保證每批波動小於5%。
+沒有跨日穩定性證據。
 
-| Job | 結果／原因 | 配置秒數，均配置 2 GPU | SU |
-| --- | --- | ---: | ---: |
-| 506820 | GPU 裝置編號初始化失敗，無計時結果 | 32 | 0.8889 |
-| 506835 | CUDA 預檢發現只看到一張卡，立即停止 | 2 | 0.0556 |
-| 506852 | NVML minor-number 查詢欄位不支援，改採 XML | 1 | 0.0278 |
-| 506876 | 新四-worker 配置的載入成本超出 112 秒保護上限；僅完成 5/8 組，不作正式統計 | 115 | 3.1944 |
-| 506885 | **完整八組，COMPLETED** | **142** | **3.9444** |
-| 合計 | | **292** | **8.1111** |
+常駐 pool 的整體初始化＋warmup 在主要 Y 區實驗為 47.92 s，在 Nano 5 為 117.76 s。
+這是整個比較 pool 的成本，不是獨立部署每個配置各自的 cold-start 成本。
+多 keys 佔用較多 RAM／VRAM，增加 queue 並行度也提高個別 epoch latency；吞吐改善不等於單筆請求更快。
 
-最初設定 5 SU；新增單卡多 prover 優化後，最後一個完整 job 需要三分鐘，提交前已說明本輪上限調整為 9.1667 SU。
-實際本輪 8.1111 SU，含全部失敗／超時。累積估算 20.6667 SU，以使用者先前提供的 227.4 SU 推算剩餘
-**206.7333 SU**。wallet 仍故障，這不是官方結餘。使用 root job 的 ElapsedRaw 計算，不把 steps 重複相加。
+本輪 Nano 5 job **507011** 配置 2 GPU、24 CPU、80 GiB、265 s，COMPLETED，費用 **7.3611 SU**。
+32 CPU 的申請在提交時就被拒絕，沒有 job allocation、沒有費用；系統限制為每張 GPU 最多 12 CPU。
+原估餘額 206.7333 減本輪費用，估計剩 **199.3722 SU**；wallet 仍故障，非官方結餘。
+已準備的長批次 job 最多 4 分鐘／6.6667 SU；若核准，本輪合計上限為 14.0278 SU，落在所詢問的 15 SU 內。
+在回覆前不提交這個 job。
 
-[Slurm 帳務](../results/pipeline/three-way-20261128/accounting.txt)、[計算明細](../results/pipeline/three-way-20261128/usage.json)。
-Y 區兩次部署均已在結果取回與驗證後清除，未刪除其他檔案；[清理紀錄](../results/pipeline/three-way-20261128/y46-cleanup.txt)。
-Nano 5 的本輪輸出亦已在 1,215 個檔案與本機備份 SHA-256 比對一致後清理，最終 queue 沒有 jobs；
-[清理紀錄](../results/pipeline/three-way-20261128/nano5-cleanup.txt)。
-所有 PDF、keys、proof／witness 本體不納入 commit。
+## 正確性與可重現性
 
-## 重現與第 4 項交付
+三場已完成正式實驗共 **9,728 份**計時 proofs，取回後全部獨立 CPU 驗證；同一實驗不同配置的 witness bytes 完全相同。
+重新計算統計、核對 keys 雜湊、逐 thread CPU affinity 及活躍 GPU/worker 數均通過。
+另有 24 份真實 CPU proofs 驗證 worker pool 子集合的切換、重用與錯誤拒絕。
+Compute Sanitizer 的 N=1024 async 測試為 0 errors；覆蓋範圍與修補細節見 [ASYNC_FIX.md](ASYNC_FIX.md)。
 
-先依 [README](README.md) 建置 GPU backend 與來源 overlay，準備相同 N=1024 keys／snapshots。
-在授權的雙卡工作機執行（GPU 必須閒置）：
+CPU profiling 的約 64% 採樣時間落在 gnark `solveR1C`（本機單 prover、2 Go threads 的診斷），
+說明 solver 的 CPU 工作仍重要；不是把這個比例當作所有平台的端到端時間比例。
+沒有更動 circuit、可信設定、密碼學演算法，也沒有省略驗證。
+
+[全部原始數據索引、探索／失敗紀錄、資源帳務](../results/pipeline/scaling-20261128/README.md)。
+大型 proof／witness 原檔與壓縮備份保存在本機 `out/scaling-20261128/`，不 commit；兩份專案 PDF 也不 commit。
+Y 區與 Nano 的結果在逐檔 SHA-256 比對後清理，保留清理紀錄。
+
+重現 4090 主比較（確認 GPU 0／2 閒置且 CPU 0–31 可用）：
 
 ```bash
-CUDA_VISIBLE_DEVICES=0,1 python pipeline/scripts/three_way.py out/epochs-1024/*.json \
-  --keys out/keys-1024 --trials 8 --epochs 12 --out out/my-three-way
-python pipeline/scripts/verify_three_way.py out/my-three-way --keys out/keys-1024
-python pipeline/scripts/plot_three_way.py out/my-three-way --title 'My workstation'
+CUDA_VISIBLE_DEVICES=0,2 python pipeline/scripts/three_way.py out/epochs-1024/*.json \
+  --keys out/keys-1024 --out out/my-long-scaling --trials 8 --epochs 256 --seed 20261130 \
+  --single-provers 8 --dual-provers-per-gpu 12 --gpu-safety async --queue-depth 48 \
+  --timeout 120 --cuda-wait sleep --cpu-policy shared --worker-threads 2 \
+  --shared-pool --system-scaling --system-provers-per-gpu 8 --scaling-only
+python pipeline/scripts/verify_three_way.py out/my-long-scaling --keys out/keys-1024
+python pipeline/scripts/plot_three_way.py out/my-long-scaling --title 'RTX 4090'
 ```
 
-Nano 5 在登入節點編譯 sm_90 版本，實測只用 `sbatch pipeline/scripts/nano5_three_way.sbatch`。
-先確認額度，單 job 最多三分鐘／5 SU；沒有自動重提。不要在登入節點執行 CUDA 預檢或 benchmark。
-
-本次範圍包含端到端程式、streams 與 epoch 排程、單卡／雙卡比較、階段 CSV／圖表、正式配對統計、
-驗證工具與英文論文片段 [paper/member4.tex](paper/member4.tex)。
-先前的初始化 ablation／前處理 Nsight 實測保留於 [歷史紀錄](SCALING_STARTUP_HISTORY.md)，
-不與本次吞吐量混算。團隊全文、作者資料與海報仍由各成員整合。
+Nano 5 只在 Slurm 內執行；`scripts/nano5_scaling.sbatch` 重現 507011，最多 6 分鐘／10 SU。
+`scripts/nano5_scaling_long.sbatch` 為待額度回覆的長批次驗證，最多 4 分鐘／6.6667 SU，無自動重提。
+英文論文片段見 [paper/member4.tex](paper/member4.tex)。四卡實測已依使用者要求移出範圍。

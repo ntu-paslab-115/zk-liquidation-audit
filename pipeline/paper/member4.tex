@@ -1,129 +1,131 @@
 % Anonymous, importable fragment for the team's PPoPP paper. No author metadata.
-\subsection{Epoch scheduling and GPU placement}
-We connect the existing Merkle-tree, input-witness, and Groth16 modules with a bounded epoch scheduler.
-The preprocessing worker allocates device and pinned host buffers once and uploads the account
-structure-of-arrays once per epoch. Merkle construction and witness serialization wait on the same
-upload event and execute in separate nonblocking CUDA streams. A transfer stream joins their completion
-events, patches the big-endian root on the device, and copies the completed witness to pinned host memory.
-Only the final event is synchronized before handing the witness to the prover. Independent filenames
-preserve ownership until proof verification completes. The queue bounds unfinished proofs; retained
-artifacts still consume disk space proportional to the total number of epochs.
+\subsection{Epoch scheduling and asynchronous GPU proving}
+We connect the existing Merkle-tree, witness, and Groth16 modules through a bounded epoch scheduler.
+The preprocessing worker reuses pinned host buffers and device allocations, uploads the account
+structure-of-arrays once, and starts Merkle construction and witness serialization in separate CUDA
+streams after the upload event. A transfer stream joins their events, patches the big-endian root,
+and copies the completed witness to host memory. Each epoch owns distinct artifact paths until
+verification completes. The queue bounds unfinished proofs; retained artifacts still require disk
+space proportional to the total number of epochs.
 
-Each proving process owns a CUDA context and a loaded proving key, and is bound to an allocated GPU
-by its CUDA UUID. The host witness is validated, including a CPU recomputation of its Merkle root,
-before proving. Every proof is verified before the epoch is counted as completed. We retain the
-existing circuit, account format, and witness encoding. The gnark interface requires host-side
-witness loading, so this implementation uses file-based handoff.
+Each persistent proving process owns its key and CUDA context and is bound to an allocated GPU UUID.
+The unchanged host witness loader validates the witness, including recomputation of its Merkle root.
+Every epoch performs fresh proof generation and verification. We do not cache proofs, change the
+circuit or trusted setup, or remove cryptographic checks. The gnark interface requires a host witness,
+so the handoff remains file-based. CPU solving, GPU work and verification of different epochs can
+interleave across processes; this does not imply simultaneous kernels across distinct CUDA contexts.
 
-Proof generation dominates preprocessing at the tested circuit size. With only one proving process,
-overlapping the short preprocessing stage provides little improvement. We therefore use four
-persistent proving processes, each with a four-thread Go and solver budget. On one GPU all four
-processes share that GPU; on two GPUs two processes are assigned to each GPU. GPU 0 also performs
-preprocessing. CPU solving, validation, and GPU work for independent epochs can interleave across
-processes. We do not assume simultaneous kernel execution across CUDA contexts. The total prover
-execution budget remains 16 threads. Workers initialize and warm up concurrently; startup policy is
-shared by all configurations and is distinct from timed epoch scheduling. CUDA launch blocking is
-retained in proving processes for compatibility; preprocessing streams remain asynchronous.
+\paragraph{Synchronization and host waiting.}
+The prior backend needed CUDA launch blocking to avoid asynchronous execution errors. In addition
+to releasing leaked NTT streams and MSM events, we join the G2 branch before returning a proof and
+freeing its shared wire buffers. We explicitly order MSM reduction initialization and side-stream
+work using events. The large-bucket branch now joins before the main stream frees its sorted arrays.
+Persistent NTT twiddle tables are allocated synchronously during domain initialization, with a
+one-time publication barrier. These changes preserve the arithmetic. Pinned source hashes and local
+copies or Go overlays avoid modifying the module cache. Compute Sanitizer memcheck with stream-ordered
+race tracking reports zero errors for one warmup and eight timed $N=1024$ proofs on the local test GPU;
+this is coverage of that execution path, not exhaustive race freedom for arbitrary circuits.
 
-\paragraph{Bounded initialization and resource lifetimes.}
-The pinned gnark device warmup allocates half of the currently available device memory. Concurrent
-provers can race to allocate this amount, causing initialization failure. We replace this allocator
-warmup with a fixed 64 MiB allocation, followed by release, synchronization, and stream destruction.
-Real proofs still warm up the prover before measurement. Long-lived workers also exposed unfreed
-NTT streams and ICICLE MSM events/streams. We release these resources after their final use.
-Source-hash-checked local copies and Go overlays apply all fixes equally to baseline and proposed
-configurations without modifying the module cache, circuit, or cryptographic algorithms.
+After repairing these dependencies, proving uses asynchronous launches. We set and check
+\texttt{CU\_CTX\_SCHED\_BLOCKING\_SYNC} before primary-context creation, allowing host threads to sleep
+during GPU waits. Every prover has a two-thread Go/solver budget. Linux CPU affinity, enforced on all
+OS threads including CUDA threads, limits actual CPU resources; nominal per-process Go budgets are
+not an allocation limit. The sequential baseline uses one 16-thread prover and the same backend fixes.
 
-\subsection{Evaluation of the member-4 scheduler}
-We evaluate an RTX 4090 workstation with a Threadripper PRO 5975WX CPU and an H100 allocation on Nano 5.
-Each platform runs three configurations using identical snapshots, keys, kernels, resource fixes,
-and a total budget of 16 prover threads: (B) one-GPU sequential baseline with one 16-thread prover;
-(P1) one-GPU proposed with four four-thread provers; and (P2) two-GPU proposed with two four-thread
-provers per GPU. B completes preprocessing, proving, and verification before admitting the next epoch.
-P1 and P2 use overlapping preprocessing and a bounded epoch queue of depth eight. Thus P1/B measures
-the combined scheduling method, while P2/P1 holds prover count and CPU budget fixed and measures
-GPU-count scaling. Nano 5 additionally restricts the job to 16 allocated CPU threads.
+\paragraph{Resident pools and resource controls.}
+The one-GPU proposed configuration uses eight provers. The fixed-16-CPU two-GPU configuration uses
+12 provers per GPU; CPU-and-GPU scaling uses eight per GPU. A common pool retains 12 keys per GPU and
+selects subsets between batches, avoiding the VRAM cost of independent pools for every configuration.
+Inactive workers retain keys but perform no proofs. Initialization is parallel for every configuration
+and excluded from steady-state timing. Each batch records and checks thread affinity before and after
+execution. The expanded configuration assigns each GPU its own CPU subset: 16 CPUs per GPU on the
+4090 workstation, and 12 per GPU on Nano 5, whose scheduler limits two GPUs to 24 CPUs.
 
-All experiments use $N=1024$ and cycle through four fixed snapshots. Each runtime performs four warmup
-proofs, followed by eight randomized-order blocks containing one 12-epoch batch per configuration.
-Workers remain resident. Startup is excluded, while input loading, file handoff, validation, proof
-generation, verification, output writes, and batch fill/drain are included. Table~\ref{tab:m4-throughput}
-reports median throughput. The experimental unit is a complete paired batch, not an individual epoch.
+\subsection{Evaluation}
+All experiments use $N=1024$, four fixed snapshots, identical keys, queue depth 48, and 24 warmup proofs.
+We predeclare eight randomized-order blocks per experiment and analyze complete batch pairs, not
+individual epochs. End-to-end time includes file I/O, witness checking, CPU solving, proving,
+verification, output writes and pipeline fill/drain. Startup remains excluded.
 
 \begin{table}[t]
 \centering
-\caption{Median verified epochs/s; startup excluded.}
+\caption{Median verified epochs/s. P1 uses one GPU/16 CPUs; P2 uses two GPUs. Expanded CPU counts appear in parentheses.}
 \label{tab:m4-throughput}
+\small
 \begin{tabular}{lrrr}
 \hline
-Platform & B & P1 & P2 \\
+Platform & P1 & P2 (16 CPU) & P2 (expanded) \\
 \hline
-RTX 4090 & 3.241 & 6.849 & 8.612 \\
-Nano 5 H100 & 2.909 & 4.802 & 7.435 \\
+RTX 4090 & 13.348 & 23.824 & 25.466 (32) \\
+Nano 5 H100 & 9.595 & 16.389 & 16.566 (24) \\
 \hline
 \end{tabular}
 \end{table}
 
+The primary 4090 experiment uses physical GPUs 0 and 2 and 256 epochs per batch. Nano 5 job 507011 uses
+48 epochs per batch. These different batch sizes, host CPUs and environments preclude interpreting
+absolute rates as a GPU-generation comparison. Within each experiment all configurations perform the
+same work. All 9,728 timed proofs across the three experiments described here pass independent offline
+CPU verification; witness bytes, keys, statistics and recorded CPU allocations are also checked.
+
 \begin{table}[t]
 \centering
-\caption{Paired geometric-mean speedup and percentile bootstrap 95\% interval.}
+\caption{Paired geometric-mean speedup and individual bootstrap 95\% interval.}
 \label{tab:m4-speedup}
 \small
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llc}
 \hline
-Platform & Comparison & Speedup [95\% interval] \\
+Platform & CPUs: 1 $\to$ 2 GPUs & Speedup [95\% interval] \\
 \hline
-RTX 4090 & P1/B & 2.098 [2.012, 2.194] \\
- & P2/P1 & 1.269 [1.202, 1.335] \\
- & P2/B & 2.662 [2.619, 2.708] \\
-Nano 5 H100 & P1/B & 1.662 [1.625, 1.705] \\
- & P2/P1 & 1.495 [1.370, 1.585] \\
- & P2/B & 2.485 [2.263, 2.657] \\
+RTX 4090 & $16\to16$ & 1.7996 [1.760,1.843] \\
+ & $16\to32$ & 1.9141 [1.887,1.943] \\
+H100 & $16\to16$ & 1.7089 [1.628,1.787] \\
+ & $16\to24$ & 1.7375 [1.673,1.803] \\
+ & $12\to24$ (control) & 1.8591 [1.841,1.876] \\
 \hline
 \end{tabular}
 \end{table}
 
-Each of the eight pairs favors the proposed configuration in all six comparisons.
-Exact two-sided paired permutation tests give raw $p=0.0078125$; Holm correction across the three
-planned comparisons within each platform gives $p=0.0234375$. All individual 95\% intervals, obtained
-with 50,000 bootstrap resamples, have lower bounds above the predeclared practical threshold of 1.05.
-These are individual intervals, not simultaneous confidence intervals. Speedups are geometric means
-of paired ratios, so they need not equal ratios of the throughput medians.
-All 576 timed proofs across the two platforms pass online and independent offline CPU verification.
-Witness bytes are identical across configurations, and statistics and key/source hashes are checked.
+The H100 12-CPU single-GPU control achieves 8.881 epochs/s. Its 1.8591-fold scaling must not be
+attributed to the faster 16-CPU single-GPU denominator. Likewise, expanded-CPU results do not isolate
+GPU-count effects. The predeclared near-double numerical threshold is a point estimate of at least
+1.8 and a confidence lower bound above one: the 4090 fixed-CPU point estimate of 1.7996418 is just below
+that strict threshold, despite rounding to 1.800. The expanded-CPU 4090 result passes.
 
-A separate exploratory sweep on the RTX 4090, with three batches per setting and the same 16-thread
-budget, tested one, two, and four same-GPU provers. Median throughput was approximately 3.3, 4.9, and
-6.6 epochs/s. We selected four provers before the independent eight-block evaluation above; exploratory
-samples are not included in its confidence intervals. Incomplete Nano 5 runs and earlier one-prover
-experiments are retained separately and excluded from the final comparison. We did not add blocks
-based on interim significance.
+We use 50,000 percentile bootstrap resamples and exact two-sided paired permutation tests. Holm
+correction covers each experiment's declared comparison family. The three primary 4090 comparisons
+have adjusted $p=0.0234375$. On H100 the three single-to-dual comparisons have adjusted $p=0.03125$;
+adding CPUs to its dual-GPU configuration yields only 1.0167-fold improvement, interval [0.975,1.064],
+$p=0.5391$, and is not significant. Intervals are individual, not simultaneous. We do not add or
+exclude blocks after inspecting significance.
 
-\paragraph{Scope and tradeoffs.}
-Positive paired speedups do not imply constant absolute throughput. Our descriptive stability check
-requires the second-half/first-half geometric-mean throughput ratio to lie within 5\% of one. RTX 4090
-P1 has a ratio of 1.069 and coefficient of variation of 6.53\%; H100 P2 has a ratio of 1.087 and
-coefficient of variation of 10.03\%. These two configurations fail that check, despite favoring the
-proposed method in every pair. The other configurations pass. Cross-day repeatability is not established.
+\paragraph{Baseline and refinement evidence.}
+An earlier, fully retained 4090 experiment uses GPUs 0 and 1, 64 epochs per batch and eight blocks.
+Median rates are 3.769 for the sequential baseline, 12.509 for one-GPU proposed, 18.597 for two-GPU
+proposed with 16 CPUs, and 21.324 with 32 CPUs. Paired one-GPU proposed/baseline speedup is
+3.316 [3.246,3.387]; fixed-CPU two-GPU proposed/baseline is 4.756 [4.368,5.050]. Its dual/single ratios
+are 1.434 and 1.704, respectively. These samples are not pooled with the subsequent experiment.
+GPU 1 has a current PCIe width of $\times8$, while GPUs 0 and 2 have $\times16$. Exploratory 256-epoch,
+32-CPU dual-GPU runs achieve 23.98 epochs/s on pair 0/1 and 25.37 on pair 0/2. The final experiment
+changes both pair and batch size; its entire improvement cannot be assigned to either factor alone.
 
-Multiple resident keys increase startup and host-memory cost. Startup plus warmup for B/P1/P2 is
-6.47/16.44/16.38 s on RTX 4090 and 10.43/27.04/27.68 s on H100. The maximum sampled sum of worker RSS
-per configuration rises from approximately 1.6--1.7 GiB for B to 6.2--6.3 GiB for P1/P2. Median batch-mean
-epoch latency is 309/937/734 ms on RTX 4090 and 344/1372/874 ms on H100; this includes admitted-epoch
-queueing. The method improves sustained throughput, not single-request latency, and a small batch
-starting fresh may be slower. CPU solving, host handoff, and memory capacity constrain further scaling.
-The platforms have different CPUs and scheduling environments, so their absolute throughputs do not
-isolate GPU-generation effects.
+Exploration also rejected a 16-prover single-GPU setting that exhausted VRAM and a shared-key concurrent
+prototype that reduced startup but lowered throughput. Exploratory and failed runs remain separately
+reported. A local CPU profile with one two-thread prover attributes approximately 63.6\% of CPU samples
+to \texttt{solveR1C}, illustrating remaining CPU work rather than a platform-independent wall-time fraction.
 
-Earlier Nsight CUPTI traces confirm Merkle/witness kernel overlap during preprocessing at $N=65536$:
-four snapshots contain three overlapping kernel pairs, with approximately $643\,\mu$s of summed
-intersection. That trace does not include proving at that size and is not used as an end-to-end result.
+\paragraph{Stability and limitations.}
+For the primary 4090 one-GPU, fixed-CPU two-GPU and expanded-CPU two-GPU configurations, throughput CVs
+are 2.04\%, 1.70\% and 0.95\%. Their second-half/first-half geometric-mean ratios are 1.0065, 1.0033 and
+0.9922, all within the declared descriptive $\pm5\%$ range. All four H100 configurations pass that
+half-session check, but fixed-CPU dual-GPU throughput still has a 6.24\% CV. Cross-day repeatability
+is not established. The earlier 4090 fixed-CPU dual-GPU experiment failed the half-session check and
+is retained without removing its slow block.
 
-\paragraph{Conclusion contribution (merge with the team's conclusion).}
-Reusable pinned buffers, event-ordered preprocessing, bounded epoch queues, and persistent prover pools
-provide a verified end-to-end pipeline. Four same-GPU provers with a fixed CPU budget improve one-GPU
-throughput by $2.098\times$ on RTX 4090 and $1.662\times$ on H100 relative to sequential execution.
-Distributing the same pool over two GPUs yields overall speedups of $2.662\times$ and $2.485\times$.
-These results cover resident workers at $N=1024$ on one and two GPUs; larger circuits and cross-day
-stability require additional evidence.
+The complete resident comparison pool needs 47.92 s initialization and warmup on the final 4090 run
+and 117.76 s on H100. These are pool-wide costs, not standalone cold-start measurements for each
+configuration. Multiple keys increase RAM/VRAM consumption, and queueing increases individual-epoch
+latency. The result concerns sustained verified throughput rather than single-request latency.
+The pipeline provides approximately 1.80-fold dual-GPU scaling at fixed CPU resources on the tested
+4090 pair, and 1.91-fold system scaling when CPU resources also double, while preserving verification.

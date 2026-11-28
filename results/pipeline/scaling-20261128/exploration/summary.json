@@ -1,0 +1,362 @@
+[
+  {
+    "experiment": "blocking-sixteen",
+    "config": "2:8:1:blocking",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "auto",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 12.977307810108723,
+    "values": [
+      13.265634076840225,
+      12.688981543377222
+    ]
+  },
+  {
+    "experiment": "blocking-sweep",
+    "config": "1:4:4:blocking",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "auto",
+    "concurrency": 1,
+    "epochs": 32,
+    "trials": 2,
+    "median_epochs_s": 7.12661138026748,
+    "values": [
+      7.378729441435418,
+      6.8744933190995425
+    ]
+  },
+  {
+    "experiment": "blocking-sweep",
+    "config": "2:2:4:blocking",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "auto",
+    "concurrency": 1,
+    "epochs": 32,
+    "trials": 2,
+    "median_epochs_s": 9.312229691865763,
+    "values": [
+      8.653539995273595,
+      9.97091938845793
+    ]
+  },
+  {
+    "experiment": "blocking-sweep",
+    "config": "2:4:2:blocking",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "auto",
+    "concurrency": 1,
+    "epochs": 32,
+    "trials": 2,
+    "median_epochs_s": 11.6102268503947,
+    "values": [
+      11.812495589919363,
+      11.407958110870037
+    ]
+  },
+  {
+    "experiment": "single-capacity",
+    "config": "1:8:2:blocking",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "auto",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 8.6515190738994,
+    "values": [
+      8.495540170477517,
+      8.807497977321285
+    ]
+  },
+  {
+    "experiment": "async-fixed-sleep",
+    "config": "1:4:4:async",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 9.855125873583535,
+    "values": [
+      9.752917723149613,
+      9.957334024017456
+    ]
+  },
+  {
+    "experiment": "async-fixed-sleep",
+    "config": "1:8:2:async",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 12.341012398079926,
+    "values": [
+      12.18818719649223,
+      12.493837599667621
+    ]
+  },
+  {
+    "experiment": "async-fixed-sleep",
+    "config": "2:4:2:async",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 15.632322867459404,
+    "values": [
+      15.213555278068949,
+      16.05109045684986
+    ]
+  },
+  {
+    "experiment": "async-fixed-sleep",
+    "config": "2:8:1:async",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 16.849694374623567,
+    "values": [
+      16.64640627176871,
+      17.052982477478423
+    ]
+  },
+  {
+    "experiment": "shared-cpu",
+    "config": "1:8:2:async",
+    "cpu_budget": 16,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 12.214929401858356,
+    "values": [
+      12.644214958806558,
+      11.785643844910153
+    ]
+  },
+  {
+    "experiment": "shared-cpu",
+    "config": "2:8:2:async",
+    "cpu_budget": 16,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 18.243038772543684,
+    "values": [
+      18.54816421133415,
+      17.937913333753215
+    ]
+  },
+  {
+    "experiment": "shared-cpu",
+    "config": "2:8:4:async",
+    "cpu_budget": 16,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 17.884608180229083,
+    "values": [
+      18.33044602140924,
+      17.438770339048926
+    ]
+  },
+  {
+    "experiment": "shared-cpu-12",
+    "config": "1:12:2:async",
+    "cpu_budget": 16,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 96,
+    "trials": 2,
+    "median_epochs_s": 11.064746957146156,
+    "values": [
+      11.4241244959551,
+      10.705369418337211
+    ]
+  },
+  {
+    "experiment": "shared-cpu-12",
+    "config": "2:12:2:async",
+    "cpu_budget": 16,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 96,
+    "trials": 2,
+    "median_epochs_s": 19.84484928879929,
+    "values": [
+      19.91088288101775,
+      19.778815696580825
+    ]
+  },
+  {
+    "experiment": "shared-key-eight",
+    "config": "1:1:16:async",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "sleep",
+    "concurrency": 8,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 8.115494314715095,
+    "values": [
+      8.052182124899197,
+      8.178806504530993
+    ]
+  },
+  {
+    "experiment": "shared-key-eight",
+    "config": "2:1:8:async",
+    "cpu_budget": 16,
+    "cpu_policy": "partitioned",
+    "cuda_wait": "sleep",
+    "concurrency": 8,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 13.582811444813863,
+    "values": [
+      13.906717974241989,
+      13.25890491538574
+    ]
+  },
+  {
+    "experiment": "expanded-cpu-24",
+    "config": "2:12:2:async",
+    "cpu_budget": 32,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 96,
+    "trials": 3,
+    "median_epochs_s": 21.053239314310716,
+    "values": [
+      20.577675720725676,
+      21.58231847181357,
+      21.053239314310716
+    ]
+  },
+  {
+    "experiment": "expanded-cpu-control",
+    "config": "2:8:2:async",
+    "cpu_budget": 32,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 96,
+    "trials": 3,
+    "median_epochs_s": 22.232691551486933,
+    "values": [
+      20.82947731801141,
+      22.232691551486933,
+      23.42701610623303
+    ]
+  },
+  {
+    "experiment": "expanded-cpu-pinned",
+    "config": "2:8:2:async",
+    "cpu_budget": 32,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 1,
+    "epochs": 96,
+    "trials": 3,
+    "median_epochs_s": 22.18901773353515,
+    "values": [
+      21.81734138627272,
+      22.18901773353515,
+      23.40863673283709
+    ]
+  },
+  {
+    "experiment": "shared-key-divided",
+    "config": "1:2:8:async",
+    "cpu_budget": 16,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 4,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 10.668228344274624,
+    "values": [
+      10.30289044672434,
+      11.033566241824907
+    ]
+  },
+  {
+    "experiment": "shared-key-divided",
+    "config": "2:2:4:async",
+    "cpu_budget": 16,
+    "cpu_policy": "shared",
+    "cuda_wait": "sleep",
+    "concurrency": 4,
+    "epochs": 64,
+    "trials": 2,
+    "median_epochs_s": 14.486793761791944,
+    "values": [
+      14.050581141715742,
+      14.923006381868147
+    ]
+  },
+  {
+    "experiment": "long-batch-control",
+    "config": "1:8:2:async",
+    "cpu_budget": 32,
+    "cpu_policy": "shared, partitioned per GPU",
+    "epochs": 256,
+    "trials": 2,
+    "median_epochs_s": 13.2128257399918,
+    "values": [
+      13.308224263667404,
+      13.117427216316194
+    ],
+    "note": "Single-GPU long-batch probe uses 32 CPUs; it is not the 16-CPU final denominator. GPU pair 0,1 for long-batch-control; 0,2 for topology-control."
+  },
+  {
+    "experiment": "long-batch-control",
+    "config": "2:8:2:async",
+    "cpu_budget": 32,
+    "cpu_policy": "shared, partitioned per GPU",
+    "epochs": 256,
+    "trials": 2,
+    "median_epochs_s": 23.97882820816919,
+    "values": [
+      24.243888466668377,
+      23.71376794967
+    ],
+    "note": "Single-GPU long-batch probe uses 32 CPUs; it is not the 16-CPU final denominator. GPU pair 0,1 for long-batch-control; 0,2 for topology-control."
+  },
+  {
+    "experiment": "topology-control",
+    "config": "2:8:2:async",
+    "cpu_budget": 32,
+    "cpu_policy": "shared, partitioned per GPU",
+    "epochs": 256,
+    "trials": 2,
+    "median_epochs_s": 25.372846049745206,
+    "values": [
+      25.202399625437558,
+      25.54329247405285
+    ],
+    "note": "Single-GPU long-batch probe uses 32 CPUs; it is not the 16-CPU final denominator. GPU pair 0,1 for long-batch-control; 0,2 for topology-control."
+  }
+]

@@ -58,7 +58,12 @@ class Worker:
                 self.p.wait()
         for file in (self.p.stdin, self.p.stdout, self.log):
             if not file.closed:
-                file.close()
+                try:
+                    file.close()
+                except BrokenPipeError:
+                    # A failed worker may leave buffered input; still close every
+                    # remaining worker and preserve the original computation error.
+                    pass
 
 
 def prepare(worker, source, output):
@@ -121,6 +126,7 @@ class Runtime:
             for i, device in enumerate(self.prover_devices):
                 env = os.environ.copy()
                 env['GOMAXPROCS'] = str(args.prover_threads)
+                env['ZKLA_CUDA_WAIT_MODE'] = args.cuda_wait
                 env.pop('ICICLE_STEP_PROFILE', None)
                 env['CUDA_VISIBLE_DEVICES'] = device
                 if args.backend == 'gpu':
@@ -166,26 +172,33 @@ class Runtime:
             worker.close()
         self.workers.clear()
 
-    def batch(self, out, mode=None, epochs=None):
+    def batch(self, out, mode=None, epochs=None, prover_indices=None):
         args = self.args
         mode = mode or args.mode
         epochs = epochs or args.epochs
         out = Path(out).resolve()
         out.mkdir(parents=True, exist_ok=False)
         try:
-            return self._batch(out, mode, epochs)
+            return self._batch(out, mode, epochs, prover_indices)
         except BaseException as error:
             (out/'summary.json').unlink(missing_ok=True)
             (out/'FAILED.txt').write_text(str(error)+'\n')
             raise
 
-    def _batch(self, out, mode, epochs):
+    def _batch(self, out, mode, epochs, prover_indices=None):
         args = self.args
         prep = self.prep
-        count = max(1, len(self.provers))
+        indices = list(range(len(self.provers))) if prover_indices is None else list(prover_indices)
+        if (len(set(indices)) != len(indices) or any(i < 0 or i >= len(self.provers) for i in indices)
+                or (self.provers and not indices)):
+            raise ValueError('select distinct, existing prover indices')
+        active_devices = [self.prover_devices[i] for i in indices]
+        selected = list(dict.fromkeys([self.selected[0], *active_devices]))
+        per_device = [active_devices.count(device) for device in dict.fromkeys(active_devices)]
+        count = max(1, len(indices))
         pool = queue.Queue()
-        for i, worker in enumerate(self.provers):
-            pool.put((i, worker))
+        for i in indices:
+            pool.put((i, self.provers[i]))
         rows = []
         origin = time.perf_counter()
         def now():
@@ -230,13 +243,15 @@ class Runtime:
         elapsed = now()
         rows.sort(key=lambda r:r['epoch'])
         summary = {'mode': mode, 'prep_mode': self.prep_mode, 'backend': args.backend,
-                   'n': self.n, 'epochs': epochs, 'gpu_count': len(self.selected), 'devices': self.selected,
+                   'n': self.n, 'epochs': epochs, 'gpu_count': len(selected), 'devices': selected,
                    'prover_workers': count if args.backend != 'none' else 0,
-                   'provers_per_gpu': args.provers_per_gpu,
-                   'placement': args.placement, 'prover_devices': self.prover_devices,
+                   'provers_per_gpu': per_device[0] if per_device and len(set(per_device)) == 1 else None,
+                   'active_prover_indices': indices,
+                   'placement': args.placement, 'prover_devices': active_devices,
                    'total_prover_threads': count * args.prover_threads if args.backend != 'none' else 0,
                    'prover_threads': args.prover_threads, 'queue_depth': args.queue_depth,
                    'gpu_safety': args.gpu_safety, 'startup_and_warmup_ms': self.setup_ms,
+                   'cuda_wait': args.cuda_wait,
                    'startup_strategy':args.startup, 'load_workers_ms':self.load_workers_ms,
                    'elapsed_ms': elapsed, 'epochs_per_second': epochs*1000/elapsed,
                    'verified_proofs': sum(bool(r.get('proof_verified')) for r in rows),
@@ -300,6 +315,8 @@ def parser():
     p.add_argument('--provers-per-gpu', type=int, default=1, help='independent proving processes per GPU; divide total CPU budget accordingly')
     p.add_argument('--gpu-safety', choices=['blocking','async'], default='blocking',
                    help='blocking is the member 3 workaround for repeated ICICLE proves')
+    p.add_argument('--cuda-wait', choices=['auto','sleep'], default='auto',
+                   help='host wait policy; sleep releases CPU time while waiting for CUDA')
     p.add_argument('--timeout', type=float, default=600, help='seconds per worker response')
     return p
 

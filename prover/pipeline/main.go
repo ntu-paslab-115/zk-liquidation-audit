@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/consensys/gnark-crypto/ecc"
@@ -46,7 +47,12 @@ func read(path string, v io.ReaderFrom) {
 	check(e)
 }
 func millis(t time.Time) float64 { return float64(time.Since(t).Nanoseconds()) / 1e6 }
-func emit(v any)                 { check(json.NewEncoder(os.Stdout).Encode(v)) }
+func cpuMillis() float64 {
+	var r syscall.Rusage
+	check(syscall.Getrusage(syscall.RUSAGE_SELF, &r))
+	return float64(r.Utime.Sec+r.Stime.Sec)*1000 + float64(r.Utime.Usec+r.Stime.Usec)/1000
+}
+func emit(v any) { check(json.NewEncoder(os.Stdout).Encode(v)) }
 
 type Request struct {
 	Witness string `json:"witness"`
@@ -120,6 +126,13 @@ func main() {
 	if accel == "gpu" && !gpuEnabled {
 		panic("GPU backend requires go build -tags=icicle")
 	}
+	waitMode := os.Getenv("ZKLA_CUDA_WAIT_MODE")
+	if waitMode != "" && waitMode != "auto" && waitMode != "sleep" {
+		panic("CUDA wait mode must be auto or sleep")
+	}
+	if accel == "gpu" {
+		configureCUDAWait(waitMode)
+	}
 	t := time.Now()
 	ccs := groth16.NewCS(ecc.BN254)
 	read(filepath.Join(dir, "circuit.bin"), ccs)
@@ -137,11 +150,12 @@ func main() {
 		opts = append(opts, backend.WithIcicleAcceleration())
 	}
 	emit(map[string]any{"ready": true, "backend": accel, "load_keys_ms": millis(t),
-		"gomaxprocs": runtime.GOMAXPROCS(0), "solver_tasks": solverTasks, "visible_cpus": runtime.NumCPU()})
+		"gomaxprocs": runtime.GOMAXPROCS(0), "solver_tasks": solverTasks, "visible_cpus": runtime.NumCPU(), "cuda_wait": waitMode})
 	scanner := bufio.NewScanner(os.Stdin)
 	for scanner.Scan() {
 		var req Request
 		check(json.Unmarshal(scanner.Bytes(), &req))
+		cpuStart := cpuMillis()
 		t = time.Now()
 		f, w, e := zkc.LoadWitness(req.Witness)
 		check(e)
@@ -167,7 +181,7 @@ func main() {
 		raw, e := json.Marshal(Artifact{"gnark-v0.14-bn254-groth16-write-to-v1", hex.EncodeToString(pb.Bytes()), hex.EncodeToString(wb.Bytes())})
 		check(e)
 		check(os.WriteFile(req.Output, raw, 0600))
-		emit(map[string]any{"verified": true, "load_ms": loadMS, "prove_ms": proveMS, "verify_ms": verifyMS, "write_ms": millis(t)})
+		emit(map[string]any{"verified": true, "load_ms": loadMS, "prove_ms": proveMS, "verify_ms": verifyMS, "write_ms": millis(t), "cpu_ms": cpuMillis() - cpuStart})
 	}
 	check(scanner.Err())
 }

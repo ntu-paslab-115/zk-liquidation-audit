@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from three_way import CONFIGS, summarize
+from three_way import summarize
 
 
 def main():
@@ -19,20 +19,38 @@ def main():
     root = args.result
     protocol = json.loads((root/'protocol.json').read_text())
     blocks = json.loads((root/'blocks.json').read_text())
-    assert summarize(blocks, protocol['trials'], protocol['seed']) == json.loads((root/'statistics.json').read_text())
+    configs = protocol['configs']
+    assert summarize(blocks, protocol['trials'], protocol['seed'], protocol['comparisons']) == json.loads((root/'statistics.json').read_text())
     for name, expected in protocol['key_sha256'].items():
         assert hashlib.sha256((args.keys/name).read_bytes()).hexdigest() == expected
     proofs = []
     for index, block in enumerate(blocks):
         assert block['order'] == protocol['orders'][index]
-        for name in CONFIGS:
+        for name in configs:
             dest = root/f'trial-{index:02d}-{name}'
             assert json.loads((dest/'summary.json').read_text()) == block['runs'][name]
             found = sorted(dest.glob('epoch-*.json'))
             assert len(found) == protocol['epochs'] == block['runs'][name]['verified_proofs']
+            if protocol.get('shared_pool'):
+                affinity = json.loads((dest/'cpu-affinity.json').read_text())
+                expected_cpus = protocol['inherited_cpu_affinity'][:configs[name]['cpu_budget']]
+                policy = json.loads((dest/'cpu-affinity-policy.json').read_text())
+                assert affinity and set(affinity) == set(policy)
+                assert all(mask == policy[pid] for pid, tasks in affinity.items() for mask in tasks.values())
+                assert set().union(*map(set, policy.values())) == set(expected_cpus)
+                if configs[name].get('cpu_placement') == 'per-gpu':
+                    half = len(expected_cpus)//2
+                    assert all(mask in (expected_cpus[:half], expected_cpus[half:]) for mask in policy.values())
+                else:
+                    assert all(mask == expected_cpus for mask in policy.values())
+                indices = configs[name].get('active_prover_indices')
+                if indices is not None:
+                    assert block['runs'][name]['active_prover_indices'] == indices
+                    assert block['runs'][name]['prover_workers'] == len(indices)
+                assert block['runs'][name]['gpu_count'] == len(configs[name]['gpus'].split(','))
             proofs.extend(found)
         for epoch in range(protocol['epochs']):
-            witnesses = [(root/f'trial-{index:02d}-{name}'/f'epoch-{epoch:06d}.bin').read_bytes() for name in CONFIGS]
+            witnesses = [(root/f'trial-{index:02d}-{name}'/f'epoch-{epoch:06d}.bin').read_bytes() for name in configs]
             assert all(w == witnesses[0] for w in witnesses)
     env = dict(os.environ, GOMAXPROCS='2')
     def verify(path):

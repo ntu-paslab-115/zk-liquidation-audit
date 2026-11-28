@@ -1,0 +1,1 @@
+worker exited unexpectedly; see /home/yuhan/zkla-scaling-20261128/out/single-capacity/1-16-1-blocking-workers/prover-0.log

@@ -1,0 +1,32 @@
+{
+  "Preparation": {
+    "1gpu-proposed": 3.7542855703124998,
+    "2gpu-proposed": 10.102453593749999,
+    "2gpu-proposed-24cpu": 5.168220283854167,
+    "1gpu-proposed-12cpu": 5.4114701067708335
+  },
+  "Witness load/check": {
+    "1gpu-proposed": 14.705620088541666,
+    "2gpu-proposed": 19.220687169270832,
+    "2gpu-proposed-24cpu": 15.302911638020833,
+    "1gpu-proposed-12cpu": 15.0598375234375
+  },
+  "Prove": {
+    "1gpu-proposed": 768.7180986614584,
+    "2gpu-proposed": 1192.0174870078124,
+    "2gpu-proposed-24cpu": 879.6046307734375,
+    "1gpu-proposed-12cpu": 845.4872134921875
+  },
+  "Verify": {
+    "1gpu-proposed": 0.88834034375,
+    "2gpu-proposed": 0.9662173411458334,
+    "2gpu-proposed-24cpu": 0.9125410807291666,
+    "1gpu-proposed-12cpu": 0.9089155494791666
+  },
+  "Write": {
+    "1gpu-proposed": 8.7163462265625,
+    "2gpu-proposed": 0.9620354869791666,
+    "2gpu-proposed-24cpu": 0.8253234348958334,
+    "1gpu-proposed-12cpu": 4.594774229166667
+  }
+}

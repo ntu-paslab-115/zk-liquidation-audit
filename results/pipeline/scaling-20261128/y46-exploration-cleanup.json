@@ -1,0 +1,19 @@
+{
+  "checked_files": 7294,
+  "all_remote_files_match_local": true,
+  "directories": [
+    "async-32",
+    "async-fixed-sleep",
+    "async-sweep",
+    "blocking-sixteen",
+    "blocking-sweep",
+    "expanded-cpu-24",
+    "expanded-cpu-control",
+    "expanded-cpu-pinned",
+    "shared-cpu",
+    "shared-cpu-12",
+    "shared-key-divided",
+    "shared-key-eight",
+    "single-capacity"
+  ]
+}

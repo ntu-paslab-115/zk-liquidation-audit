@@ -1,0 +1,54 @@
+{
+  "purpose": "exploratory; fixed batches, no significance testing",
+  "variants": [
+    [
+      "1:8:2:async",
+      1,
+      8,
+      2,
+      "async"
+    ],
+    [
+      "2:8:2:async",
+      2,
+      8,
+      2,
+      "async"
+    ],
+    [
+      "2:8:4:async",
+      2,
+      8,
+      4,
+      "async"
+    ]
+  ],
+  "epochs": 64,
+  "trials": 2,
+  "cuda_wait": "sleep",
+  "cpu_policy": "shared",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "source_sha256": {
+    "pipeline/run.py": "aa2834f85a26043664616c899f8de006a27a5a7dfede34fc4d004d6f5b0b6f0f",
+    "pipeline/scripts/patch_icicle_lifetimes.py": "d9fb584d2dd30fd58cfbb3f9d0d97aa945801a90f3cb8bfc79c412a28c4c56ba",
+    "/home/yuhan/zkla-scaling-20261128/pipeline/scripts/scaling_probe.py": "d3f87dadce80e0d43ace09bf788b7ce111707d43abd5df2408e7401f3b29a6aa"
+  },
+  "binary_sha256": "08368fd0b19725942abfed9d53649957b23c2743cc5794b6a3fa45124e3c0370"
+}
