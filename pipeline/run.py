@@ -101,6 +101,9 @@ class Runtime:
             self.prover_devices = list(self.selected)
         else:
             self.prover_devices = self.selected[1:] or self.selected
+        if args.provers_per_gpu < 1:
+            raise ValueError('--provers-per-gpu must be positive')
+        self.prover_devices = [device for device in self.prover_devices for _ in range(args.provers_per_gpu)]
         if args.backend == 'none':
             self.prover_devices = []
         self.prep_mode = args.prep_mode or ('serial' if args.mode == 'serial' else 'overlap')
@@ -229,6 +232,7 @@ class Runtime:
         summary = {'mode': mode, 'prep_mode': self.prep_mode, 'backend': args.backend,
                    'n': self.n, 'epochs': epochs, 'gpu_count': len(self.selected), 'devices': self.selected,
                    'prover_workers': count if args.backend != 'none' else 0,
+                   'provers_per_gpu': args.provers_per_gpu,
                    'placement': args.placement, 'prover_devices': self.prover_devices,
                    'total_prover_threads': count * args.prover_threads if args.backend != 'none' else 0,
                    'prover_threads': args.prover_threads, 'queue_depth': args.queue_depth,
@@ -293,6 +297,7 @@ def parser():
                    help='load independent workers and warm provers concurrently')
     p.add_argument('--queue-depth', type=int, default=2, help='max in-flight proofs (plus one preparation)')
     p.add_argument('--prover-threads', type=int, default=8, help='GOMAXPROCS per worker, keep fixed in comparisons')
+    p.add_argument('--provers-per-gpu', type=int, default=1, help='independent proving processes per GPU; divide total CPU budget accordingly')
     p.add_argument('--gpu-safety', choices=['blocking','async'], default='blocking',
                    help='blocking is the member 3 workaround for repeated ICICLE proves')
     p.add_argument('--timeout', type=float, default=600, help='seconds per worker response')

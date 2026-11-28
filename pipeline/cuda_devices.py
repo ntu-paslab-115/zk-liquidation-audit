@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Resolve CUDA-visible ordinals in a child process, preserving the allocation mask."""
 import ctypes
-import csv
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import uuid
+import xml.etree.ElementTree as ET
 
 
 def resolve_devices(ordinals):
@@ -21,10 +21,14 @@ def resolve_devices(ordinals):
     if env.get('ZKLA_SLURM_DEVICE_FILES') == '1' and allocated and all(x.isdigit() for x in mask):
         minors = allocated.split(',')
         if all(x.isdigit() for x in minors) and len(mask) == len(minors):
-            query = subprocess.run(['nvidia-smi', '--query-gpu=minor_number,uuid', '--format=csv,noheader'],
+            query = subprocess.run(['nvidia-smi', '-q', '-x'],
                                    capture_output=True, text=True, timeout=10)
-            mapping = {row[0].strip(): row[1].strip() for row in csv.reader(query.stdout.splitlines())
-                       if len(row) == 2 and row[0].strip().isdigit() and row[1].strip().startswith('GPU-')}
+            if query.returncode:
+                raise RuntimeError('Cannot read NVML device-file inventory: '+query.stderr.strip())
+            mapping = {gpu.findtext('minor_number'): gpu.findtext('uuid')
+                       for gpu in ET.fromstring(query.stdout).findall('gpu')
+                       if (gpu.findtext('minor_number') or '').isdigit() and
+                       (gpu.findtext('uuid') or '').startswith('GPU-')}
             if not all(minor in mapping for minor in minors):
                 raise RuntimeError('Cannot identify every Slurm-allocated GPU device file')
             env['CUDA_VISIBLE_DEVICES'] = ','.join(mapping[minor] for minor in minors)

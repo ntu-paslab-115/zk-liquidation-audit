@@ -19,7 +19,35 @@ new='''\t\tif err := icicle_runtime.SynchronizeStream(scalarsStream); err != ici
 assert source.count(old)==1
 out=root/'out/gnark-overlay';out.mkdir(parents=True,exist_ok=True)
 patched=out/'icicle.go';patched.write_text(source.replace(old,new))
-(out/'overlay.json').write_text(json.dumps({'Replace':{str(original):str(patched)}},indent=2)+'\n')
+device_original=module/'backend/groth16/bn254/icicle/device.go'
+device_source=device_original.read_text()
+if hashlib.sha256(device_source.encode()).hexdigest()!='3ff9709b52c0c3f227e12cdb70ab20534eb3a079f5eabcec7e5ba2e78bc62a21':
+    raise SystemExit('Unsupported gnark device source; review bounded warmup for this version')
+device_source=device_source.replace('\t\ticicle_runtime.RunOnDevice(&device, func(args ...any) {',
+    '\t\tdone := make(chan struct{})\n\t\ticicle_runtime.RunOnDevice(&device, func(args ...any) {\n\t\t\tdefer close(done)')
+warm_old='''\t\t\terr = icicle_runtime.WarmUpDevice(stream)
+\t\t\tif err != icicle_runtime.Success {
+\t\t\t\tpanic(fmt.Sprintf("ICICLE device warmup error: %s", err.AsString()))
+\t\t\t}'''
+warm_new='''\t\t\t// The upstream half-free-memory warmup races between resident provers.
+\t\t\t// Real proof warmups exercise the actual working set before measurements.
+\t\t\tmem, err := icicle_runtime.MallocAsync(64 << 20, stream)
+\t\t\tif err != icicle_runtime.Success {
+\t\t\t\tpanic(fmt.Sprintf("ICICLE bounded warmup allocation: %s", err.AsString()))
+\t\t\t}
+\t\t\tif err = icicle_runtime.FreeAsync(mem, stream); err != icicle_runtime.Success {
+\t\t\t\tpanic(fmt.Sprintf("ICICLE warmup free: %s", err.AsString()))
+\t\t\t}
+\t\t\tif err = icicle_runtime.SynchronizeStream(stream); err != icicle_runtime.Success {
+\t\t\t\tpanic(fmt.Sprintf("ICICLE warmup synchronize: %s", err.AsString()))
+\t\t\t}
+\t\t\tif err = icicle_runtime.DestroyStream(stream); err != icicle_runtime.Success {
+\t\t\t\tpanic(fmt.Sprintf("ICICLE warmup destroy: %s", err.AsString()))
+\t\t\t}'''
+assert device_source.count(warm_old)==1
+device_source=device_source.replace(warm_old,warm_new).replace('\n\t\t})\n\t})', '\n\t\t})\n\t\t<-done\n\t})')
+device_patched=out/'device.go';device_patched.write_text(device_source)
+(out/'overlay.json').write_text(json.dumps({'Replace':{str(original):str(patched),str(device_original):str(device_patched)}},indent=2)+'\n')
 if a.cpp:
     icicle=Path(subprocess.check_output(['go','-C',str(root/'prover'),'list','-m','-f','{{.Dir}}','github.com/ingonyama-zk/icicle-gnark/v3'],text=True).strip())
     relative=Path('backend/cuda/src/msm/cuda_msm.cuh')

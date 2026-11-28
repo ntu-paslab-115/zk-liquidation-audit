@@ -16,12 +16,10 @@ with tempfile.TemporaryDirectory() as directory:
     args=parser().parse_args([str(root/'interfaces/test_vectors/accounts_example_n4.json'),
         '--keys',str(root/'out/keys-4'),'--out',str(temp/'workers'),
         '--backend','cpu','--prover',str(root/'out/pipeline_prover'),
-        '--prepare',str(root/'build/pipeline/prepare_worker'),'--queue-depth','4'])
+        '--prepare',str(root/'build/pipeline/prepare_worker'),'--queue-depth','4','--provers-per-gpu','2'])
     runtime=Runtime(args)
     try:
-        # CPU-only second prover exercises the same concurrent dispatch path without a second GPU.
-        second=Worker([args.prover,'serve',args.keys,'cpu'],temp/'second.log')
-        runtime.workers.append(second); runtime.provers.append(second); runtime.prover_devices.append('0')
+        # Two real CPU workers exercise multiple provers per device without needing a second GPU.
         pids=[w.p.pid for w in runtime.provers]
         for batch in range(3):
             out=temp/f'batch-{batch}'

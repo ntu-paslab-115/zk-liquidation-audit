@@ -18,9 +18,9 @@ from cuda_devices import resolve_devices
 from paired_benchmark import analyze
 
 CONFIGS = {
-    '1gpu-baseline': dict(gpus='0', mode='serial', prep='serial', threads=16),
-    '1gpu-proposed': dict(gpus='0', mode='pipeline', prep='overlap', threads=16),
-    '2gpu-proposed': dict(gpus='0,1', mode='pipeline', prep='overlap', threads=8),
+    '1gpu-baseline': dict(gpus='0', mode='serial', prep='serial', threads=16, provers_per_gpu=1),
+    '1gpu-proposed': dict(gpus='0', mode='pipeline', prep='overlap', threads=4, provers_per_gpu=4),
+    '2gpu-proposed': dict(gpus='0,1', mode='pipeline', prep='overlap', threads=4, provers_per_gpu=2),
 }
 COMPARISONS = {
     'single_pipeline': ('1gpu-baseline', '1gpu-proposed'),
@@ -97,7 +97,8 @@ def main():
     protocol = {
         'configs': CONFIGS, 'comparisons': COMPARISONS, 'trials': args.trials,
         'epochs': args.epochs, 'seed': args.seed, 'orders': orders, 'total_prover_threads': 16,
-        'startup': 'parallel', 'warmup': 2, 'queue_depth': 4,
+        'startup': 'parallel', 'warmup': 4, 'queue_depth': 8,
+        'method': 'four concurrent epoch provers share one GPU or distribute evenly across two GPUs; all configurations use bounded device warmup and identical lifetime fixes',
         'criterion': 'all fixed blocks; exact paired two-sided p with Holm adjustment across 3 comparisons < .05; 95% bootstrap lower bound > 1; practical threshold > 1.05',
         'stability': 'descriptive: geometric mean throughput second half / first half within [0.95,1.05]',
         'metric': 'verified epochs / batch wall time; startup and warmup excluded; I/O, validation, fill/drain included',
@@ -126,8 +127,8 @@ def main():
             runtime_args = runtime_parser().parse_args([*args.inputs, '--keys', args.keys,
                 '--out', str(root/f'{name}-workers'), '--backend', 'gpu', '--prover', 'out/pipeline_prover_gpu',
                 '--gpus', cfg['gpus'], '--placement', 'shared', '--mode', cfg['mode'], '--prep-mode', cfg['prep'],
-                '--prover-threads', str(cfg['threads']), '--queue-depth', '4', '--startup', 'parallel',
-                '--warmup', '2', '--timeout', '45'])
+                '--prover-threads', str(cfg['threads']), '--provers-per-gpu', str(cfg['provers_per_gpu']),
+                '--queue-depth', '8', '--startup', 'parallel', '--warmup', '4', '--timeout', '45'])
             runtimes[name] = Runtime(runtime_args)
         for index, order in enumerate(orders):
             block = {'trial': index, 'order': order, 'runs': {}}
