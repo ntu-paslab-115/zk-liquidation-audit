@@ -1,0 +1,32 @@
+{
+  "mode": "serial",
+  "prep_mode": "serial",
+  "backend": "gpu",
+  "n": 1024,
+  "epochs": 48,
+  "gpu_count": 1,
+  "devices": [
+    "GPU-e536f88a-9f21-2c31-c80d-17834a927c0e"
+  ],
+  "prover_workers": 1,
+  "provers_per_gpu": 1,
+  "active_prover_indices": [
+    0
+  ],
+  "placement": "shared",
+  "prover_devices": [
+    "GPU-e536f88a-9f21-2c31-c80d-17834a927c0e"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 16,
+  "queue_depth": 48,
+  "gpu_safety": "async",
+  "startup_and_warmup_ms": 14749.157417565584,
+  "cuda_wait": "sleep",
+  "startup_strategy": "parallel",
+  "load_workers_ms": 8005.553878843784,
+  "elapsed_ms": 13332.761116325855,
+  "epochs_per_second": 3.600154505222808,
+  "verified_proofs": 48,
+  "mean_latency_ms": 277.7489171518634
+}

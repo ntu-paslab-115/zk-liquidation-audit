@@ -123,67 +123,90 @@ The three comparisons answer separate questions: single proposed versus baseline
 
 ## Measured results
 
-The tables show the most recent experiment on each platform containing **all three configurations** at the fixed allocation. Measurements were collected on 2026-11-28 with N=1024 and eight randomized blocks. Throughput is median verified epochs/s, including I/O, validation, solving, proving, verification, output writes, and pipeline fill/drain. Initialization and warmup are excluded.
+Both platforms were remeasured on **2026-11-29** using the latest pipeline and patched backend. Each experiment includes the single-GPU baseline, single-GPU proposed, and dual-GPU proposed with **16 allocated CPUs throughout**. All results below come from these new matched experiments.
 
-| Platform and experiment | Single-GPU baseline | Single-GPU proposed | Dual-GPU proposed |
+The platforms share N=1024, four input snapshots, the same keys and source code, eight randomized blocks, and **48 epochs per configuration per block**. Throughput is median verified epochs/s, including I/O, validation, solving, proving, verification, output writes, and pipeline fill/drain. Initialization and real-proof warmup are excluded.
+
+| Platform | Single-GPU baseline | Single-GPU proposed | Dual-GPU proposed |
 | --- | ---: | ---: | ---: |
-| RTX 4090, GPUs 0 and 1, 64 epochs/batch | 3.769 | 12.509 | 18.597 |
-| Nano 5 H100, 12 epochs/batch | 2.909 | 4.802 | 7.435 |
+| RTX 4090, GPUs 0 and 2 | 3.766 | 11.883 | 18.976 |
+| Nano 5 H100 | 3.597 | 9.416 | 18.383 |
 
-Speedups below are paired geometric means with individual 95% bootstrap confidence intervals, rather than ratios of the displayed medians.
+Speedups are paired geometric means with individual 95% bootstrap confidence intervals. They are calculated from the eight batch pairs, so they can differ from ratios of the displayed medians.
 
 | Platform | Single proposed / baseline | Dual proposed / single proposed | Dual proposed / baseline |
 | --- | --- | --- | --- |
-| RTX 4090 | 3.316x [3.246, 3.387] | 1.434x [1.328, 1.522] | 4.756x [4.368, 5.050] |
-| Nano 5 H100 | 1.662x [1.625, 1.705] | 1.495x [1.370, 1.585] | 2.485x [2.263, 2.657] |
+| RTX 4090 | **3.220x** [3.156, 3.300] | **1.541x** [1.499, 1.582] | **4.962x** [4.826, 5.079] |
+| Nano 5 H100 | **2.627x** [2.593, 2.662] | **1.913x** [1.849, 1.970] | **5.026x** [4.909, 5.135] |
 
-These are matched comparisons within each platform, not a direct RTX-versus-H100 ranking. The RTX experiment uses the newer `async/sleep` backend configuration; the complete H100 experiment uses the earlier blocking configuration. Their batch sizes and worker settings also differ:
+All three gains on each platform are statistically significant under the predeclared analysis: exact paired two-sided p=0.0078125 and Holm-adjusted p=0.0234375. The analysis uses 50,000 paired bootstrap resamples; confidence intervals are individual, not simultaneous. The experimental unit is a complete batch pair, not an individual epoch.
 
-| Recorded setting | RTX 4090 | Nano 5 H100 |
-| --- | --- | --- |
-| Single proposed: prover processes | 8 | 4 |
-| Dual proposed: prover processes per GPU | 12 | 2 |
-| Queue depth | 48 | 8 |
-| Warmup proofs per configuration | 24 | 4 |
-| Backend launch / host wait | `async / sleep` | `blocking / auto` |
+![RTX 4090 three-way results](results/baseline-20261129/y46/three-way.png)
 
-Later proposed-only experiments do not contain a matching baseline, so they are excluded from this three-way report. Their raw records remain in [results/](results/). No baseline from a different experiment is substituted.
+![Nano 5 H100 three-way results](results/baseline-20261129/nano5/three-way.png)
 
-### Evidence and limitations
+### Common experimental settings
 
-| Experiment records | Timed proofs in the three reported configurations |
+| Setting | Both platforms |
+| --- | --- |
+| Baseline prover processes | 1, completing epochs sequentially |
+| Single proposed: active prover processes | 8 on the first GPU |
+| Dual proposed: active prover processes | 12 per GPU |
+| Proposed worker Go/solver threads | 2 per process, within the shared allocation |
+| Queue depth | 48 |
+| Warmup proofs per runtime | 24 |
+| Backend launch / host wait | `async / sleep` |
+| Initialization | Parallel, excluded from batch timing |
+| Randomized blocks / seed | 8 / `20261129` |
+
+The proposed configurations select active workers from one resident pool. Inactive workers retain keys but generate no proofs. The baseline has its own resident worker. Linux affinity enforces the same allocation for the scheduler, preparation workers, all resident provers, and CUDA host threads; the allocation is checked before and after each batch.
+
+These results replace the earlier README tables. In particular, the earlier RTX 1.80x scaling result used 256 epochs per batch and had no matched sequential baseline. It is not combined with this 48-epoch experiment. Historical records remain under [results/](results/). The current H100 1.913x scaling meets the predeclared near-double target of at least 1.8x with a confidence interval above one; the current RTX 1.541x does not.
+
+The shared protocol supports within-platform method comparisons. CPU models, memory systems, drivers, GPU topology, and node conditions still differ between machines, so these measurements do not isolate GPU hardware performance or establish a hardware ranking.
+
+### Verification, evidence, and limitations
+
+| Experiment records | Independently verified timed proofs |
 | --- | ---: |
-| [RTX 4090](results/scaling-20261128/y46-64-gpu01/) | 1,536 |
-| [Nano 5 H100](results/three-way-20261128/nano5/) | 288 |
+| [RTX 4090](results/baseline-20261129/y46/) | 1,152 |
+| [Nano 5 H100, job 507537](results/baseline-20261129/nano5/) | 1,152 |
 
-All reported timed proofs passed independent verification, and witness equality was checked. Protocols, per-block summaries, statistics, and offline verification manifests are preserved in these directories. The RTX table selects the three relevant configurations from its original experiment; the archived protocol and statistics remain unchanged.
+All **2,304 timed proofs** passed independent CPU verification after download. Witness bytes matched across all three configurations, and key hashes, CPU affinity, active worker counts, and statistics were checked. Each directory preserves the protocol, all eight blocks, per-epoch timings, startup records, telemetry, statistics, and an offline verification manifest. Full proof/witness archives are retained locally under ignored `out/baseline-20261129/`; [archive checksums](results/baseline-20261129/archives.json) identify those backups.
 
-Statistics use complete batch pairs as the experimental unit, exact two-sided permutation tests, and 50,000-resample percentile bootstrap intervals. All three gains on each platform have confidence intervals above one and remain significant under the original experiment's Holm correction (adjusted p=0.0390625 on RTX; p=0.0234375 on H100).
+After checksum and proof verification, the [RTX temporary deployment](results/baseline-20261129/y46-cleanup.json) and [Nano 5 run artifacts](results/baseline-20261129/nano5-cleanup.json) were removed from the remote machines. Nano 5 retains the toolchains, updated binaries, inputs, and keys for future runs.
 
-All blocks, including slow dual-GPU blocks, are retained. Dual-GPU throughput had about 10% variation on both platforms and failed the descriptive first-half/second-half stability check within 5%. These experiments support a throughput gain, but do not establish constant throughput or cross-day repeatability. More resident keys consume RAM/VRAM, and queueing increases individual latency; the method targets sustained throughput.
+| Throughput stability | RTX 4090 | Nano 5 H100 |
+| --- | ---: | ---: |
+| Baseline coefficient of variation | 0.37% | 0.34% |
+| Single proposed coefficient of variation | 3.14% | 2.10% |
+| Dual proposed coefficient of variation | 3.86% | 3.00% |
+| Dual proposed: second-half / first-half throughput | 1.054 | 0.983 |
 
-[Compute Sanitizer evidence](results/scaling-20261128/sanitizer/) reports zero memcheck errors with stream-ordered race tracking for one warmup and eight timed N=1024 proofs on the local GPU. This is limited validation of the patched sources, not exhaustive coverage of every circuit or remote binary.
+All measured blocks are retained. RTX dual-GPU throughput improved by 5.42% between the two halves, narrowly failing the descriptive stability tolerance of 5%; its other configurations and all H100 configurations passed. Statistically significant speedups do not establish constant throughput or cross-day repeatability.
 
-Historical protocols retain hardware, configuration, binary/library hashes, and source hashes. Original proof/witness files and compressed backups remain under ignored `out/` paths. `offline-validation.json` records proof hashes; `raw-artifact-sha256.json`, where present, describes raw files. Historical paths and source snapshots are unchanged.
+Initializing and warming the complete comparison took 101.83 s on RTX and 148.74 s on H100, summed over the baseline runtime and shared proposed pool. These are experiment-wide startup costs, not standalone cold-start times for each configuration. Resident keys consume RAM/VRAM, and queueing increases individual latency; the method targets sustained throughput.
+
+[Compute Sanitizer evidence](results/scaling-20261128/sanitizer/) reports zero memcheck errors with stream-ordered race tracking for one warmup and eight timed N=1024 proofs on the local GPU. This is prior validation of the patched sources, not an exhaustive sanitizer run on the two remote platforms.
 
 ## Reproducing the three-way comparison
 
-After building and generating the inputs and keys above, use the following to run a new RTX experiment with the reported worker and batch settings. It runs only the three main configurations and enforces the fixed allocation through Linux CPU affinity:
+After building and generating the inputs and keys above, run the RTX experiment on idle GPUs 0 and 2:
 
 ```bash
-CUDA_VISIBLE_DEVICES=0,1 python pipeline/scripts/three_way.py out/my-epochs/*.json \
-  --keys out/my-keys --out out/my-three-way --trials 8 --epochs 64 --seed 20261129 \
+CUDA_VISIBLE_DEVICES=0,2 python pipeline/scripts/three_way.py out/my-epochs/*.json \
+  --keys out/my-keys --out out/my-three-way --trials 8 --epochs 48 --seed 20261129 \
   --single-provers 8 --dual-provers-per-gpu 12 --gpu-safety async --queue-depth 48 \
   --timeout 120 --cuda-wait sleep --cpu-policy shared --worker-threads 2 --shared-pool
 python pipeline/scripts/verify_three_way.py out/my-three-way --keys out/my-keys
 python pipeline/scripts/plot_three_way.py out/my-three-way --title 'RTX 4090: three-way comparison'
 ```
 
-This is a new three-configuration run, not an exact replay of the archived experiment's full randomized order. The script writes the protocol before loading keys, verifies every proof, and records affinity and witness checks. `elapsed_ms` measures batch wall time; `mean_latency_ms` includes admitted-epoch queueing. Overlapping stage times cannot be added to infer the batch critical path.
+The script runs all three configurations, records the protocol before loading keys, and rejects incomplete experiments. `elapsed_ms` measures batch wall time; `mean_latency_ms` includes admitted-epoch queueing. Overlapping stage times cannot be added to infer the batch critical path.
 
-For the recorded H100 worker and batch settings, [scripts/nano5_three_way.sbatch](scripts/nano5_three_way.sbatch) runs all three configurations through Slurm with the fixed allocation. It expects `out/epochs-1024/` and `out/keys-1024/`. Its default protocol uses four single-GPU workers, two workers per GPU for the dual configuration, 12 epochs per batch, queue depth eight, and blocking launches.
+For Nano 5, [scripts/nano5_three_way.sbatch](scripts/nano5_three_way.sbatch) runs the same settings through Slurm. It expects `out/epochs-1024/` and `out/keys-1024/`, requests two GPUs and 16 CPUs, and writes `out/baseline-complete-JOBID/`. Build on the login node and run GPU work through Slurm using account `ACD115218` and partition `dev`. Do not use `salloc` or automatic job retries.
 
-On Nano 5, use account `ACD115218`, partition `dev`, at most two GPUs, and a maximum six-minute job. Build on the login node and run GPU work through Slurm; do not use `salloc` or automatic job retries. The three-way job script has a three-minute limit and a maximum charge of 5 SU. Check the available quota and agreed test budget before submitting. Historical usage records remain under [results/](results/).
+The job script has a six-minute limit and a maximum charge of 10 SU. Completed job **507537** used 328 seconds and **9.1111 SU**, with no retries. See [accounting](results/baseline-20261129/accounting.txt) and [usage](results/baseline-20261129/usage.json). `wallet` remained unavailable; historical bookkeeping estimates about 190.26 SU remaining, which is not an official current balance. Check quota and the agreed test budget before another submission.
 
 ## Tests and team handoff
 

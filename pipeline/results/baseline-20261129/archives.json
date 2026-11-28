@@ -1,0 +1,8 @@
+{
+  "ignored_local_directory": "out/baseline-20261129",
+  "sha256": {
+    "y46-results.tar.gz": "b1dcf6d7987e4bd103e897c706255428b2df2ed27e3b7e5ff2da270003929913",
+    "nano5-results.tar.gz": "d2ac74fd9731f117e074311d84517f93a148e3a436fa3275d91f445fa18d8893"
+  },
+  "contents": "Complete remote proof/witness and measurement directories, before local offline verification and plot generation."
+}
