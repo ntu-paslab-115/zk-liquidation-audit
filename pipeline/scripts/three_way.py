@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from run import Runtime, parser as runtime_parser
+from cuda_devices import resolve_devices
 from paired_benchmark import analyze
 
 CONFIGS = {
@@ -57,16 +58,16 @@ def main():
     parser.add_argument('--keys', required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--trials', type=int, default=8)
-    parser.add_argument('--epochs', type=int, default=16)
+    parser.add_argument('--epochs', type=int, default=12)
     parser.add_argument('--seed', type=int, default=20261128)
     args = parser.parse_args()
     if not 6 <= args.trials <= 16 or args.epochs < 4:
         parser.error('Require 6..16 fixed blocks and at least 4 epochs')
     if len(os.sched_getaffinity(0)) < 16:
         parser.error('Need at least 16 available CPU threads')
-    visible = os.environ.get('CUDA_VISIBLE_DEVICES', '0,1').split(',')
-    if len(visible) != 2:
-        parser.error('Select exactly two GPUs with CUDA_VISIBLE_DEVICES')
+    inherited_mask = os.environ.get('CUDA_VISIBLE_DEVICES')
+    cuda_devices = resolve_devices([0, 1])
+    visible = [device['uuid'] for device in cuda_devices]
     os.environ['CUDA_VISIBLE_DEVICES'] = ','.join(visible)
     device_args = ['--id=' + ','.join(visible)]
     gpu_info = subprocess.check_output(['nvidia-smi', *device_args,
@@ -79,7 +80,7 @@ def main():
     root.mkdir(parents=True, exist_ok=False)
     rng = random.Random(args.seed)
     orders = [rng.sample(list(CONFIGS), len(CONFIGS)) for _ in range(args.trials)]
-    source_paths = [Path(__file__), Path('pipeline/run.py'), Path('prover/pipeline/main.go'),
+    source_paths = [Path(__file__), Path('pipeline/run.py'), Path('pipeline/cuda_devices.py'), Path('prover/pipeline/main.go'),
                     Path('pipeline/scripts/paired_benchmark.py'), Path('pipeline/src/prepare.cu'),
                     Path('pipeline/scripts/patch_icicle_lifetimes.py')]
     protocol = {
@@ -90,7 +91,9 @@ def main():
         'stability': 'descriptive: geometric mean throughput second half / first half within [0.95,1.05]',
         'metric': 'verified epochs / batch wall time; startup and warmup excluded; I/O, validation, fill/drain included',
         'scope': 'same-node comparison; all runtimes resident; no interim significance checks or added blocks',
-        'gpu_info': gpu_info, 'cuda_visible_devices': visible,
+        'gpu_info': gpu_info, 'cuda_visible_devices': visible, 'cuda_devices': cuda_devices,
+        'inherited_cuda_visible_devices': inherited_mask,
+        'slurm_job_gpus': os.environ.get('SLURM_JOB_GPUS'), 'slurm_step_gpus': os.environ.get('SLURM_STEP_GPUS'),
         'cpu_affinity': sorted(os.sched_getaffinity(0)), 'job': os.environ.get('SLURM_JOB_ID'),
         'hostname': os.uname().nodename,
         'source_sha256': {str(p): sha(p) for p in source_paths},

@@ -10,6 +10,7 @@ import queue
 import selectors
 import subprocess
 import time
+from cuda_devices import resolve_devices
 
 
 class Worker:
@@ -92,6 +93,8 @@ class Runtime:
         visible = os.environ.get('CUDA_VISIBLE_DEVICES')
         devices = visible.split(',') if visible is not None else None
         self.selected = [devices[int(x)] if devices is not None else x for x in gpus]
+        if args.backend == 'gpu' and not all(d.startswith('GPU-') for d in self.selected):
+            self.selected = [d['uuid'] for d in resolve_devices([int(x) for x in gpus])]
         if args.backend != 'gpu' and len(gpus) != 1:
             raise ValueError('multi-GPU measurements require --backend gpu')
         if args.placement == 'shared':
