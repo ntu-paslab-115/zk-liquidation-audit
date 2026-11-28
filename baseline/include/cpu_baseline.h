@@ -31,23 +31,34 @@ struct AccountsView {
 };
 
 enum class MerkleVariant {
-  Scalar,  // one thread, no OpenMP: the sequential reference point
-  Omp,     // OpenMP: every tree level is a parallel loop (threads: OMP_NUM_THREADS / omp_set_num_threads)
+  Scalar,     // one thread, no OpenMP: the sequential reference point
+  Omp,        // OpenMP: every tree level is a parallel loop (threads: OMP_NUM_THREADS / omp_set_num_threads)
+  OmpAvx512,  // Omp, and every thread computes 8 hashes at once with AVX-512 IFMA (needs a CPU with it)
 };
-const char* merkle_variant_name(MerkleVariant v);  // "scalar", "omp" (CSV names)
+const char* merkle_variant_name(MerkleVariant v);  // "scalar", "omp", "omp_avx512" (CSV names)
 
-// Return codes: same values as MERKLE_OK / MERKLE_ERR_INVALID in merkle.h.
-enum { CPU_OK = 0, CPU_ERR_INVALID = 3 };
+// Return codes: CPU_OK / CPU_ERR_INVALID have the values of MERKLE_OK / MERKLE_ERR_INVALID in merkle.h.
+enum { CPU_OK = 0, CPU_ERR_INVALID = 3, CPU_ERR_UNSUPPORTED = 6 };
 
 // Builds the whole tree. n: power of two, 1 <= n <= 2^16. tree: 2n - 1 elements, allocated by the caller.
-// Synchronous; allocates nothing. Returns CPU_ERR_INVALID for a bad n or null pointers.
+// Synchronous; allocates nothing. Returns CPU_ERR_INVALID for a bad n or null pointers, CPU_ERR_UNSUPPORTED
+// for OmpAvx512 on a CPU without AVX-512 IFMA.
 int build_merkle_cpu(const AccountsView& accounts, uint32_t n, Fr* tree, MerkleVariant variant);
+
+// True if this CPU (and OS) can run OmpAvx512: AVX-512 F and IFMA.
+bool cpu_has_avx512_ifma();
 
 // ---- building blocks, standard form in and out (tests) -----------------------------------------
 void poseidon2_permutation_cpu(const Fr in[2], Fr out[2]);
 Fr poseidon2_compress_cpu(const Fr& left, const Fr& right);  // Permutation([l, r])[1] + r
 // pack = collateral | size_abs << 64 | entry_price << 128 | id << 192 | is_short << 208
 Fr leaf_pack_cpu(uint64_t id, uint64_t collateral, uint64_t size_abs, uint64_t entry_price, uint8_t is_short);
+
+// The AVX-512 building blocks on arrays (any count), standard form in and out, inputs < p (tests).
+// out[i] = a[i] * b[i] mod p, a[i] + b[i] mod p, Compress(left[i], right[i]). CPU_ERR_UNSUPPORTED without IFMA.
+int fr_mul_avx512(const Fr* a, const Fr* b, Fr* out, size_t count);
+int fr_add_avx512(const Fr* a, const Fr* b, Fr* out, size_t count);
+int poseidon2_compress_avx512(const Fr* left, const Fr* right, Fr* out, size_t count);
 
 // ---- witness.bin (member 2's format: gnark v0.14 binary witness, BN254) ------------------------
 // File = 12-byte header + body. Header: uint32 big-endian nbPublic (3), nbSecret (5n), nbElements (3 + 5n).

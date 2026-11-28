@@ -17,9 +17,12 @@ find_package(OpenMP REQUIRED COMPONENTS CXX)
 set(ZKLA_CPU_MARCH "native" CACHE STRING "CPU baseline: -march value")
 set(ZKLA_MERKLE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../merkle_tree)
 
-add_library(cpu_baseline STATIC src/merkle_cpu.cpp src/witness_cpu.cpp)
+add_library(cpu_baseline STATIC src/merkle_cpu.cpp src/merkle_avx512.cpp src/witness_cpu.cpp)
 target_include_directories(cpu_baseline PUBLIC include PRIVATE ${ZKLA_MERKLE_DIR}/params)
 target_compile_options(cpu_baseline PRIVATE -march=${ZKLA_CPU_MARCH})
+# Only this file may contain AVX-512 instructions, so the library still runs on CPUs without them:
+# build_merkle_cpu checks the CPU at run time before calling into it.
+set_source_files_properties(src/merkle_avx512.cpp PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512ifma")
 target_link_libraries(cpu_baseline PUBLIC OpenMP::OpenMP_CXX)
 
 add_executable(bench_merkle_cpu bench/bench_merkle_cpu.cpp)

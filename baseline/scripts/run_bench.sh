@@ -5,7 +5,9 @@
 #   baseline/scripts/run_bench.sh [all|merkle|witness] [build_dir] [bench options...]
 #     module     default: all (merkle, then witness, into one CSV; column `module` tells them apart)
 #     build_dir  default: build (top-level build)
-#     options    passed to every bench that runs (default: N = 2^10 .. 2^16, scalar + omp with 1..36 threads)
+#     options    passed to every bench that runs (default: N = 2^10 .. 2^16, each bench's own variants:
+#                merkle scalar, omp, omp_avx512 (if the CPU has AVX-512 IFMA); witness scalar, omp;
+#                omp variants with 1, 2, 4, 8, 16, 32 and all physical cores)
 #
 # Output: results/baseline/<host>_<cpu>_<date>.csv and env_<same>.txt (tools/record_env.sh plus the CMake
 # settings and OpenMP variables of this run).
@@ -29,7 +31,7 @@ done
 
 cores=$(lscpu -p=CORE 2>/dev/null | grep -v '^#' | sort -u | wc -l)
 if [ $# -eq 0 ]; then
-  set -- --log-min 10 --log-max 16 --reps 20 --warmup 3 --variants scalar,omp --threads "1,2,4,8,16,32,$cores"
+  set -- --log-min 10 --log-max 16 --reps 20 --warmup 3 --threads "1,2,4,8,16,32,$cores"
 fi
 
 load=$(cut -d' ' -f1 /proc/loadavg)

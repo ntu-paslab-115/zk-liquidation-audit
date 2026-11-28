@@ -9,6 +9,8 @@
 //   omp     one parallel region; each level is an `omp for` (static schedule), whose implicit barrier
 //           is the level-to-level synchronization. The top levels have fewer nodes than threads, so
 //           threads idle there; with n = 2^16 the last 6 levels hold 63 of the 131,071 hashes.
+//   omp_avx512  the omp structure over blocks of 8 nodes, 8 hashes per AVX-512 IFMA instruction stream
+//           (src/merkle_avx512.cpp; only that file is compiled with AVX-512 flags).
 //
 // The tree is built in Montgomery form in the caller's buffer and converted to standard form at the
 // end (2n - 1 multiplications, about 0.5% of the work), so the build allocates nothing.
@@ -18,6 +20,7 @@
 
 #include "cpu_baseline.h"
 #include "fr64.h"
+#include "merkle_avx512.h"
 #include "poseidon2_cpu.h"
 #include "poseidon2_bn254_w2.h"  // merkle_tree/params: round keys, standard form
 
@@ -48,8 +51,14 @@ const char* merkle_variant_name(MerkleVariant v) {
   switch (v) {
     case MerkleVariant::Scalar: return "scalar";
     case MerkleVariant::Omp: return "omp";
+    case MerkleVariant::OmpAvx512: return "omp_avx512";
   }
   return "?";
+}
+
+bool cpu_has_avx512_ifma() {
+  static const bool ok = __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512ifma");
+  return ok;
 }
 
 namespace {
@@ -101,8 +110,30 @@ int build_merkle_cpu(const AccountsView& a, uint32_t n, Fr* tree, MerkleVariant 
   switch (v) {
     case MerkleVariant::Scalar: build_scalar(k, a, n, tree); return CPU_OK;
     case MerkleVariant::Omp: build_omp(k, a, n, tree); return CPU_OK;
+    case MerkleVariant::OmpAvx512:
+      if (!cpu_has_avx512_ifma()) return CPU_ERR_UNSUPPORTED;
+      detail::build_omp_avx512(a, n, tree);
+      return CPU_OK;
   }
   return CPU_ERR_INVALID;
+}
+
+int fr_mul_avx512(const Fr* a, const Fr* b, Fr* out, size_t count) {
+  if (!cpu_has_avx512_ifma()) return CPU_ERR_UNSUPPORTED;
+  detail::fr_mul_avx512_batch(a, b, out, count);
+  return CPU_OK;
+}
+
+int fr_add_avx512(const Fr* a, const Fr* b, Fr* out, size_t count) {
+  if (!cpu_has_avx512_ifma()) return CPU_ERR_UNSUPPORTED;
+  detail::fr_add_avx512_batch(a, b, out, count);
+  return CPU_OK;
+}
+
+int poseidon2_compress_avx512(const Fr* left, const Fr* right, Fr* out, size_t count) {
+  if (!cpu_has_avx512_ifma()) return CPU_ERR_UNSUPPORTED;
+  detail::poseidon2_compress_avx512_batch(left, right, out, count);
+  return CPU_OK;
 }
 
 void poseidon2_permutation_cpu(const Fr in[2], Fr out[2]) {

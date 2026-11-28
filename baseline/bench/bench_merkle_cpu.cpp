@@ -1,8 +1,10 @@
 // Benchmark of the CPU Merkle tree (member 6). One CSV row per (variant, threads, n).
 //
 // usage: bench_merkle_cpu [--log-min 10] [--log-max 16] [--reps 20] [--warmup 3]
-//                         [--variants scalar,omp] [--threads 1,2,4,8,16,32,36] [--out file.csv] [--append 1]
-//   scalar runs with 1 thread only (the --threads list applies to omp).
+//                         [--variants scalar,omp,omp_avx512] [--threads 1,2,4,8,16,32,36] [--out file.csv]
+//                         [--append 1]
+//   scalar runs with 1 thread only (the --threads list applies to omp and omp_avx512). Default variants:
+//   all three, without omp_avx512 on a CPU without AVX-512 IFMA (asking for it there is an error).
 //   --append 1: append to --out without a header line (scripts/run_bench.sh puts both modules in one CSV).
 //
 // Method, per (variant, threads, n):
@@ -37,7 +39,7 @@ namespace {
 
 struct Args {
   int log_min = 10, log_max = 16, reps = 20, warmup = 3;
-  std::vector<std::string> variants = {"scalar", "omp"};
+  std::vector<std::string> variants;  // empty = default (see parse)
   std::vector<int> threads = {1, 2, 4, 8, 16, 32, 36};
   std::string out;  // empty = stdout
   bool append = false;
@@ -80,8 +82,14 @@ Args parse(int argc, char** argv) {
   }
   if (a.log_min < 0 || a.log_max > 16 || a.log_min > a.log_max) usage("need 0 <= log-min <= log-max <= 16");
   if (a.reps < 1 || a.warmup < 0) usage("need reps >= 1, warmup >= 0");
-  for (auto& v : a.variants)
-    if (v != "scalar" && v != "omp") usage(("unknown variant " + v).c_str());
+  if (a.variants.empty()) {
+    a.variants = {"scalar", "omp"};
+    if (zkla::cpu::cpu_has_avx512_ifma()) a.variants.push_back("omp_avx512");
+  }
+  for (auto& v : a.variants) {
+    if (v != "scalar" && v != "omp" && v != "omp_avx512") usage(("unknown variant " + v).c_str());
+    if (v == "omp_avx512" && !zkla::cpu::cpu_has_avx512_ifma()) usage("omp_avx512: this CPU has no AVX-512 IFMA");
+  }
   for (int t : a.threads)
     if (t < 1) usage("threads must be >= 1");
   if (a.append && a.out.empty()) usage("--append needs --out");
@@ -159,7 +167,9 @@ int main(int argc, char** argv) {
     zkla::cpu::build_merkle_cpu(acc.view(), n, ref.data(), MerkleVariant::Scalar);
 
     for (const std::string& vname : args.variants) {
-      const MerkleVariant var = vname == "scalar" ? MerkleVariant::Scalar : MerkleVariant::Omp;
+      const MerkleVariant var = vname == "scalar" ? MerkleVariant::Scalar
+                                : vname == "omp"  ? MerkleVariant::Omp
+                                                  : MerkleVariant::OmpAvx512;
       const std::vector<int> tlist = var == MerkleVariant::Scalar ? std::vector<int>{1} : args.threads;
       for (int t : tlist) {
         omp_set_num_threads(t);
@@ -182,7 +192,7 @@ int main(int argc, char** argv) {
                 vname.c_str(), t, n, args.reps, args.warmup, median(ms), *std::min_element(ms.begin(), ms.end()),
                 *std::max_element(ms.begin(), ms.end()));
         fflush(out);
-        fprintf(stderr, "  n = 2^%-2d %-6s %2d threads  median %.3f ms\n", lg, vname.c_str(), t, median(ms));
+        fprintf(stderr, "  n = 2^%-2d %-10s %2d threads  median %.3f ms\n", lg, vname.c_str(), t, median(ms));
       }
     }
   }
