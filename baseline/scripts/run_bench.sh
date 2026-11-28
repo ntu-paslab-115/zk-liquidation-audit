@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Run bench_merkle_cpu and record the environment next to the CSV.
+# Run the CPU benchmarks (bench_merkle_cpu, bench_witness_cpu) and record the environment next to the CSV.
 #
 # usage (from the repo root, after `source env.sh` and the top-level build):
-#   baseline/scripts/run_bench.sh [build_dir] [bench_merkle_cpu options...]
+#   baseline/scripts/run_bench.sh [all|merkle|witness] [build_dir] [bench options...]
+#     module     default: all (merkle, then witness, into one CSV; column `module` tells them apart)
 #     build_dir  default: build (top-level build)
-#     options    passed to bench_merkle_cpu (default: N = 2^10 .. 2^16, scalar + omp with 1..36 threads)
+#     options    passed to every bench that runs (default: N = 2^10 .. 2^16, scalar + omp with 1..36 threads)
 #
 # Output: results/baseline/<host>_<cpu>_<date>.csv and env_<same>.txt (tools/record_env.sh plus the CMake
 # settings and OpenMP variables of this run).
@@ -14,10 +15,17 @@
 # Override with ZKLA_FORCE=1 for development runs only (not for the paper's numbers).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-BUILD="${1:-$ROOT/build}"
-[ $# -gt 0 ] && shift
-BENCH="$BUILD/baseline/bench_merkle_cpu"
-[ -x "$BENCH" ] || { echo "run_bench: $BENCH not found; build first" >&2; exit 1; }
+MODULE=all
+case "${1:-}" in all | merkle | witness) MODULE=$1; shift ;; esac
+BUILD="$ROOT/build"
+if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then BUILD=$1; shift; fi
+case $MODULE in
+  all) MODULES="merkle witness" ;;
+  *) MODULES=$MODULE ;;
+esac
+for m in $MODULES; do
+  [ -x "$BUILD/baseline/bench_${m}_cpu" ] || { echo "run_bench: $BUILD/baseline/bench_${m}_cpu not found; build first" >&2; exit 1; }
+done
 
 cores=$(lscpu -p=CORE 2>/dev/null | grep -v '^#' | sort -u | wc -l)
 if [ $# -eq 0 ]; then
@@ -43,12 +51,18 @@ mkdir -p "$OUT"
 "$ROOT/tools/record_env.sh" "$OUT/env_$stamp.txt"
 {
   printf '\n## baseline build (%s)\n' "$BUILD"
-  echo "bench: $BENCH $*"
+  for m in $MODULES; do echo "bench: $BUILD/baseline/bench_${m}_cpu $*"; done
   echo "load average at start: $(cat /proc/loadavg)"
   echo "OMP_PLACES=$OMP_PLACES OMP_PROC_BIND=$OMP_PROC_BIND OMP_NUM_THREADS=${OMP_NUM_THREADS:-}"
   grep -E '^(CMAKE_BUILD_TYPE|CMAKE_CXX_COMPILER|CMAKE_CXX_FLAGS|CMAKE_CXX_FLAGS_RELEASE|ZKLA_CPU_MARCH|OpenMP_CXX_FLAGS)[:=]' \
     "$BUILD/CMakeCache.txt" 2>/dev/null || echo "(no CMakeCache.txt in $BUILD)"
 } >> "$OUT/env_$stamp.txt"
 
-"$BENCH" "$@" --out "$OUT/$stamp.csv"
+append=0
+for m in $MODULES; do
+  echo "run_bench: $m" >&2
+  "$BUILD/baseline/bench_${m}_cpu" "$@" --out "$OUT/$stamp.csv" --append $append
+  append=1  # later modules add rows to the same CSV, without a second header
+done
+echo "load average at end: $(cat /proc/loadavg)" >> "$OUT/env_$stamp.txt"
 echo "wrote $OUT/$stamp.csv"
