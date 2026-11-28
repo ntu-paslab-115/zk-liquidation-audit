@@ -1,4 +1,4 @@
-# Member 4: CUDA Streams and Multi-GPU Epoch Pipeline
+# CUDA Streams and Multi-GPU Epoch Pipeline
 
 This module connects the team's GPU Merkle tree, witness generator, and Groth16 prover into a bounded epoch pipeline. It consumes the existing account snapshots and produces witnesses plus freshly generated, verified proofs.
 
@@ -107,103 +107,83 @@ Each run produces `epoch-*.bin` witnesses, `epoch-*.json` proofs, `summary.json`
 
 The public input order remains root, price, blockNumber. Account and witness formats in `interfaces/` are unchanged. Proof bytes are randomized and need not match between runs; witness bytes must match, and every proof must verify.
 
-## Benchmark definitions and reproduction
+## Benchmark definitions
 
-The sequential baseline uses one GPU and one 16-thread prover, completing preparation, proving, and verification before the next epoch. The proposed method combines stream overlap, epoch scheduling, and resident prover pools. Parallel startup is a common initialization setting.
+The main report compares exactly three configurations, all with a fixed allocation of **16 CPUs**:
 
-The latest configurations use two Go/solver threads per prover:
+| Configuration | GPUs | Execution |
+| --- | ---: | --- |
+| Single-GPU baseline | 1 | One prover; finish preparation, proving, and verification before the next epoch |
+| Single-GPU proposed | 1 | CUDA stream overlap, cross-epoch pipelining, and a resident prover pool |
+| Dual-GPU proposed | 2 | The same pipeline with proving scheduled across both GPUs |
 
-| Configuration | Active provers | Actual CPU allocation |
-| --- | ---: | ---: |
-| One-GPU proposed | 8 | 16 |
-| Two-GPU proposed, fixed CPU budget | 12 per GPU | 16 |
-| Two-GPU proposed, expanded CPU budget | 8 per GPU | 32 on RTX 4090; 24 on Nano 5 |
-| Additional H100 one-GPU control | 8 | 12 |
+Parallel startup is common to all three configurations and is excluded from timing. Within each experiment, the configurations share inputs, keys, circuit, cryptographic algorithms, and backend safety fixes. The baseline is a sequential scheduling control built with those fixes; it is not an unmodified `main` executable.
 
-The comparison retains a common pool of 12 workers per GPU and selects subsets. Linux affinity caps all OS threads, including scheduler, preparation, prover, and CUDA host threads. Per-process Go budgets may sum to more than the actual CPU allocation. Fixed-CPU GPU scaling and CPU-plus-GPU system scaling are reported separately.
-
-To reproduce the final RTX 4090 comparison on idle GPUs 0 and 2 with at least 32 available CPUs:
-
-```bash
-CUDA_VISIBLE_DEVICES=0,2 python pipeline/scripts/three_way.py out/my-epochs/*.json \
-  --keys out/my-keys --out out/my-long-scaling --trials 8 --epochs 256 --seed 20261130 \
-  --single-provers 8 --dual-provers-per-gpu 12 --gpu-safety async --queue-depth 48 \
-  --timeout 120 --cuda-wait sleep --cpu-policy shared --worker-threads 2 \
-  --shared-pool --system-scaling --system-provers-per-gpu 8 --scaling-only
-python pipeline/scripts/verify_three_way.py out/my-long-scaling --keys out/my-keys
-python pipeline/scripts/plot_three_way.py out/my-long-scaling --title 'RTX 4090'
-```
-
-Omit `--scaling-only` to include the sequential baseline in a new experiment. The script writes its protocol before loading keys, uses fixed randomized blocks, verifies every proof, and checks witness equality and CPU affinity. It reports paired geometric-mean speedups, exact two-sided permutation tests, 50,000-resample percentile bootstrap intervals, and Holm correction across the declared comparisons. The experimental unit is the complete batch pair, not an individual epoch.
-
-`elapsed_ms` includes I/O, validation, solver work, GPU proving, verification, writes, and pipeline fill/drain. Startup and warmup are recorded separately. `mean_latency_ms` includes admitted-epoch queueing. Overlapping stage times cannot be added to infer the batch critical path.
-
-The default `three_way.py` configuration and `nano5_three_way.sbatch` retain the earlier four-worker, blocking-launch experiment. `benchmark.py` supports serial/pipeline ablation with fixed placement; `paired_benchmark.py` retains the earlier dedicated/shared comparison. These experiments have distinct protocols and should not be pooled.
+The three comparisons answer separate questions: single proposed versus baseline measures the pipeline gain; dual proposed versus single proposed measures scaling with the tuned two-GPU pool; dual proposed versus baseline measures the complete method's gain. Worker counts are tuned along with GPU count, so the scaling comparison includes scheduling changes.
 
 ## Measured results
 
-Measurements below were collected on 2026-11-28 at N=1024. Throughput is the median verified epochs/s, excluding startup. Speedups are paired geometric means, so they can differ from ratios of medians.
+The tables show the most recent experiment on each platform containing **all three configurations** at the fixed allocation. Measurements were collected on 2026-11-28 with N=1024 and eight randomized blocks. Throughput is median verified epochs/s, including I/O, validation, solving, proving, verification, output writes, and pipeline fill/drain. Initialization and warmup are excluded.
 
-| Platform | CPUs: single to dual | Single-GPU proposed | Dual-GPU proposed | Speedup [95% CI] |
-| --- | --- | ---: | ---: | --- |
-| RTX 4090, GPUs 0 and 2 | 16 to 16 | 13.348 | 23.824 | 1.7996x [1.760, 1.843] |
-| RTX 4090, GPUs 0 and 2 | 16 to 32 | 13.348 | 25.466 | 1.9141x [1.887, 1.943] |
-| Nano 5 H100 | 16 to 16 | 9.595 | 16.389 | 1.7089x [1.628, 1.787] |
-| Nano 5 H100 | 16 to 24 | 9.595 | 16.566 | 1.7375x [1.673, 1.803] |
-| H100, additional per-GPU CPU control | 12 to 24 | 8.881 | 16.566 | 1.8591x [1.841, 1.876] |
+| Platform and experiment | Single-GPU baseline | Single-GPU proposed | Dual-GPU proposed |
+| --- | ---: | ---: | ---: |
+| RTX 4090, GPUs 0 and 1, 64 epochs/batch | 3.769 | 12.509 | 18.597 |
+| Nano 5 H100, 12 epochs/batch | 2.909 | 4.802 | 7.435 |
 
-The final H100 row has a slower, 12-CPU single-GPU denominator. It does not establish 1.86x scaling from the faster 16-CPU single-GPU configuration. Expanded CPU budgets measure system scaling. The strict predeclared near-double threshold was a point estimate of at least 1.8 and a CI lower bound above one: the RTX fixed-CPU value of 1.7996418 narrowly misses that numerical threshold, despite rounding to 1.800.
+Speedups below are paired geometric means with individual 95% bootstrap confidence intervals, rather than ratios of the displayed medians.
 
-Each platform used four fixed snapshots, queue depth 48, 24 warmup proofs, and eight randomized blocks. RTX batches contained 256 epochs; H100 batches contained 48. Platform rates therefore do not isolate GPU-generation effects. RTX's three comparisons have Holm-adjusted p=0.0234375. H100's three single-to-dual comparisons have adjusted p=0.03125; increasing the dual-GPU CPU budget from 16 to 24 was not significant (1.0167x, CI [0.975, 1.064], p=0.5391). Confidence intervals are individual, not simultaneous.
+| Platform | Single proposed / baseline | Dual proposed / single proposed | Dual proposed / baseline |
+| --- | --- | --- | --- |
+| RTX 4090 | 3.316x [3.246, 3.387] | 1.434x [1.328, 1.522] | 4.756x [4.368, 5.050] |
+| Nano 5 H100 | 1.662x [1.625, 1.705] | 1.495x [1.370, 1.585] | 2.485x [2.263, 2.657] |
 
-![RTX 4090 throughput](results/scaling-20261128/y46-256-gpu02/three-way.png)
+These are matched comparisons within each platform, not a direct RTX-versus-H100 ranking. The RTX experiment uses the newer `async/sleep` backend configuration; the complete H100 experiment uses the earlier blocking configuration. Their batch sizes and worker settings also differ:
 
-![H100 resource controls](results/scaling-20261128/nano5-507011/three-way.png)
+| Recorded setting | RTX 4090 | Nano 5 H100 |
+| --- | --- | --- |
+| Single proposed: prover processes | 8 | 4 |
+| Dual proposed: prover processes per GPU | 12 | 2 |
+| Queue depth | 48 | 8 |
+| Warmup proofs per configuration | 24 | 4 |
+| Backend launch / host wait | `async / sleep` | `blocking / auto` |
 
-### Sequential baseline and earlier experiments
-
-An earlier eight-block RTX experiment used GPUs 0 and 1 and 64 epochs per batch:
-
-| Configuration | Median epochs/s | Paired speedup versus that experiment's baseline |
-| --- | ---: | --- |
-| One-GPU sequential baseline, 16 CPUs | 3.769 | 1x |
-| One-GPU proposed, 16 CPUs | 12.509 | 3.316x [3.246, 3.387] |
-| Two-GPU proposed, 16 CPUs | 18.597 | 4.756x [4.368, 5.050] |
-| Two-GPU proposed, 32 CPUs | 21.324 | Not a declared baseline comparison |
-
-Its dual/single speedups were 1.434x and 1.704x. All blocks, including a slow fixed-CPU dual-GPU block, are retained. GPU 1 had a current PCIe width of x8; GPUs 0 and 2 had x16. Later work changed both GPU pair and batch size, so the entire improvement cannot be attributed to either factor alone.
-
-The earlier blocking, four-worker experiment is preserved in [results/three-way-20261128/](results/three-way-20261128/): median baseline/single/dual rates were 3.241/6.849/8.612 on RTX 4090 and 2.909/4.802/7.435 on H100. Its paired single/baseline gains were 2.098x and 1.662x. Do not combine these older baselines with the new configuration to claim a new paired speedup.
+Later proposed-only experiments do not contain a matching baseline, so they are excluded from this three-way report. Their raw records remain in [results/](results/). No baseline from a different experiment is substituted.
 
 ### Evidence and limitations
 
-| Data directory | Experiment | Independently CPU-verified timed proofs |
-| --- | --- | ---: |
-| [y46-64-gpu01](results/scaling-20261128/y46-64-gpu01/) | Four configurations, 64 epochs, 8 blocks | 2,048 |
-| [y46-256-gpu02](results/scaling-20261128/y46-256-gpu02/) | Final RTX comparison, 256 epochs, 8 blocks | 6,144 |
-| [nano5-507011](results/scaling-20261128/nano5-507011/) | Four H100 resource controls, 48 epochs, 8 blocks | 1,536 |
+| Experiment records | Timed proofs in the three reported configurations |
+| --- | ---: |
+| [RTX 4090](results/scaling-20261128/y46-64-gpu01/) | 1,536 |
+| [Nano 5 H100](results/three-way-20261128/nano5/) | 288 |
 
-All 9,728 timed proofs passed independent CPU verification; witness equality, key hashes, statistics, and recorded affinity were checked. [Exploration records](results/scaling-20261128/exploration/) retain failed configurations and 4,664 independently verified exploratory artifacts, without pooling them into formal inference. A 16-prover single-GPU setting exhausted VRAM; a shared-key concurrent prototype was slower and was removed.
+All reported timed proofs passed independent verification, and witness equality was checked. Protocols, per-block summaries, statistics, and offline verification manifests are preserved in these directories. The RTX table selects the three relevant configurations from its original experiment; the archived protocol and statistics remain unchanged.
 
-The final RTX single/fixed-CPU dual/expanded-CPU dual throughput CVs were 2.04%/1.70%/0.95%. All passed the descriptive second-half/first-half throughput check within 5%. H100 also passed that half-session check, but fixed-CPU dual-GPU throughput had a 6.24% CV. Cross-day repeatability is not established.
+Statistics use complete batch pairs as the experimental unit, exact two-sided permutation tests, and 50,000-resample percentile bootstrap intervals. All three gains on each platform have confidence intervals above one and remain significant under the original experiment's Holm correction (adjusted p=0.0390625 on RTX; p=0.0234375 on H100).
 
-The complete comparison pool took 47.92 s to initialize and warm up on RTX and 117.76 s on H100. These are pool-wide costs, not standalone cold-start measurements for each configuration. More resident keys consume more RAM/VRAM, and queueing increases individual latency. The method targets sustained throughput.
+All blocks, including slow dual-GPU blocks, are retained. Dual-GPU throughput had about 10% variation on both platforms and failed the descriptive first-half/second-half stability check within 5%. These experiments support a throughput gain, but do not establish constant throughput or cross-day repeatability. More resident keys consume RAM/VRAM, and queueing increases individual latency; the method targets sustained throughput.
 
-[Compute Sanitizer evidence](results/scaling-20261128/sanitizer/) reports zero memcheck errors with stream-ordered race tracking for one warmup and eight timed N=1024 proofs on the local GPU. It used the same patched sources in a validation installation; this is not exhaustive coverage of all circuits or remote library binaries. [CPU profiling](results/scaling-20261128/cpu-profile.txt) attributed about 63.6% of CPU samples to `solveR1C` in a local single-prover diagnostic, not 63.6% of end-to-end wall time on every platform.
+[Compute Sanitizer evidence](results/scaling-20261128/sanitizer/) reports zero memcheck errors with stream-ordered race tracking for one warmup and eight timed N=1024 proofs on the local GPU. This is limited validation of the patched sources, not exhaustive coverage of every circuit or remote binary.
 
-Protocols record hardware, configuration, binary/library hashes, and source hashes. Original proof/witness files and compressed backups remain under ignored `out/` paths. `offline-validation.json` records proof hashes; `raw-artifact-sha256.json` describes raw files. Exported affinity, health, and trace JSON may have whitespace compacted without changing JSON data; compare raw byte hashes against the raw backups. Historical paths and source snapshots remain unchanged by documentation consolidation or commit-message rewriting.
+Historical protocols retain hardware, configuration, binary/library hashes, and source hashes. Original proof/witness files and compressed backups remain under ignored `out/` paths. `offline-validation.json` records proof hashes; `raw-artifact-sha256.json`, where present, describes raw files. Historical paths and source snapshots are unchanged.
 
-## Nano 5 execution and accounting
+## Reproducing the three-way comparison
 
-Use account `ACD115218`, partition `dev`, at most two GPUs, and a maximum six-minute job. Do not use `salloc`, run GPU tests on login nodes, or submit automatic retries. CPU-prover integration tests also use GPU preparation. Build on the login node and execute through Slurm. Nano 5 allows at most 12 CPUs per allocated GPU.
+After building and generating the inputs and keys above, use the following to run a new RTX experiment with the reported worker and batch settings. It runs only the three main configurations and enforces the fixed allocation through Linux CPU affinity:
 
-[scripts/nano5_scaling.sbatch](scripts/nano5_scaling.sbatch) reproduces the four H100 controls, with a maximum charge of 10 SU. Completed job 507011 allocated two GPUs and 24 CPUs for 265 seconds, costing **7.3611 SU**. A 32-CPU request was rejected before allocation and was not charged. See [accounting](results/scaling-20261128/accounting.txt) and [usage](results/scaling-20261128/usage.json).
+```bash
+CUDA_VISIBLE_DEVICES=0,1 python pipeline/scripts/three_way.py out/my-epochs/*.json \
+  --keys out/my-keys --out out/my-three-way --trials 8 --epochs 64 --seed 20261129 \
+  --single-provers 8 --dual-provers-per-gpu 12 --gpu-safety async --queue-depth 48 \
+  --timeout 120 --cuda-wait sleep --cpu-policy shared --worker-threads 2 --shared-pool
+python pipeline/scripts/verify_three_way.py out/my-three-way --keys out/my-keys
+python pipeline/scripts/plot_three_way.py out/my-three-way --title 'RTX 4090: three-way comparison'
+```
 
-At the last recorded check, `wallet` was unavailable. The estimated remaining balance after that job was 199.3722 SU; this is historical bookkeeping, not a current official balance. Check the available quota before submitting another job.
+This is a new three-configuration run, not an exact replay of the archived experiment's full randomized order. The script writes the protocol before loading keys, verifies every proof, and records affinity and witness checks. `elapsed_ms` measures batch wall time; `mean_latency_ms` includes admitted-epoch queueing. Overlapping stage times cannot be added to infer the batch critical path.
 
-[scripts/nano5_scaling_long.sbatch](scripts/nano5_scaling_long.sbatch) prepares six fixed 128-epoch pairs, comparing one GPU/16 CPUs with two GPUs/24 CPUs. It has not been submitted: its maximum 6.6667 SU charge would exceed the session's previously agreed 10-SU cap, and the proposed increase to 15 SU remains unapproved.
+For the recorded H100 worker and batch settings, [scripts/nano5_three_way.sbatch](scripts/nano5_three_way.sbatch) runs all three configurations through Slurm with the fixed allocation. It expects `out/epochs-1024/` and `out/keys-1024/`. Its default protocol uses four single-GPU workers, two workers per GPU for the dual configuration, 12 epochs per batch, queue depth eight, and blocking launches.
 
-Remote results were checksum-verified against local backups before cleanup. The Y-area deployment was removed. Cleanup and accounting records remain under [results/scaling-20261128/](results/scaling-20261128/).
+On Nano 5, use account `ACD115218`, partition `dev`, at most two GPUs, and a maximum six-minute job. Build on the login node and run GPU work through Slurm; do not use `salloc` or automatic job retries. The three-way job script has a three-minute limit and a maximum charge of 5 SU. Check the available quota and agreed test budget before submitting. Historical usage records remain under [results/](results/).
 
 ## Tests and team handoff
 
