@@ -50,12 +50,12 @@ N=1024、固定四份快照、queue depth 8、4 warmups。每台固定 8 個隨�
 下界均超過 1.05，通過預先設定的實務加速門檻。CI 未作 simultaneous-interval 校正。
 統計單位是完整 batch pair，沒有把 12 個 epochs 當成 12 個獨立樣本。
 
-[RTX 4090 原始統計](../results/pipeline/three-way-20261128/y46/statistics.json)、
-[H100 原始統計](../results/pipeline/three-way-20261128/nano5/statistics.json)。
+[RTX 4090 原始統計](results/three-way-20261128/y46/statistics.json)、
+[H100 原始統計](results/three-way-20261128/nano5/statistics.json)。
 
-![RTX 4090 complete comparison](../results/pipeline/three-way-20261128/y46/three-way.png)
+![RTX 4090 complete comparison](results/three-way-20261128/y46/three-way.png)
 
-![H100 complete comparison](../results/pipeline/three-way-20261128/nano5/three-way.png)
+![H100 complete comparison](results/three-way-20261128/nano5/three-way.png)
 
 ## 穩定性、啟動及延遲的限制
 
@@ -82,8 +82,8 @@ N=1024、固定四份快照、queue depth 8、4 warmups。每台固定 8 個隨�
 proposed 約 6.2–6.3 GiB；本實驗同時保留三組 runtime，因此整場 job 的常駐記憶體更多。
 吞吐改善不表示單筆 latency 下降；一次性小批次須把啟動時間算回去。本方法適合常駐服務及連續 epochs。
 
-[RTX 4090 階段均值](../results/pipeline/three-way-20261128/y46/stages.png)、
-[H100 階段均值](../results/pipeline/three-way-20261128/nano5/stages.png) 是每個 epoch 的 service time，
+[RTX 4090 階段均值](results/three-way-20261128/y46/stages.png)、
+[H100 階段均值](results/three-way-20261128/nano5/stages.png) 是每個 epoch 的 service time，
 排除排隊，不能直接相加推算整批流水線完成時間。
 兩平台 CPU、排程與執行環境不同；絕對 throughput 不能單獨當成 GPU 世代效能排名。
 
@@ -97,7 +97,7 @@ proposed 約 6.2–6.3 GiB；本實驗同時保留三組 runtime，因此整場 
 - `test_devices.py`、`test_runtime.py` 通過；24 份真實 CPU proofs 驗證多 worker 重用與錯誤拒絕。另有 8 份同卡雙 prover GPU smoke proofs 獨立驗證。
 - 主比較 576 份、調參 144 份 proof 全部獨立 CPU 驗證；三配置 witness bytes 相同。統計重新計算與 keys／來源 SHA-256 核對通過。
 
-[資源修補細節](LIFETIME_FIX.md)、[全部 protocol／調參／失敗紀錄](../results/pipeline/three-way-20261128/README.md)。
+[資源修補細節](LIFETIME_FIX.md)、[全部 protocol／調參／失敗紀錄](results/three-way-20261128/README.md)。
 沒有替換 circuit、減少驗證、快取 proof，或重用舊 proof 冒充新的工作量。
 
 ## Nano 5 費用與清理
@@ -115,10 +115,10 @@ proposed 約 6.2–6.3 GiB；本實驗同時保留三組 runtime，因此整場 
 實際本輪 8.1111 SU，含全部失敗／超時。累積估算 20.6667 SU，以使用者先前提供的 227.4 SU 推算剩餘
 **206.7333 SU**。wallet 仍故障，這不是官方結餘。使用 root job 的 ElapsedRaw 計算，不把 steps 重複相加。
 
-[Slurm 帳務](../results/pipeline/three-way-20261128/accounting.txt)、[計算明細](../results/pipeline/three-way-20261128/usage.json)。
-Y 區兩次部署均已在結果取回與驗證後清除，未刪除其他檔案；[清理紀錄](../results/pipeline/three-way-20261128/y46-cleanup.txt)。
+[Slurm 帳務](results/three-way-20261128/accounting.txt)、[計算明細](results/three-way-20261128/usage.json)。
+Y 區兩次部署均已在結果取回與驗證後清除，未刪除其他檔案；[清理紀錄](results/three-way-20261128/y46-cleanup.txt)。
 Nano 5 的本輪輸出亦已在 1,215 個檔案與本機備份 SHA-256 比對一致後清理，最終 queue 沒有 jobs；
-[清理紀錄](../results/pipeline/three-way-20261128/nano5-cleanup.txt)。
+[清理紀錄](results/three-way-20261128/nano5-cleanup.txt)。
 所有 PDF、keys、proof／witness 本體不納入 commit。
 
 ## 重現與第 4 項交付

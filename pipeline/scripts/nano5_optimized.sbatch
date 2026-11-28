@@ -16,7 +16,7 @@ module load gcc/11.5.0 cuda/12.4
 export PATH="$PWD/.python/bin:$PWD/.cmake/bin:$PWD/.go/bin:$PATH"
 export CUDA_HOME="$(dirname "$(dirname "$(command -v nvcc)")")"
 export ICI_PREFIX="$PWD/out/icicle-install"
-source prover/env_icicle.sh
+source pipeline/prover/env_icicle.sh
 export PYTHONUNBUFFERED=1
 # Reuse all resident workers throughout all 10 pairs; setup/warmup recorded separately.
 srun --ntasks=1 "$PWD/.python/bin/python3.12" pipeline/scripts/paired_benchmark.py \

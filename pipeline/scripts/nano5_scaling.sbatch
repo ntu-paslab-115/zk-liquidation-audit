@@ -15,7 +15,7 @@ module load gcc/11.5.0 cuda/12.4
 export PATH="$PWD/.python/bin:$PWD/.cmake/bin:$PWD/.go/bin:$PATH"
 export CUDA_HOME="$(dirname "$(dirname "$(command -v nvcc)")")"
 export ICI_PREFIX="$PWD/out/icicle-install"
-source prover/env_icicle.sh
+source pipeline/prover/env_icicle.sh
 export PYTHONUNBUFFERED=1
 export ZKLA_SLURM_DEVICE_FILES=1
 # One allocation, no automatic retries: at most 10 SU (2 GPUs * 6 min * 50 SU/h).

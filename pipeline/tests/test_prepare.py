@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 binary, root = sys.argv[1], Path(sys.argv[2])
+sys.path.insert(0, str(root/'pipeline'))
 spec = importlib.util.spec_from_file_location('runner', root/'pipeline/run.py')
 runner = importlib.util.module_from_spec(spec); spec.loader.exec_module(runner)
 with tempfile.TemporaryDirectory() as temp:

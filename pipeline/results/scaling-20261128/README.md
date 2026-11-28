@@ -1,6 +1,6 @@
 # Async proving 與雙卡擴展：2026-11-28
 
-主要結果與完整解讀見 [COMPLETION.md](../../../pipeline/COMPLETION.md)。
+主要結果與完整解讀見 [COMPLETION.md](../../COMPLETION.md)。
 
 | 實驗 | 用途 | 批次／固定組數 | 獨立 CPU 驗證的計時 proofs |
 | --- | --- | --- | ---: |

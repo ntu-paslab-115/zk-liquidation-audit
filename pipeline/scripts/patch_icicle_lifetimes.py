@@ -7,7 +7,7 @@ def write_changed(path, value):
         path.write_text(value)
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--cpp',type=Path);a=p.parse_args()
 root=Path(__file__).resolve().parents[2]
-module=Path(subprocess.check_output(['go','-C',str(root/'prover'),'list','-m','-f','{{.Dir}}','github.com/consensys/gnark'],text=True).strip())
+module=Path(subprocess.check_output(['go','-C',str(root/'pipeline/prover'),'list','-m','-f','{{.Dir}}','github.com/consensys/gnark'],text=True).strip())
 original=module/'backend/groth16/bn254/icicle/icicle.go'
 source=original.read_text()
 if hashlib.sha256(source.encode()).hexdigest()!='f2e2a0b4f53bca2cada933da94aaf4f9b9750d02e032c98d59bc02175dc319bc':
@@ -76,7 +76,7 @@ device_source=device_source.replace(warm_old,warm_new).replace('\n\t\t})\n\t})',
 device_patched=out/'device.go';write_changed(device_patched,device_source)
 (out/'overlay.json').write_text(json.dumps({'Replace':{str(original):str(patched),str(device_original):str(device_patched)}},indent=2)+'\n')
 if a.cpp:
-    icicle=Path(subprocess.check_output(['go','-C',str(root/'prover'),'list','-m','-f','{{.Dir}}','github.com/ingonyama-zk/icicle-gnark/v3'],text=True).strip())
+    icicle=Path(subprocess.check_output(['go','-C',str(root/'pipeline/prover'),'list','-m','-f','{{.Dir}}','github.com/ingonyama-zk/icicle-gnark/v3'],text=True).strip())
     relative=Path('backend/cuda/src/msm/cuda_msm.cuh')
     pristine=(icicle/'icicle'/relative).read_text()
     if hashlib.sha256(pristine.encode()).hexdigest()!='1a95dfcc4efff78aa7795d49ce7279c696adaf3802cd0dc7727ad38e0c2a985a':

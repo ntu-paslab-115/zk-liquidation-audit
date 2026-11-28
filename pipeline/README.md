@@ -4,6 +4,10 @@
 輸入仍為既有 `accounts.json`，產生 gnark 相容的 `witness.bin` 與已驗證的 proof JSON。
 分支：`feature/pipeline`。兩份專案需求 PDF 僅保留於本機，不納入版本控制。
 
+第 4 項的 tracked code、腳本、報告與實驗資料集中在本資料夾。它透過既有介面依賴同一 repo 的
+`merkle_tree/`、`witness/`、`prover/zkc` 與 `interfaces/`，不是可脫離整個 repo 執行的套件。
+目錄配置、與第 5／6 項的分工界線及交接方式見 [HANDOFF.md](HANDOFF.md)。
+
 完整比較與驗收見 [COMPLETION.md](COMPLETION.md)。新版本修正 proving 的跨 stream 相依性，
 使用 async launches、CUDA host sleep 與較大的常駐 prover pool；單卡選用 8 個 workers。
 固定 16 CPU 的 GPU scaling，與增加 CPU 配額的系統 scaling 分開實測及報告。
@@ -18,7 +22,7 @@
 | --- | --- | --- |
 | `merkle_tree/src/merkle_api.cu` | `build_merkle_soa()` 使用 caller 提供的 stream/buffer，無內部同步 | 與 witness 共用一次 SoA 上傳，管理 root 相依性 |
 | `witness/src/witness.cu` | `gen_witness()` 非同步，允許 `root_be=nullptr` | 先與 Merkle 同時跑，最後在 GPU 補上 root；使用 pinned staging |
-| `prover/audit/main.go` | circuit、CPU/GPU 證明與驗證、讀 witness | 將 circuit 原樣抽到 `prover/circuit`；常駐 worker 重用 key，輸出機器可讀的時間與 proof |
+| `prover/audit/main.go` | circuit、CPU/GPU 證明與驗證、讀 witness | `pipeline/prover/circuit` 保存相同定義並測試一致性；adapter 常駐 worker 重用 key |
 | `prover/zkc/witness.go` | 嚴格驗證 witness，CPU 重算 root | 保留交接檢查並將時間算進端到端耗時 |
 
 注意：GPU witness 是 **circuit 輸入**的計算／序列化，不是 gnark solver 的全部中間 wire。
@@ -62,13 +66,13 @@ flowchart LR
 
 ```bash
 source env.sh
-cmake -S . -B build -DZKLA_CUDA_ARCHS=89  # RTX 4080/4090；H100 改 90
-cmake --build build -j 8
+cmake -S pipeline -B build/pipeline -DCMAKE_CUDA_ARCHITECTURES=89  # H100 改 90
+cmake --build build/pipeline --target prepare_worker -j 8
 bash pipeline/scripts/build_prover.sh cpu
 # GPU 路徑：從 go.mod 指定的 ICICLE v3.2.2 編譯，安裝到 out/，不用 sudo
 bash pipeline/scripts/build_prover.sh gpu
 export ICI_PREFIX="$PWD/out/icicle-install"
-source prover/env_icicle.sh
+source pipeline/prover/env_icicle.sh
 
 python pipeline/scripts/gen_epochs.py --n 1024 --out out/my-epochs
 GOMAXPROCS=8 out/pipeline_prover setup 1024 out/my-keys
@@ -120,8 +124,8 @@ Nano 5 對應 `scripts/nano5_three_way.sbatch`，2 GPU / 16 CPU / 32 GB RAM / 3 
 ```bash
 python pipeline/scripts/benchmark.py out/my-epochs/*.json \
   --keys out/my-keys --backend gpu --gpus 0 --epochs 12 --trials 3 \
-  --out results/pipeline/my-comparison --work out/my-comparison
-python pipeline/scripts/plot.py results/pipeline/my-comparison --out results/pipeline/my-figure
+  --out pipeline/results/my-comparison --work out/my-comparison
+python pipeline/scripts/plot.py pipeline/results/my-comparison --out pipeline/results/my-figure
 ```
 
 `serial` 在每個 epoch 完成證明後才處理下一個，前處理也依序做 Merkle / witness；
@@ -167,8 +171,9 @@ CMake 的 `Python3_EXECUTABLE` 設為該絕對路徑。ICICLE 的 backend 子目
 ## 驗證
 
 ```bash
-ctest --test-dir build --output-on-failure
-(cd prover && go test ./...)
+ctest --test-dir build/pipeline -R '^pipeline\.' --output-on-failure
+go -C pipeline/prover test ./...  # adapter 與 circuit 同步檢查
+go -C prover test ./...          # 確認第 3 項模組仍能獨立測試
 python pipeline/tests/test_e2e.py
 python pipeline/tests/test_runtime.py  # 需先有 out/keys-4；以兩個 CPU provers 測共用排程路徑
 # 可選本機統計驗證，需要 requirements-analysis.txt 中的 SciPy

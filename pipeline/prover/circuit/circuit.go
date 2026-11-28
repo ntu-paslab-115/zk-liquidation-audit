@@ -1,4 +1,5 @@
-// Package circuit shares member 3's unchanged audit constraints with the pipeline.
+// Package circuit mirrors member 3's audit constraints without editing that module.
+// TestMember3CircuitUnchanged detects drift against prover/audit/main.go.
 package circuit
 
 import (

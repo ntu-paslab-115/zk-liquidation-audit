@@ -12,7 +12,7 @@ import time
 if os.environ.get('SLURM_JOB_PARTITION') != 'dev' or not os.environ.get('SLURM_JOB_ID'):
     raise SystemExit('Run only inside a dev Slurm allocation.')
 job = os.environ['SLURM_JOB_ID']
-result = Path('results/pipeline') / f'nano5-{job}'
+result = Path('pipeline/results') / f'nano5-{job}'
 result.mkdir(parents=True, exist_ok=False)
 start = time.monotonic()
 # Stop launching measurements before the allocation timeout. Slurm caps all processes at 110 s.

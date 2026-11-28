@@ -15,7 +15,7 @@ module load gcc/11.5.0 cuda/12.4
 export PATH="$PWD/.python/bin:$PWD/.cmake/bin:$PWD/.go/bin:$PATH"
 export CUDA_HOME="$(dirname "$(dirname "$(command -v nvcc)")")"
 export ICI_PREFIX="$PWD/out/icicle-install"
-source prover/env_icicle.sh
+source pipeline/prover/env_icicle.sh
 export PYTHONUNBUFFERED=1 ZKLA_SLURM_DEVICE_FILES=1
 # Independent long-batch confirmation, six predeclared pairs and one comparison.
 # Maximum charge 6.6667 SU. No automatic retries. Check the session budget first.

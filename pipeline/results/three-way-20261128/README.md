@@ -51,4 +51,4 @@ binary、backend、inputs 與 keys 的 SHA-256；正式來源對應 commit `6c7e
 
 補充實驗的 `measured-source/` 保存裝置對應修補前的原始腳本，便於重現；不代表最終版本。
 proof/witness 本體與 keys 僅保留於本機 `out/three-way-20261128/` 與對應 keys 路徑，不納入版本控制。
-彙整與限制見 [COMPLETION.md](../../../pipeline/COMPLETION.md)。
+彙整與限制見 [COMPLETION.md](../../COMPLETION.md)。

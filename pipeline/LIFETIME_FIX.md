@@ -35,7 +35,7 @@ nsys profile --trace=cuda --sample=none --cpuctxsw=none --output=out/prove-profi
   --backend gpu --prover out/pipeline_prover_gpu --epochs 12 --out out/profile-proofs
 nsys export --type sqlite --output=out/prove-profile.sqlite out/prove-profile.nsys-rep
 python pipeline/scripts/analyze_lifetimes.py out/before.sqlite out/prove-profile.sqlite \
-  --out results/pipeline/lifetimes.json
+  --out pipeline/results/lifetimes.json
 ```
 
 API 數量包含初始化和程序結束時仍存在的資源，不能單靠總數宣稱 memory-sanitizer 檢查通過。

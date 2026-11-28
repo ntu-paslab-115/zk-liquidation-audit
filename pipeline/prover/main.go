@@ -22,8 +22,8 @@ import (
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 	"github.com/consensys/gnark/logger"
-	"zkcompat/circuit"
 	"zkcompat/zkc"
+	"zkpipeline/circuit"
 )
 
 func check(err error) {

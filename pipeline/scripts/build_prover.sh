@@ -4,10 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source env.sh
 mkdir -p out
-go -C prover build -o ../out/pipeline_prover ./pipeline
+go -C pipeline/prover build -o "$PWD/out/pipeline_prover" .
 if [[ ${1:-cpu} == cpu ]]; then exit 0; fi
 if [[ ${1:-} != gpu ]]; then echo 'usage: build_prover.sh cpu|gpu' >&2; exit 1; fi
-ICI_SOURCE="$(cd prover && go list -m -f '{{.Dir}}' github.com/ingonyama-zk/icicle-gnark/v3)"
+ICI_SOURCE="$(cd pipeline/prover && go list -m -f '{{.Dir}}' github.com/ingonyama-zk/icicle-gnark/v3)"
 if [[ ! -d out/icicle-src ]]; then
   mkdir -p out/icicle-src
   cp -a "$ICI_SOURCE/icicle/." out/icicle-src/
@@ -30,5 +30,5 @@ assert 'CMAKE_INSTALL_PREFIX:PATH='+sys.argv[1] in cache, 'Refuse installation o
 assert any(line.startswith('CURVE:') and line.endswith('=bn254') for line in cache), 'Missing curve configuration'
 PY
 cmake --build build-icicle --target install -j "${ZKLA_BUILD_JOBS:-6}"
-source prover/env_icicle.sh
-go -C prover build -overlay="$PWD/out/gnark-overlay/overlay.json" -tags=icicle -o ../out/pipeline_prover_gpu ./pipeline
+source pipeline/prover/env_icicle.sh
+go -C pipeline/prover build -overlay="$PWD/out/gnark-overlay/overlay.json" -tags=icicle -o "$PWD/out/pipeline_prover_gpu" .

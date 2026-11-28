@@ -190,10 +190,10 @@ def main():
     root.mkdir(parents=True, exist_ok=False)
     rng = random.Random(args.seed)
     orders = [rng.sample(list(configs), len(configs)) for _ in range(args.trials)]
-    source_paths = [Path(__file__), Path('pipeline/run.py'), Path('pipeline/cuda_devices.py'), Path('prover/pipeline/main.go'),
+    source_paths = [Path(__file__), Path('pipeline/run.py'), Path('pipeline/cuda_devices.py'), Path('pipeline/prover/main.go'),
                     Path('pipeline/scripts/paired_benchmark.py'), Path('pipeline/src/prepare.cu'),
                     Path('pipeline/scripts/patch_icicle_lifetimes.py')]
-    source_paths.extend([Path('prover/pipeline/backend_gpu.go'), Path('prover/pipeline/backend_cpu.go')])
+    source_paths.extend([Path('pipeline/prover/backend_gpu.go'), Path('pipeline/prover/backend_cpu.go')])
     protocol = {
         'configs': configs, 'comparisons': comparisons, 'trials': args.trials,
         'epochs': args.epochs, 'seed': args.seed, 'orders': orders,

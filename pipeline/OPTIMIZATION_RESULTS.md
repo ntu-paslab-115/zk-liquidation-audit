@@ -9,10 +9,10 @@
 此結論適用於本次節點內、N=1024、常駐 workers 的測試；吞吐量與加速幅度存在時間變動，沒有測得跨日或跨機器的穩定性。
 
 程式在量測前已提交為 `794c943`，分支為 `feature/pipeline`。
-[預先記錄的實驗規則](../results/pipeline/optimization-validation/predeclared-plan.json) 與
-[遠端實際 protocol](../results/pipeline/nano5-paired-504437/protocol.json) 保留執行順序和來源雜湊。
+[預先記錄的實驗規則](results/optimization-validation/predeclared-plan.json) 與
+[遠端實際 protocol](results/nano5-paired-504437/protocol.json) 保留執行順序和來源雜湊。
 原始數據、每批摘要、逐 epoch CSV、host trace 與驗證紀錄位於
-[`results/pipeline/nano5-paired-504437/`](../results/pipeline/nano5-paired-504437/)。
+[`pipeline/results/nano5-paired-504437/`](results/nano5-paired-504437/)。
 
 ## 為何修改這個地方
 
@@ -81,7 +81,7 @@
 | 9 | After → Before | 1.1909 | 4.1957 | 3.5232× |
 | 10 | After → Before | 1.1003 | 4.1766 | 3.7959× |
 
-![Paired throughput, time trend and speedup](../results/pipeline/nano5-paired-504437/paired-comparison.png)
+![Paired throughput, time trend and speedup](results/nano5-paired-504437/paired-comparison.png)
 
 所有組別的方向一致，最小觀察加速為 **1.385×**。不過 baseline 從 3.1249 降到 1.1003 epoch/s，
 optimized 也有波動；**加速方向穩定，不代表倍率或絕對速度固定**。未鎖 clocks、沒有獨佔整台節點，
@@ -109,23 +109,23 @@ optimized 也有波動；**加速方向穩定，不代表倍率或絕對速度�
 - 遠端 **240/240** 個計時 proof 通過驗證，取回後再以本機 CPU verifier **240/240** 重新驗證。
 - **120 組**對應 witness 逐位元組一致；每個 optimized 批次都實際使用兩個 prover。
 - 統計測試涵蓋零效果、不完整實驗及與 SciPy 精確檢定的一致性；實際結果也再次核對。
-- [本機驗證與 artifact SHA-256](../results/pipeline/nano5-paired-504437/local-validation.json)；
-  [程式測試紀錄](../results/pipeline/optimization-validation/)。Proof/witness 本體留在忽略的 `out/`，沒有把 keys 納入版本控制。
+- [本機驗證與 artifact SHA-256](results/nano5-paired-504437/local-validation.json)；
+  [程式測試紀錄](results/optimization-validation/)。Proof/witness 本體留在忽略的 `out/`，沒有把 keys 納入版本控制。
 
 只有一個新增 job，`ACD115218 / dev`，2 GPU，3 分鐘硬上限；沒有自動重試或額外計費實驗。
 Slurm root job `ElapsedRaw=134`，狀態 `COMPLETED`，exit `0:0`。
 依課程費率估算 `134 × 2 × 50 / 3600 = 3.7222 SU`，低於本輪 **5 SU** 上限。
 加上先前 4.0556 SU，累積估算 **7.7778 SU**；由使用者回報的 227.4 SU 推算剩餘 **219.6222 SU**。
 `wallet` 仍無法提供結餘，這不是官方帳戶餘額。結束時 `squeue --me` 為空。
-[Slurm 帳務與佇列](../results/pipeline/nano5-paired-504437/accounting-and-queue.txt)、
-[SU 計算](../results/pipeline/nano5-paired-504437/usage-summary.json)。
+[Slurm 帳務與佇列](results/nano5-paired-504437/accounting-and-queue.txt)、
+[SU 計算](results/nano5-paired-504437/usage-summary.json)。
 
 ## 重現與使用
 
 已備妥 binaries、keys 和四份快照的雙卡環境，可直接使用新配置：
 
 ```bash
-source prover/env_icicle.sh
+source pipeline/prover/env_icicle.sh
 python pipeline/run.py out/epochs-1024/*.json --keys out/keys-1024 \
   --backend gpu --prover out/pipeline_prover_gpu --gpus 0,1 \
   --placement shared --prover-threads 8 --queue-depth 4 \
@@ -145,7 +145,7 @@ sbatch pipeline/scripts/nano5_optimized.sbatch
 ```bash
 python -m pip install -r pipeline/requirements-analysis.txt
 python pipeline/tests/test_statistics.py
-python pipeline/scripts/plot_paired.py results/pipeline/nano5-paired-504437
+python pipeline/scripts/plot_paired.py pipeline/results/nano5-paired-504437
 ```
 
 目前交付範圍為單卡／雙卡、N=1024；更大 circuit 需要在允許的硬體和預算下另外量測。

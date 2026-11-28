@@ -31,8 +31,8 @@
 **不是 wallet 回傳的官方結餘**。結束時 `squeue --me` 為空。
 兩張卡在單卡測量期間仍屬本 job 配置，所以費用全部按兩張卡計。
 
-原始帳務依據：[Slurm accounting](../results/pipeline/nano5-budget/accounting-final.txt)、
-[使用量估算](../results/pipeline/nano5-budget/usage-summary.json)。
+原始帳務依據：[Slurm accounting](results/nano5-budget/accounting-final.txt)、
+[使用量估算](results/nano5-budget/usage-summary.json)。
 
 ## 環境與量測方法
 
@@ -54,9 +54,9 @@
 | 1 GPU，流水線 | 2 | 16 | **3.2104** | 3.1850–3.2358 | 1.026× |
 | 2 GPU，流水線 | 2 | 16 | **3.3012** | 3.2344–3.3679 | **1.055×** |
 
-原始資料：[comparison.json](../results/pipeline/nano5-504390/comparison.json)，同目錄有各批 summary、逐 epoch CSV 與 host trace。
+原始資料：[comparison.json](results/nano5-504390/comparison.json)，同目錄有各批 summary、逐 epoch CSV 與 host trace。
 
-![Nano 5 comparison](../results/pipeline/nano5-504390/comparison.png)
+![Nano 5 comparison](results/nano5-504390/comparison.png)
 
 **這是節省額度的初步硬體驗證，不足以宣稱穩定 5.5% 加速。** 循序基準只有一批，樣本數不平衡，
 小幅差異可能受 CPU/GPU 時脈、共享主機及快取影響。不能把此數字直接寫成已充分驗證的 strong scaling 結論。
@@ -84,10 +84,10 @@
    實際約 15.89 秒；先前整組 20 秒不足。前 6 項與第 7 項已分別通過，合計涵蓋全部 7 項。
 3. **ICICLE 動態依賴**：CUDA curve backend 依賴同目錄的 CUDA field backend。
    舊設定只有 `lib/`，能否載入完整 backend 會受到遞迴掃描順序影響。
-   `prover/env_icicle.sh` 現在也加入 `lib/backend/bn254/cuda` 與 `lib/backend/cuda`；
+   `pipeline/prover/env_icicle.sh` 現在也加入 `lib/backend/bn254/cuda` 與 `lib/backend/cuda`；
    用 `ldd -r` 確認無缺漏依賴後，GPU proving 才開始成功。
 
-[修正後的依賴檢查](../results/pipeline/nano5-budget/backend-dependencies-fixed.txt) 與各次失敗紀錄均保留，沒有將失敗批次放入效能結果。
+[修正後的依賴檢查](results/nano5-budget/backend-dependencies-fixed.txt) 與各次失敗紀錄均保留，沒有將失敗批次放入效能結果。
 
 ## 後續重跑
 

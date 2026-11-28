@@ -53,12 +53,12 @@ Y 區三項比較做 Holm 校正後 p=0.0234375。Nano 5 四項比較中，三�
 95% percentile bootstrap CI 使用 50,000 次重抽樣，是各別區間，沒有作 simultaneous CI 校正。
 統計單位是完整 batch pair，沒有把 epochs 當作獨立樣本，也沒有中途看到 p 值就增減組數。
 
-[4090 protocol／統計](../results/pipeline/scaling-20261128/y46-256-gpu02/)、
-[H100 protocol／統計](../results/pipeline/scaling-20261128/nano5-507011/)。
+[4090 protocol／統計](results/scaling-20261128/y46-256-gpu02/)、
+[H100 protocol／統計](results/scaling-20261128/nano5-507011/)。
 
-![RTX 4090 long batches](../results/pipeline/scaling-20261128/y46-256-gpu02/three-way.png)
+![RTX 4090 long batches](results/scaling-20261128/y46-256-gpu02/three-way.png)
 
-![H100 resource controls](../results/pipeline/scaling-20261128/nano5-507011/three-way.png)
+![H100 resource controls](results/scaling-20261128/nano5-507011/three-way.png)
 
 ## baseline 與第一輪結果也完整保留
 
@@ -109,7 +109,7 @@ CPU profiling 的約 64% 採樣時間落在 gnark `solveR1C`（本機單 prover�
 說明 solver 的 CPU 工作仍重要；不是把這個比例當作所有平台的端到端時間比例。
 沒有更動 circuit、可信設定、密碼學演算法，也沒有省略驗證。
 
-[全部原始數據索引、探索／失敗紀錄、資源帳務](../results/pipeline/scaling-20261128/README.md)。
+[全部原始數據索引、探索／失敗紀錄、資源帳務](results/scaling-20261128/README.md)。
 大型 proof／witness 原檔與壓縮備份保存在本機 `out/scaling-20261128/`，不 commit；兩份專案 PDF 也不 commit。
 Y 區與 Nano 的結果在逐檔 SHA-256 比對後清理，保留清理紀錄。
 

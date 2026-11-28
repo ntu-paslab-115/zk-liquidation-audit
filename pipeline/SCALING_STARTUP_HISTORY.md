@@ -29,8 +29,8 @@ proposed 啟用 Merkle／witness streams 重疊與跨 epoch 流水線；雙卡�
   雙卡舊 dedicated pipeline **3.30117 epochs/s**。baseline 只有 1 批，其餘各 2 批，
   且雙卡仍只有一個 prover，不能代表目前的雙 prover proposed。
 
-[RTX 4080 SUPER 原始數據](../results/pipeline/rtx4080s-gpu-n1024/comparison.json)、
-[H100 第一輪原始數據](../results/pipeline/nano5-504390/comparison.json)。
+[RTX 4080 SUPER 原始數據](results/rtx4080s-gpu-n1024/comparison.json)、
+[H100 第一輪原始數據](results/nano5-504390/comparison.json)。
 完整三配置的公平比較尚需在同機、同版、相同總 CPU 配額下量測單卡 baseline，並與兩個 proposed 配對重跑。
 
 ## 最終版本的結果
@@ -55,13 +55,13 @@ N=1024、相同四份快照與 proving key、queue depth 4、GPU ICICLE、每個
 單卡對應比值 **1.00122**，也沒有出現先前隨證明次數持續變慢的情形。
 這是本次固定測試期間的結果，沒有把它說成跨日保證；修補的是可辨識的資源生命週期問題。
 
-![Final throughput and stability](../results/pipeline/step4-completion/y46-final/stability.png)
+![Final throughput and stability](results/step4-completion/y46-final/stability.png)
 
-![Final GPU scaling and stage means](../results/pipeline/step4-completion/y46-final/scaling-and-stages.png)
+![Final GPU scaling and stage means](results/step4-completion/y46-final/scaling-and-stages.png)
 
-[原始統計](../results/pipeline/step4-completion/y46-final/statistics.json)、
-[穩定性數據](../results/pipeline/step4-completion/y46-final/stability.json)、
-[protocol／來源與 binary 雜湊](../results/pipeline/step4-completion/y46-final/protocol.json)。
+[原始統計](results/step4-completion/y46-final/statistics.json)、
+[穩定性數據](results/step4-completion/y46-final/stability.json)、
+[protocol／來源與 binary 雜湊](results/step4-completion/y46-final/protocol.json)。
 所有 3 種配置合計 **576 份 proof**，取回後再用 CPU verifier 全部驗證成功。
 
 對 dedicated-8t 的次要比較為 1.92269×，但它只使用 8 prover threads；
@@ -91,9 +91,9 @@ N=1024、相同四份快照與 proving key、queue depth 4、GPU ICICLE、每個
 
 整體配對加速 **1.81819×**，95% CI **[1.81491, 1.82135]×**，p=**0.03125**，6 組全部較快。
 全部 **144 份 proof** 再次以本機 CPU 驗證。
-[冷啟動原始資料](../results/pipeline/step4-completion/y46-cold-final/statistics.json)。
+[冷啟動原始資料](results/step4-completion/y46-cold-final/statistics.json)。
 
-![Final fresh-process startup comparison](../results/pipeline/step4-completion/y46-cold-final/cold-start.png)
+![Final fresh-process startup comparison](results/step4-completion/y46-cold-final/cold-start.png)
 
 ## 為何先前數據會持續降速
 
@@ -111,8 +111,8 @@ NTT streams、MSM reduction event、分塊 MSM 提早返回時的 streams/events
 
 再延長至 2 次 warmup＋64 次證明，差值為 **1 stream、0 events**，沒有隨證明數線性增加。
 這是 API 追蹤證據，含初始化／程序終止時尚存的資源，沒有冒稱為完整 memory-sanitizer 證明。
-[12 次記錄](../results/pipeline/step4-completion/lifetime-fix/nsys-api-lifetimes.json)、
-[64 次記錄](../results/pipeline/step4-completion/lifetime-fix/nsys-api-lifetimes-long.json)。
+[12 次記錄](results/step4-completion/lifetime-fix/nsys-api-lifetimes.json)、
+[64 次記錄](results/step4-completion/lifetime-fix/nsys-api-lifetimes-long.json)。
 
 **先前 H100 的 2.475×，以及本輪清理前 H100 2.392×／Y 區 2.214×，均保留為歷史診斷資料，
 不再作為最終穩態加速結論。** 單 worker 累積資源較快，會放大多 worker 的表面倍率。
@@ -134,7 +134,7 @@ NTT streams、MSM reduction event、分塊 MSM 提早返回時的 streams/events
 
 Nsight 在本機四個 N=65536 前處理 epochs，觀察到 Merkle／witness kernels 在不同 streams 上重疊，
 累計交集 642.978 微秒。這只是前處理，沒有宣稱完成 N=65536 的 Groth16 proving。
-[全部四個 epochs 的 GPU 時序圖](../results/pipeline/step4-completion/profile/cuda-timeline.png)。
+[全部四個 epochs 的 GPU 時序圖](results/step4-completion/profile/cuda-timeline.png)。
 
 最終修補版的 576 份 scaling proof、144 份冷啟動 proof、76 份本機 profiling proof、4 份 H100 proof，
 合計 **800 份計時 proof** 均獨立 CPU 驗證成功。另有原有 CTest 7/7、12 份端到端 proof、
@@ -150,15 +150,15 @@ Nsight 在本機四個 N=65536 前處理 epochs，觀察到 Merkle／witness ker
 
 本輪仍低於 5 SU，沒有自動重提或為顯著性追加批次。累積估算 12.5556 SU，
 由使用者先前回報的 227.4 SU 推算剩餘 **214.8444 SU**；wallet 故障，這不是官方結餘。
-結束時 `squeue --me` 為空。[Slurm 帳務](../results/pipeline/step4-completion/final-accounting.txt)、
-[用量計算](../results/pipeline/step4-completion/usage.json)。
+結束時 `squeue --me` 為空。[Slurm 帳務](results/step4-completion/final-accounting.txt)、
+[用量計算](results/step4-completion/usage.json)。
 
 H100 的最後短測試只驗證最終版本的正確性與相容性，**不是清理後的 H100 雙卡統計實驗**。
 正式穩態倍率採 Y 區的修補後結果；若需要新的 H100 配對倍率，須另外安排預算。
 
 Y 區只部署必要 binaries、函式庫、keys、快照，起始約 250 MB。
 全部結果取回並驗證後，已刪除本次建立的 `/home/yuhan/zkla-step4-20261127`，
-沒有刪除其他使用者或既有檔案。[清理紀錄](../results/pipeline/step4-completion/y46-cleanup.txt)。
+沒有刪除其他使用者或既有檔案。[清理紀錄](results/step4-completion/y46-cleanup.txt)。
 兩個遠端連線皆已關閉。需求 PDF、proof/witness 本體與 keys 都沒有納入 commit。
 
 ## 重現單卡／雙卡結果

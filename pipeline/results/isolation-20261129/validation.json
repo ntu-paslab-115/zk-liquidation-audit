@@ -1,0 +1,23 @@
+{
+  "purpose": "folder isolation regression; no performance claims or paid remote jobs",
+  "compared_main_commit": "9b235521bf57586563b50a8e0c8ae0e9229f642e",
+  "cpu_e2e_proofs_verified": 12,
+  "cpu_runtime_proofs_verified": 24,
+  "gpu_proofs_independently_cpu_verified": 8,
+  "unchanged_moved_non_markdown_result_files": 2210,
+  "circuit_ast_matches_member3": true,
+  "standalone_cuda_build": true,
+  "cpu_and_gpu_adapter_builds": true,
+  "prover_module_tests_pass": true,
+  "pipeline_module_tests_pass": true,
+  "gpu_proof_sha256": {
+    "epoch-000001.json": "b72ea9aae54792b23cd9676b6ed844949a6af5bc30560cdafaf0eec7329aae2b",
+    "epoch-000006.json": "179b68379466ad81d63e7c0690d70aced73c2aff59f4052f9076be71a8e25496",
+    "epoch-000002.json": "92bc3a28a6d5298c1f33c6b24bb988dc75d43c855b0a7239997b27dda71db636",
+    "epoch-000007.json": "215de6169e4c850af2ea2621cf8d1bfad8227a4de590289ae2b696dd9e17a7e0",
+    "epoch-000003.json": "ead58b9ecb05bd868c7e383de75636eaf11834bd52b42f9c4510822744e1bfc0",
+    "epoch-000004.json": "41a98de8ed0a71778ab1d297da267caf5513b5bfaec43460dc74697359d5638d",
+    "epoch-000005.json": "e89c8e4ca34a17714e1e8bc6f1eafe7f9ddde4e446d0c1a5b3212d6d7b7b7a8d",
+    "epoch-000000.json": "e376262581ef76d7efdf7d67893a70288f37d9943142946c470bd4bbfd7d84f6"
+  }
+}

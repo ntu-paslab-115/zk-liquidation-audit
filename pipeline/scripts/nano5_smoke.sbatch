@@ -17,7 +17,7 @@ module load gcc/11.5.0 cuda/12.4
 export PATH="$PWD/.python/bin:$PWD/.cmake/bin:$PWD/.go/bin:$PATH"
 export CUDA_HOME="$(dirname "$(dirname "$(command -v nvcc)")")"
 export ICI_PREFIX="$PWD/out/icicle-install"
-source prover/env_icicle.sh
+source pipeline/prover/env_icicle.sh
 export PYTHONUNBUFFERED=1
 # Compatibility smoke only, N=1024 on one of the allocated GPUs; no scaling claim.
 timeout --kill-after=1s 12s srun --ntasks=1 "$PWD/.python/bin/python3.12" pipeline/run.py \

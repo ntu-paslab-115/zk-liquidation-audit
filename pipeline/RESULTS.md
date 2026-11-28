@@ -36,11 +36,11 @@
 前處理兩列含 JSON 讀取、GPU 計算、witness 寫檔；它們**沒有產生 proof**，不可寫成 ZK proving speedup。
 N=65536 的範圍高度重疊，不宜據此宣稱穩定加速。完整流程的 0.18% 差異遠小於觀察到的 run-to-run 範圍。
 
-![Measured throughput](../results/pipeline/comparison.png)
+![Measured throughput](results/comparison.png)
 
-原始資料：[完整 GPU 流程](../results/pipeline/rtx4080s-gpu-n1024/comparison.json)、
-[前處理 N=1024](../results/pipeline/rtx4080s-prep-n1024/comparison.json)、
-[前處理 N=65536](../results/pipeline/rtx4080s-prep-n65536/comparison.json)。
+原始資料：[完整 GPU 流程](results/rtx4080s-gpu-n1024/comparison.json)、
+[前處理 N=1024](results/rtx4080s-prep-n1024/comparison.json)、
+[前處理 N=65536](results/rtx4080s-prep-n65536/comparison.json)。
 各目錄均保存環境、命令、逐 epoch CSV、host timeline 和每輪 summary；繪圖程式另可產生論文用 PDF，PDF 僅留本機。
 
 ## 為何加速不大
@@ -65,7 +65,7 @@ N=65536 的前處理循序版，JSON 解析與 host staging 中位數約 **74.18
 寫 witness **10.38 ms**。瓶頸已在 CPU parsing / I/O；streams 無法消除這些成本。
 未來可另做「預先載入快照」ablation，或和資料來源負責人協調 binary snapshot，並把其收益與 CUDA 排程分開。
 
-![Mean stage breakdown](../results/pipeline/comparison-stages.png)
+![Mean stage breakdown](results/comparison-stages.png)
 
 階段圖使用 **循序版的平均值**，因此可以堆疊；並行版不同階段可能重疊，不能直接相加。
 
@@ -73,7 +73,7 @@ N=65536 的前處理循序版，JSON 解析與 host staging 中位數約 **74.18
 排隊使 latency 上升，但此單卡工作量沒有換到吞吐提升；目前單卡偏重 latency 時，建議使用 `--mode serial`。
 這不代表流水線程式未重疊：host timeline 已顯示跨 epoch 重疊，只是可重疊工作佔比很小。
 
-![Host service timeline](../results/pipeline/comparison-timeline.png)
+![Host service timeline](results/comparison-timeline.png)
 
 ## 正確性與完成範圍
 
@@ -83,7 +83,7 @@ N=65536 的前處理循序版，JSON 解析與 host staging 中位數約 **74.18
   獨立讀回 proof 驗證、篡改 root/public input、拒絕不健康帳戶、CPU binary 拒絕 GPU 標籤均通過。
 - 正式比較的 **72 個 timed GPU proofs**全部 verify；存檔後另以 CPU binary 全部讀回驗證通過。另有每輪 warmup，未計入 72。
 - CUDA compute-sanitizer 2024.3.0.0，對四個連續 N=1024 快照：memcheck **0 errors**，
-  racecheck **0 hazards**，synccheck **0 errors**。記錄在 `results/pipeline/validation/`。
+  racecheck **0 hazards**，synccheck **0 errors**。記錄在 `pipeline/results/validation/`。
 - N=65536 兩版產生的 witness 另做逐位元組比較，並挑一個用 Python 獨立重算完整 root。
 
 | 第 4 項交付 | 狀態 |

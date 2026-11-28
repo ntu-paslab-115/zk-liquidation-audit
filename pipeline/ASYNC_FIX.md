@@ -25,7 +25,7 @@ patch 工具只在內容變更時寫檔，避免無謂重編大型 CUDA template
 
 ## 釋放等待中的 CPU 時間
 
-`prover/pipeline/backend_gpu.go` 在建立 primary context 前設定
+`pipeline/prover/backend_gpu.go` 在建立 primary context 前設定
 `CU_CTX_SCHED_BLOCKING_SYNC`，並讀回 flags 確認設定成功。
 `--cuda-wait sleep` 讓等候 GPU 的 host thread 休眠，把 CPU 留給其他 epochs 的 solver、witness 檢查及 verification。
 這與 `CUDA_LAUNCH_BLOCKING` 不同：前者設定 host 等待方式，後者改變 kernel launch 的同步行為。
@@ -53,7 +53,7 @@ Linux affinity 限制 scheduler、前處理、所有 prover 的所有 OS threads
 source env.sh
 bash pipeline/scripts/build_prover.sh gpu
 export ICI_PREFIX="$PWD/out/icicle-install"
-source prover/env_icicle.sh
+source pipeline/prover/env_icicle.sh
 taskset -c 0-15 python pipeline/run.py out/epochs-1024/*.json --keys out/keys-1024 \
   --backend gpu --prover out/pipeline_prover_gpu --gpus 0 --provers-per-gpu 8 \
   --prover-threads 2 --gpu-safety async --cuda-wait sleep --queue-depth 48 \

@@ -1,0 +1,1 @@
+PASS: exact p-values agree with SciPy; no-effect and incomplete experiments rejected

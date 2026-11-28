@@ -45,7 +45,3 @@ broadcast/*/31337/
 *.ncu-rep
 *.qdrep
 *.sqlite
-
-# Local project specification documents
-/Final_Project.pdf
-/GPU 加速 ZK 清算完整性稽核.pdf

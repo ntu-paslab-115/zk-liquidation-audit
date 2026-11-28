@@ -50,7 +50,7 @@ def main():
               'cpu_affinity':sorted(os.sched_getaffinity(0)),
               'binary_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in [Path(a.prover),Path('build/pipeline/prepare_worker')]},
               'backend_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in Path(os.environ.get('ICI_PREFIX','out/icicle-install')).rglob('*.so')},
-              'source_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in [Path(__file__),Path('pipeline/run.py'),Path('prover/pipeline/main.go')]},
+              'source_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in [Path(__file__),Path('pipeline/run.py'),Path('pipeline/prover/main.go')]},
               'input_sha256':{str(f):hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in a.inputs}}
     (root/'protocol.json').write_text(json.dumps(protocol,indent=2)+'\n')
     runtimes={};blocks=[];telemetry=None
