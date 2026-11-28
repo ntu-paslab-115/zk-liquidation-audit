@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Predeclared sequential baseline vs one/two-GPU pipeline, with fixed CPU budget."""
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -66,12 +67,22 @@ def main():
     if len(os.sched_getaffinity(0)) < 16:
         parser.error('Need at least 16 available CPU threads')
     inherited_mask = os.environ.get('CUDA_VISIBLE_DEVICES')
+    print(json.dumps({'allocation_preflight': {k: os.environ.get(k) for k in
+        ('CUDA_VISIBLE_DEVICES', 'CUDA_DEVICE_ORDER', 'SLURM_JOB_GPUS', 'SLURM_STEP_GPUS', 'ZKLA_SLURM_DEVICE_FILES')}}), flush=True)
     cuda_devices = resolve_devices([0, 1])
     visible = [device['uuid'] for device in cuda_devices]
     os.environ['CUDA_VISIBLE_DEVICES'] = ','.join(visible)
-    device_args = ['--id=' + ','.join(visible)]
-    gpu_info = subprocess.check_output(['nvidia-smi', *device_args,
-        '--query-gpu=index,uuid,name,driver_version,memory.total', '--format=csv,noheader'], text=True)
+    # UUID lookup in nvidia-smi can fail when an unrelated board has an NVML
+    # error. Read valid inventory rows, then use the selected numeric NVML IDs.
+    inventory = subprocess.run(['nvidia-smi',
+        '--query-gpu=index,uuid,name,driver_version,memory.total', '--format=csv,noheader'],
+        capture_output=True, text=True, timeout=10)
+    rows = {row[1].strip(): row for row in csv.reader(inventory.stdout.splitlines())
+            if len(row) == 5 and row[0].strip().isdigit() and row[1].strip().startswith('GPU-')}
+    if not all(device in rows for device in visible):
+        raise RuntimeError('NVML cannot identify every CUDA-selected GPU')
+    gpu_info = '\n'.join(','.join(rows[device]) for device in visible)+'\n'
+    device_args = ['--id=' + ','.join(rows[device][0].strip() for device in visible)]
     busy = subprocess.check_output(['nvidia-smi', *device_args,
         '--query-compute-apps=pid', '--format=csv,noheader'], text=True).strip()
     if busy:
@@ -94,6 +105,7 @@ def main():
         'gpu_info': gpu_info, 'cuda_visible_devices': visible, 'cuda_devices': cuda_devices,
         'inherited_cuda_visible_devices': inherited_mask,
         'slurm_job_gpus': os.environ.get('SLURM_JOB_GPUS'), 'slurm_step_gpus': os.environ.get('SLURM_STEP_GPUS'),
+        'slurm_device_file_mapping': os.environ.get('ZKLA_SLURM_DEVICE_FILES') == '1',
         'cpu_affinity': sorted(os.sched_getaffinity(0)), 'job': os.environ.get('SLURM_JOB_ID'),
         'hostname': os.uname().nodename,
         'source_sha256': {str(p): sha(p) for p in source_paths},

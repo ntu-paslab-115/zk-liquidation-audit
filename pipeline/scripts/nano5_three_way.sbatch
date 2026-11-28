@@ -17,6 +17,7 @@ export CUDA_HOME="$(dirname "$(dirname "$(command -v nvcc)")")"
 export ICI_PREFIX="$PWD/out/icicle-install"
 source prover/env_icicle.sh
 export PYTHONUNBUFFERED=1
+export ZKLA_SLURM_DEVICE_FILES=1
 # 120 allocation seconds cost at most 3.334 SU; leave time for step cleanup.
 timeout --kill-after=3s 112s srun --ntasks=1 "$PWD/.python/bin/python3.12" pipeline/scripts/three_way.py \
   out/epochs-1024/*.json --keys out/keys-1024 --trials 8 --epochs 12 \

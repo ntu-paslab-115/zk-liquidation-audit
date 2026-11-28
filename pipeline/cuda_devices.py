@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Resolve CUDA-visible ordinals in a child process, preserving the allocation mask."""
 import ctypes
+import csv
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,21 @@ import uuid
 def resolve_devices(ordinals):
     env = os.environ.copy()
     env.setdefault('CUDA_DEVICE_ORDER', 'PCI_BUS_ID')
+    allocated = env.get('SLURM_STEP_GPUS') or env.get('SLURM_JOB_GPUS')
+    mask = env.get('CUDA_VISIBLE_DEVICES', '').split(',')
+    # Nano 5 gres.conf assigns File=/dev/nvidia[0-7]. The global Slurm IDs are
+    # device-file minors, while its step-local numeric mask may be renumbered.
+    # Only convert a complete numeric allocation mask; never widen a user subset.
+    if env.get('ZKLA_SLURM_DEVICE_FILES') == '1' and allocated and all(x.isdigit() for x in mask):
+        minors = allocated.split(',')
+        if all(x.isdigit() for x in minors) and len(mask) == len(minors):
+            query = subprocess.run(['nvidia-smi', '--query-gpu=minor_number,uuid', '--format=csv,noheader'],
+                                   capture_output=True, text=True, timeout=10)
+            mapping = {row[0].strip(): row[1].strip() for row in csv.reader(query.stdout.splitlines())
+                       if len(row) == 2 and row[0].strip().isdigit() and row[1].strip().startswith('GPU-')}
+            if not all(minor in mapping for minor in minors):
+                raise RuntimeError('Cannot identify every Slurm-allocated GPU device file')
+            env['CUDA_VISIBLE_DEVICES'] = ','.join(mapping[minor] for minor in minors)
     result = subprocess.run([sys.executable, str(Path(__file__).resolve()), *map(str, ordinals)],
                             env=env, capture_output=True, text=True, timeout=20)
     if result.returncode:
