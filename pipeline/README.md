@@ -4,12 +4,12 @@
 輸入仍為既有 `accounts.json`，產生 gnark 相容的 `witness.bin` 與已驗證的 proof JSON。
 分支：`feature/pipeline`。兩份專案需求 PDF 僅保留於本機，不納入版本控制。
 
-完整分工驗收與實驗結果見 [COMPLETION.md](COMPLETION.md)。最終修補版在 Y 區同機 1→2 GPU、
-固定總 16 CPU threads，達到 **1.790×**（95% CI **1.771–1.809×**，p=0.0078125），雙卡吞吐變異係數約 **1.35%**。
-平行啟動的端到端冷啟動比較為 **1.818×**。最終版 800 份計時 proofs 均重新 CPU 驗證，H100 N=1024 短測試成功。
-已修補常駐 prover 的 CUDA 資源清理缺漏；舊 2.475× 數據僅保留為診斷紀錄。
-目前交付範圍為單卡／雙卡。上述 1.790× 是 **proposed 單卡→雙卡 scaling**；
-同機最終版的單卡循序 baseline 尚未量測，不能將 3.413 epochs/s 當成 baseline。
+完整三配置比較與驗收見 [COMPLETION.md](COMPLETION.md)。正式 proposed 使用固定的四個 proving workers，
+在單卡上交錯處理 epochs，或平均分配到兩張卡；總 prover CPU threads 都是 16。
+RTX 4090 單卡／雙卡 proposed 相對單卡循序 baseline 已分別達到 **2.098×／2.662×** 配對加速。
+Nano 5 H100 的相同比較為 **1.662×／2.485×**。
+平行啟動是三組共用設定，初始化／warmup 排除於正式吞吐計時。
+先前每卡一個 prover 的 scaling 與啟動比較保留於 [歷史紀錄](SCALING_STARTUP_HISTORY.md)。
 
 ## 讀完 1、2、3 後的設計判斷
 
@@ -34,8 +34,8 @@ flowchart LR
   W --> E
   E --> D[pinned D2H + witness.bin]
   D --> Q[bounded epoch queue]
-  Q --> P0[GPU0 prover + verify]
-  Q --> P[GPU1 prover + verify]
+  Q --> P0[GPU0 prover pool + verify]
+  Q --> P[GPU1 prover pool + verify]
 ```
 
 - 每個前處理 worker 只配置一次 device buffer、pinned host buffer、三條 nonblocking stream 與 events。
@@ -44,7 +44,9 @@ flowchart LR
 - 只在交給 Go 前同步完成 event；熱路徑沒有 `cudaMalloc`、`cudaFree` 或 `cudaDeviceSynchronize`。
 - Python 排程讓 epoch t 的前處理與較早 epoch 的證明重疊；每個 epoch 有獨立檔名，future 完成前不覆寫。
 - `--queue-depth` 限制未完成證明數，避免慢速 prover 造成無限排隊。完成的檔案保留供驗證，磁碟使用量仍隨總 epoch 數成長。
-- 預設 `--placement shared`：每張 GPU 各有一個 prover，GPU0 另外負責前處理。1／2 GPU 對應 1／2 個 prover。
+- `--placement shared` 讓 GPU0 同時做前處理與 proving。`--provers-per-gpu` 控制每張卡的 worker 數。
+- 正式 proposed 固定四個 workers：單卡 `--provers-per-gpu 4`；雙卡 `--provers-per-gpu 2`。每個 worker 4 CPU threads。
+- 每個 prover 有自己的 CUDA context、key 與 witness。同卡 workers 可交錯 CPU／GPU 工作；未宣稱不同 contexts 的 kernels 必然同時執行。
 - `--placement dedicated` 保留舊配置：GPU0 專做前處理，其餘 GPU proving；只有一張卡時仍共用。
 - gnark v0.14 的 ICICLE 程式指定程序內 CUDA device 0，因此以獨立程序的 `CUDA_VISIBLE_DEVICES` 指派卡，並尊重既有 Slurm allocation。
 
@@ -70,7 +72,8 @@ python pipeline/scripts/gen_epochs.py --n 1024 --out out/my-epochs
 GOMAXPROCS=8 out/pipeline_prover setup 1024 out/my-keys
 python pipeline/run.py out/my-epochs/*.json --keys out/my-keys \
   --backend gpu --prover out/pipeline_prover_gpu --gpus 0 \
-  --mode pipeline --epochs 12 --out out/my-run
+  --mode pipeline --provers-per-gpu 4 --prover-threads 4 --queue-depth 8 \
+  --epochs 12 --warmup 4 --out out/my-run
 out/pipeline_prover verify out/my-keys out/my-run/epoch-000000.json
 ```
 
@@ -78,8 +81,10 @@ out/pipeline_prover verify out/my-keys out/my-run/epoch-000000.json
 keys 每個 N 建一次，同一比較內所有 worker 共用同一份；worker 常駐並完成 warmup 後才開始計時。
 預設 `--startup parallel` 同時啟動 workers、讀取 keys，並讓不同 prover 平行 warmup；
 `--startup serial` 保留逐一啟動的對照。每個 worker 內的請求仍保持循序，`workers/startup.json` 記錄各階段。
-預設每個 prover `GOMAXPROCS=8`，多卡請配置足夠 CPU，避免 CPU solver 爭搶掩蓋 GPU scaling。
-雙卡推薦 `--gpus 0,1 --placement shared --prover-threads 8 --queue-depth 4`，配置 16 CPU。
+通用 runner 保留每卡 1 worker、每 worker 8 threads 的預設值；正式方案使用上面的明確設定。
+雙卡推薦 `--gpus 0,1 --placement shared --provers-per-gpu 2 --prover-threads 4 --queue-depth 8`，配置 16 CPU。
+建置會套用固定 64 MiB 的裝置預熱及 stream 清理，避免同卡多 prover 各配置半張卡的可用記憶體而互相競爭。
+多 worker 需讀取多份 key、使用較多 host RAM；一次性小批次應連同初始化成本評估。
 `Runtime.batch()` 可在同一組常駐 workers 上處理多批；CLI 的單次 `run.py` 仍只執行一批。
 
 `--backend cpu`：真實 CPU Groth16 + GPU 前處理；`--backend gpu`：真實 ICICLE Groth16 + GPU 前處理；
@@ -92,18 +97,21 @@ proof JSON 是 `gnark-v0.14-bn254-groth16-write-to-v1` 格式，含 `proof_hex` 
 
 ## 公平比較、ablation 與多卡測試
 
-比較本次修改前後的雙卡配置，使用固定批次數與隨機配對順序的腳本：
+正式三配置比較使用固定批次數與隨機順序的腳本：
 
 ```bash
-python pipeline/scripts/paired_benchmark.py out/my-epochs/*.json \
-  --keys out/my-keys --gpus 0,1 --threads 16 --pairs 10 --epochs 12 \
-  --out out/my-paired-comparison
+CUDA_VISIBLE_DEVICES=0,1 python pipeline/scripts/three_way.py out/my-epochs/*.json \
+  --keys out/my-keys --trials 8 --epochs 12 --out out/my-three-way
+python pipeline/scripts/verify_three_way.py out/my-three-way --keys out/my-keys
+python pipeline/scripts/plot_three_way.py out/my-three-way --title 'My workstation'
 ```
 
-此比較固定總 prover threads 為 16，測量 dedicated 的 1 × 16 與 shared 的 2 × 8。
-Workers 只啟動一次；每批 proof 都驗證、兩版 witness 逐位元組比較；未完成全部批次就不產生成功統計。
-統計單位為 batch pair，不能把批內 epochs 當成獨立樣本。輸出包含預先固定的 protocol、逐批結果、CI 和精確配對 p 值。
-Nano 5 對應 `scripts/nano5_optimized.sbatch`，2 GPU / 16 CPU / 3 分鐘，最多 5 SU；需手動確認餘額後提交。
+此比較固定總 prover threads 為 16。Workers 只啟動一次，每批 proof 都驗證、三組 witness 逐位元組比較；
+未完成全部批次就不產生成功統計。統計單位為 batch pair，不把批內 epochs 當成獨立樣本。
+輸出包含事前 protocol、逐批結果、bootstrap CI、精確配對 p 值及三項比較的 Holm 校正。
+Nano 5 對應 `scripts/nano5_three_way.sbatch`，2 GPU / 16 CPU / 32 GB RAM / 3 分鐘，單 job 最多 5 SU。
+只有在配置內進行 CUDA 裝置預檢及測試；該腳本依 Nano 5 的裝置檔配置啟用 UUID 對應。
+`paired_benchmark.py` 與 `nano5_optimized.sbatch` 保留為早期 dedicated/shared 比較，非正式四-worker 方案。
 
 若要比較同一 placement 的 serial/pipeline 排程效果，使用原有腳本：
 
@@ -128,19 +136,19 @@ python pipeline/scripts/plot.py results/pipeline/my-comparison --out results/pip
 
 正式比較應在同一台雙卡機器上，固定 inputs、keys、N、E、queue depth 與總 16 prover threads：
 
-| 配置 | `--gpus` | `--mode` | `--prep-mode` | `--prover-threads` |
-| --- | --- | --- | --- | ---: |
-| 單卡 baseline | `0` | `serial` | `serial` | 16 |
-| 單卡 proposed | `0` | `pipeline` | `overlap` | 16 |
-| 雙卡 proposed | `0,1` | `pipeline` | `overlap` | 8 |
+| 配置 | `--gpus` | `--mode` | `--prep-mode` | `--provers-per-gpu` | `--prover-threads` |
+| --- | --- | --- | --- | ---: | ---: |
+| 單卡 baseline | `0` | `serial` | `serial` | 1 | 16 |
+| 單卡 proposed | `0` | `pipeline` | `overlap` | 4 | 4 |
+| 雙卡 proposed | `0,1` | `pipeline` | `overlap` | 2 | 4 |
 
 三者使用相同的資源清理修補，均採 `--startup parallel` 並在 warmup 後才計算吞吐。
-單卡 baseline→單卡 proposed 衡量流水線本身；單卡 proposed→雙卡 proposed 衡量 GPU scaling。
-最新實測只包含後一項，完整三配置比較仍缺同機 baseline。
+單卡 baseline→單卡 proposed 衡量前處理／epoch 流水線與同卡多 prover 的整體效果；
+單卡 proposed→雙卡 proposed 保持四個 prover 與相同 CPU 配額，衡量 GPU 數量的效果。
 `--startup serial/parallel` 只控制初始化與 warmup，不等同於 `--mode serial/pipeline` 的計時批次排程。
 詳細數字與啟動時間的定義見 [COMPLETION.md](COMPLETION.md)。
 Nano 5 課程規則限制 `ACD115218` / `dev`、每個 job 至多 2 GPU、6 分鐘，禁止 `salloc`。
-`scripts/nano5.sbatch` 已縮限為 2 GPU、1 分 50 秒（最多約 3.06 SU），只執行已編譯的程式。
+正式腳本只執行已編譯的程式，三分鐘包含所有配置的 key 載入與驗證，需查帳務計算實際費用。
 先在登入節點編譯，從本機複製 keys 與 inputs；所有測試必須在 Slurm job 內執行。
 登入與計算節點的 Python 安裝不同，須在共享目錄 `.python` 準備獨立 Python 3.12，並將
 CMake 的 `Python3_EXECUTABLE` 設為該絕對路徑。ICICLE 的 backend 子目錄也必須加入
@@ -176,6 +184,6 @@ worker 錯誤、timeout、證明失敗會停止整批，輸出 `FAILED.txt`，�
 - [CUDA 12.4 Best Practices：pinned memory 與 copy/compute overlap](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-best-practices-guide/index.html#asynchronous-and-overlapping-transfers-with-computation)
 - [CUDA 12.4 Programming Guide：多裝置與 stream/event 的 device 關聯](https://docs.nvidia.com/cuda/archive/12.4.0/cuda-c-programming-guide/index.html#multi-device-system)
 
-最終修補版的雙卡統計、冷啟動、驗收狀態與額度見 [COMPLETION.md](COMPLETION.md)。
+最終修補版的三配置統計、啟動代價、驗收狀態與額度見 [COMPLETION.md](COMPLETION.md)。
 早期診斷紀錄保留於 [RESULTS.md](RESULTS.md)、[NANO5_RESULTS.md](NANO5_RESULTS.md)
 與 [OPTIMIZATION_RESULTS.md](OPTIMIZATION_RESULTS.md)，其中未修補資源清理的倍率不作為最終結論。

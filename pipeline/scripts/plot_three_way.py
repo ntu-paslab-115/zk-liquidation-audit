@@ -61,7 +61,7 @@ def main():
         ax.bar(labels, values, bottom=bottoms, label=label)
         bottoms = [b+v for b,v in zip(bottoms, values)]
     ax.set_ylabel('Mean service time per epoch (ms)')
-    ax.set_title(args.title + ': stages exclude queueing; not batch critical path')
+    ax.set_title(args.title + '\nStages exclude queueing; not batch critical path', fontsize=11)
     ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(root/'stages.png', dpi=180)

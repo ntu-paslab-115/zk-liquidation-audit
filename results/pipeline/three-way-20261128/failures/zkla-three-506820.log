@@ -1,0 +1,19 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+Traceback (most recent call last):
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py", line 164, in <module>
+srun: error: hgpn05: task 0: Exited with exit code 1
+    main()
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py", line 116, in main
+    runtimes[name] = Runtime(runtime_args)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/run.py", line 128, in __init__
+    worker.wait_ready()
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/run.py", line 27, in wait_ready
+    self.ready = self.receive()
+                 ^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/run.py", line 42, in receive
+    raise RuntimeError(f'worker exited unexpectedly; see {self.log_path}')
+RuntimeError: worker exited unexpectedly; see /work/yuhan0916/zkla-pipeline-20261127/out/three-way-506820/2gpu-proposed-workers/prover-1.log

@@ -1,0 +1,40 @@
+{
+  "strategy": "parallel",
+  "load_workers_ms": 26666.165184229612,
+  "warmup_ms": 675.8844442665577,
+  "total_ms": 27342.04962849617,
+  "provers": [
+    {
+      "backend": "gpu",
+      "gomaxprocs": 4,
+      "load_keys_ms": 26650.145931,
+      "ready": true,
+      "solver_tasks": 4,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "gomaxprocs": 4,
+      "load_keys_ms": 26628.790477,
+      "ready": true,
+      "solver_tasks": 4,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "gomaxprocs": 4,
+      "load_keys_ms": 26587.364817,
+      "ready": true,
+      "solver_tasks": 4,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "gomaxprocs": 4,
+      "load_keys_ms": 26427.218259,
+      "ready": true,
+      "solver_tasks": 4,
+      "visible_cpus": 16
+    }
+  ]
+}

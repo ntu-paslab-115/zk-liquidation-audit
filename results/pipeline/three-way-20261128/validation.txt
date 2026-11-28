@@ -1,0 +1,14 @@
+Three-way analysis: Holm adjustment and fixed-block rejection passed.
+Exact paired permutation p-values independently checked against SciPy.
+Device resolution: real single-GPU UUID round-trip passed; out-of-mask ordinal rejected.
+Device mapping regression: device-file minors, explicit subsets, UUID masks, and missing-device rejection passed.
+Parallel startup/failure cleanup regression passed.
+Two N=4 GPU proofs using UUID-selected worker independently CPU verified.
+Multi-prover CPU runtime regression: 24 genuine CPU proofs passed, including reuse and rejection checks.
+Bounded device warmup: 8 same-GPU two-prover smoke proofs independently CPU verified.
+Final RTX 4090 experiment: all 288 timed proofs independently CPU verified; witness bytes equal; statistics recomputed.
+Final Nano 5 experiment: all 288 timed proofs independently CPU verified; witness bytes equal; statistics recomputed.
+Exploratory tuning: 108 single-GPU plus 36 dual-GPU proofs independently CPU verified, excluded from final inference.
+Formal protocol source hashes match local implementation; both platforms use identical inputs and keys.
+Python AST, shell syntax, updated Markdown relative links, and two-column LaTeX compilation passed.
+Final throughput and stage plots visually inspected.

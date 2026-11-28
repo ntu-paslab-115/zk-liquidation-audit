@@ -1,0 +1,8 @@
+355M	/home/yuhan/zkla-three-20261128
+Task deployment removed after all results were downloaded and CPU verified.
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1p2  916G  852G   18G  98% /
+329M	/home/yuhan/zkla-single-opt-20261128
+Single-GPU optimization deployment removed after all results were downloaded and CPU verified.
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1p2  916G  852G   18G  98% /

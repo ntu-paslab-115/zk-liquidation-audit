@@ -1,0 +1,27 @@
+{
+  "Preparation": {
+    "1gpu-baseline": 3.3045374479166667,
+    "1gpu-proposed": 3.1949850625,
+    "2gpu-proposed": 3.061453729166667
+  },
+  "Witness load/check": {
+    "1gpu-baseline": 13.202525072916666,
+    "1gpu-proposed": 14.046261541666667,
+    "2gpu-proposed": 13.14774225
+  },
+  "Prove": {
+    "1gpu-baseline": 286.957984,
+    "1gpu-proposed": 285.78114572916667,
+    "2gpu-proposed": 313.91921507291664
+  },
+  "Verify": {
+    "1gpu-baseline": 1.03756321875,
+    "1gpu-proposed": 1.0263723125,
+    "2gpu-proposed": 0.911863125
+  },
+  "Write": {
+    "1gpu-baseline": 0.23879977083333334,
+    "1gpu-proposed": 0.2334264375,
+    "2gpu-proposed": 0.14489652083333332
+  }
+}

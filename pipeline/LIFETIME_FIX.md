@@ -38,3 +38,28 @@ python pipeline/scripts/analyze_lifetimes.py out/before.sqlite out/prove-profile
 
 API 數量包含初始化和程序結束時仍存在的資源，不能單靠總數宣稱 memory-sanitizer 檢查通過。
 應同時檢查長批次吞吐、GPU/host 記憶體、所有 proofs 的獨立驗證，以及本模組原有測試。
+
+## 同卡多 prover 的初始化配置競爭
+
+後續單卡優化把不同 epochs 分配給同一 GPU 的多個 proving processes。
+原本 `device.go` 呼叫的 `WarmUpDevice` 會取得當下 free memory，配置其中一半再非同步釋放。
+多個程序同時讀到相近的 free memory 時，這些配置會競爭 VRAM；本機與 RTX 4090 的測試均出現
+`EIcicleError.AllocationFailed`，尚未開始正式計時。
+
+Go overlay 現在也修補固定版本 `device.go`：預熱配置固定 **64 MiB**，檢查釋放結果，
+同步並銷毀 warmup stream，等待預熱完成才返回。正式 proof warmup 仍在計時前執行，
+會真正走過所需的 MSM／NTT 工作集；初始化配置上限不限制正式 proof 的記憶體。
+baseline 與 proposed 都使用相同修補。沒有改動 witness 檢查、circuit 或證明算法。
+
+## Slurm 的裝置編號
+
+Nano 5 實際記錄曾同時出現 step-local `CUDA_VISIBLE_DEVICES=0,1` 與
+global `SLURM_STEP_GPUS=4,6`。本機 `pipeline/cuda_devices.py` 在獨立程序中確認 CUDA 裝置可初始化，
+再以 UUID 綁定每個 prover。Nano 5 腳本明確設定 `ZKLA_SLURM_DEVICE_FILES=1`，依該叢集
+`gres.conf` 的 `/dev/nvidia[0-7]` 配置，使用 NVML XML 的 minor number 對應配發的裝置檔。
+不會擴大使用者明確縮小的 device mask；查不到任一已配發裝置就停止。
+使用 XML 是因為目前 `nvidia-smi --query-gpu` 不支援 `minor_number` 欄位。
+
+[Slurm GRES 文件](https://slurm.schedmd.com/gres.html) 說明 cgroup 內外編號可能不同，
+[CUDA 環境變數文件](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html)
+說明 UUID 可用於 `CUDA_VISIBLE_DEVICES`。其他 Slurm 安裝若沒有相同的裝置檔配置，不能直接套用 Nano 5 的轉換選項。

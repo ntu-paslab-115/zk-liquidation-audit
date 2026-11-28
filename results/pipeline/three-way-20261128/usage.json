@@ -1,0 +1,45 @@
+{
+  "jobs": [
+    {
+      "JobIDRaw": "506820",
+      "State": "FAILED",
+      "ElapsedRaw": "32",
+      "NodeList": "hgpn05"
+    },
+    {
+      "JobIDRaw": "506835",
+      "State": "FAILED",
+      "ElapsedRaw": "2",
+      "NodeList": "hgpn05"
+    },
+    {
+      "JobIDRaw": "506852",
+      "State": "FAILED",
+      "ElapsedRaw": "1",
+      "NodeList": "hgpn03"
+    },
+    {
+      "JobIDRaw": "506876",
+      "State": "FAILED",
+      "ElapsedRaw": "115",
+      "NodeList": "hgpn19"
+    },
+    {
+      "JobIDRaw": "506885",
+      "State": "COMPLETED",
+      "ElapsedRaw": "142",
+      "NodeList": "hgpn19"
+    }
+  ],
+  "allocated_gpu_count": 2,
+  "allocated_seconds": 292,
+  "this_turn_su": 8.11111111111111,
+  "prior_su": 12.555555555555555,
+  "total_su": 20.666666666666664,
+  "estimated_remaining_su": 206.73333333333335,
+  "official_wallet_available": false,
+  "initial_budget_su": 5,
+  "revised_budget_su": 9.166666666666666,
+  "revision_reason": "Expanded single-GPU optimization required four provers per proposed configuration; last full validation needed a 3-minute job after the 112-second run timed out. Revised bound announced before submission.",
+  "accounting_basis": "root-job ElapsedRaw, including failures; job steps are not added again"
+}

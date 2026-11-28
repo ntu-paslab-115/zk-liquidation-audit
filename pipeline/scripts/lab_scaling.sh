@@ -6,10 +6,9 @@ cd "$(dirname "$0")/../.."
 source env.sh
 export ICI_PREFIX="$PWD/out/icicle-install"
 source prover/env_icicle.sh
-# Limit both the workload and availability checks to the selected pair.
+# The driver resolves CUDA UUIDs and checks only the selected pair for active jobs.
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1}"
-lab_busy=$(nvidia-smi --id="$CUDA_VISIBLE_DEVICES" --query-compute-apps=pid --format=csv,noheader)
-if [[ -n "$lab_busy" ]]; then echo 'GPU compute processes are active; choose an idle authorized allocation.' >&2; exit 1; fi
-python pipeline/scripts/scaling.py out/epochs-1024/*.json --keys out/keys-1024 \
-  --counts 1,2 --total-threads 16 --trials 8 --epochs 24 --out "$1"
-python pipeline/scripts/plot_scaling.py "$1"
+python pipeline/scripts/three_way.py out/epochs-1024/*.json --keys out/keys-1024 \
+  --trials 8 --epochs 12 --out "$1"
+python pipeline/scripts/verify_three_way.py "$1" --keys out/keys-1024
+python pipeline/scripts/plot_three_way.py "$1" --title 'Lab workstation'
