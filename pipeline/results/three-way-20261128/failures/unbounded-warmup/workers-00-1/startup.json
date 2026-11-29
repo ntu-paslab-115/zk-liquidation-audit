@@ -1,0 +1,16 @@
+{
+  "strategy": "parallel",
+  "load_workers_ms": 4996.2843814864755,
+  "warmup_ms": 1582.4886448681355,
+  "total_ms": 6578.773026354611,
+  "provers": [
+    {
+      "backend": "gpu",
+      "gomaxprocs": 16,
+      "load_keys_ms": 4988.599817,
+      "ready": true,
+      "solver_tasks": 16,
+      "visible_cpus": 64
+    }
+  ]
+}

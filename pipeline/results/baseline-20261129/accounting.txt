@@ -1,0 +1,5 @@
+JobID|State|ElapsedRaw|AllocTRES|ExitCode|NodeList
+507537|COMPLETED|328|billing=16,cpu=16,gres/gpu=2,mem=80G,node=1|0:0|hgpn04
+507537.batch|COMPLETED|328|cpu=16,gres/gpu=2,mem=80G,node=1|0:0|hgpn04
+507537.extern|COMPLETED|328|billing=16,cpu=16,gres/gpu=2,mem=80G,node=1|0:0|hgpn04
+507537.0|COMPLETED|328|cpu=16,gres/gpu=2,mem=80G,node=1|0:0|hgpn04

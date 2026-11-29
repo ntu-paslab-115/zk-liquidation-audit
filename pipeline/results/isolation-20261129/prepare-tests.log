@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /home/yuhan/pp/zk-liquidation-audit/build/pipeline
+Test project /home/yuhan/pp/zk-liquidation-audit/build/pipeline
+    Start 1: pipeline.prepare
+1/1 Test #1: pipeline.prepare .................   Passed    3.08 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.08 sec

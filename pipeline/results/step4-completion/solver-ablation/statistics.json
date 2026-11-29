@@ -1,0 +1,24 @@
+{
+  "pairs": 8,
+  "geometric_mean_speedup": 1.0248990356939651,
+  "paired_percentile_bootstrap_95ci": [
+    1.0108246782909192,
+    1.0379829403823218
+  ],
+  "bootstrap_resamples": 50000,
+  "exact_paired_permutation_two_sided_p": 0.03125,
+  "per_pair_speedups": [
+    1.0466188526659814,
+    1.0449428365338724,
+    1.0181215446077003,
+    1.0273554538211984,
+    0.9941216570970886,
+    0.995107520590823,
+    1.0320407222710233,
+    1.0424154836720365
+  ],
+  "baseline_epochs_s_median": 2.876453834723178,
+  "optimized_epochs_s_median": 2.908424673342262,
+  "meets_predeclared_criterion": false,
+  "verified_proofs": 128
+}

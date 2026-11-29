@@ -1,0 +1,167 @@
+{
+  "configs": {
+    "1gpu-baseline": {
+      "gpus": "0",
+      "mode": "serial",
+      "prep": "serial",
+      "threads": 16,
+      "provers_per_gpu": 1
+    },
+    "1gpu-proposed": {
+      "gpus": "0",
+      "mode": "pipeline",
+      "prep": "overlap",
+      "threads": 4,
+      "provers_per_gpu": 4
+    },
+    "2gpu-proposed": {
+      "gpus": "0,1",
+      "mode": "pipeline",
+      "prep": "overlap",
+      "threads": 4,
+      "provers_per_gpu": 2
+    }
+  },
+  "comparisons": {
+    "single_pipeline": [
+      "1gpu-baseline",
+      "1gpu-proposed"
+    ],
+    "gpu_scaling": [
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ],
+    "full_method": [
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ]
+  },
+  "trials": 8,
+  "epochs": 12,
+  "seed": 20261128,
+  "orders": [
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ],
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    [
+      "2gpu-proposed",
+      "1gpu-proposed",
+      "1gpu-baseline"
+    ],
+    [
+      "2gpu-proposed",
+      "1gpu-proposed",
+      "1gpu-baseline"
+    ],
+    [
+      "1gpu-proposed",
+      "2gpu-proposed",
+      "1gpu-baseline"
+    ],
+    [
+      "2gpu-proposed",
+      "1gpu-baseline",
+      "1gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ]
+  ],
+  "total_prover_threads": 16,
+  "startup": "parallel",
+  "warmup": 4,
+  "queue_depth": 8,
+  "method": "four concurrent epoch provers share one GPU or distribute evenly across two GPUs; all configurations use bounded device warmup and identical lifetime fixes",
+  "criterion": "all fixed blocks; exact paired two-sided p with Holm adjustment across 3 comparisons < .05; 95% bootstrap lower bound > 1; practical threshold > 1.05",
+  "stability": "descriptive: geometric mean throughput second half / first half within [0.95,1.05]",
+  "metric": "verified epochs / batch wall time; startup and warmup excluded; I/O, validation, fill/drain included",
+  "scope": "same-node comparison; all runtimes resident; no interim significance checks or added blocks",
+  "gpu_info": "0, GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1, NVIDIA H100 80GB HBM3, 550.127.08, 81559 MiB\n1, GPU-93cd55ee-0c23-ddca-1a1d-db47471e7a20, NVIDIA H100 80GB HBM3, 550.127.08, 81559 MiB\n",
+  "cuda_visible_devices": [
+    "GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1",
+    "GPU-93cd55ee-0c23-ddca-1a1d-db47471e7a20"
+  ],
+  "cuda_devices": [
+    {
+      "ordinal": 0,
+      "uuid": "GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1",
+      "name": "NVIDIA H100 80GB HBM3"
+    },
+    {
+      "ordinal": 1,
+      "uuid": "GPU-93cd55ee-0c23-ddca-1a1d-db47471e7a20",
+      "name": "NVIDIA H100 80GB HBM3"
+    }
+  ],
+  "inherited_cuda_visible_devices": "0,1",
+  "slurm_job_gpus": "4,6",
+  "slurm_step_gpus": "4,6",
+  "slurm_device_file_mapping": true,
+  "cpu_affinity": [
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    70,
+    71,
+    84,
+    85
+  ],
+  "job": "506876",
+  "hostname": "hgpn19",
+  "source_sha256": {
+    "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py": "68fbc14e58d3c14ca6058595913e3ae03d3c68d1d22584566c36b029db0c2bf8",
+    "pipeline/run.py": "0ed7222f7883e696b51bad77b824e2e17fd83d2740e1279905d626ccbcb22756",
+    "pipeline/cuda_devices.py": "f4c898bc1c7ae5812b4fef0c505ad219b20bcfc2078cab925a004e6823088018",
+    "prover/pipeline/main.go": "71616c86e9d530535c3dfa48389b3f3d63e85497c08bd0a90fcf3a66595e8ef8",
+    "pipeline/scripts/paired_benchmark.py": "062a7c3294c971c8b2c2e59dbfd16bfa1f8952aaf394ced3ea3902d6f5778869",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/patch_icicle_lifetimes.py": "94da4c97f0f705084dec8ad7b995b5b99e278a5ae3b6df4d8ccf1fd15354df03"
+  },
+  "binary_sha256": {
+    "out/pipeline_prover_gpu": "3eb1b846cf35491e50f6c792ceb7f9d54c939cd6ec3979fc358bbed176a84576",
+    "build/pipeline/prepare_worker": "ed2f83b99026d393b0752d735513afc2383639c51a6c5a3bc6db6612e7f1beba"
+  },
+  "backend_sha256": {
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_device.so": "73f801d725652cf6b9053b5223ea003a7f721c547e7f49f1d3b3780cf62e8a70",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_field_bn254.so": "1d922ec53b5c77e40a5c80d11f6806beceba7126c2b8941ece436776761ab767",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_curve_bn254.so": "fb529c07acdcc55ea17e37a1d6c6411227fb5c6168936729d1d53c28a2585f8c",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/cuda/libicicle_backend_cuda_device.so": "910a82f59a5202abff4683323eeeb40d4d02443f5df4c9b195a18d4658cadde0",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_curve_bn254.so": "5c3efd385206fb07921a00099b131dc72ca2f7a11c9863acbea18a73c1407a4a",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_field_bn254.so": "130bd0046ebd220e9021c4703249be6e5bfeb3bd74e8e1d428767e7acf223725"
+  },
+  "input_sha256": {
+    "out/epochs-1024/accounts-0000.json": "5c2479a4668255a7de33ef7a074626755a69536b4aac7b64b771b3dbbd79f3d6",
+    "out/epochs-1024/accounts-0001.json": "40144d54530f8e61c90ad30ce4dc6d7bbcd387890e84dd14ff37ea6f35cec012",
+    "out/epochs-1024/accounts-0002.json": "49b91f25f534dcebf33b44bf5f5986864a12c3b0277c104121dd98aa24440ba7",
+    "out/epochs-1024/accounts-0003.json": "391349d005348224ec1616a89ad5a63e8d13273cdba64e20e06dad6448b22587"
+  },
+  "key_sha256": {
+    "circuit.bin": "318889bf53a2ef2d9e1f37c720716ad173b12c7c0fb13aa214914736398f7b7a",
+    "pk.bin": "4e5f8093422a833b5d4f8a09cba2bbb6fe94fed4a4aee25c6feb06f5ec6f5f59",
+    "n.txt": "e39eef82f61b21e2e7f762fcc4307358f165757f2e77ec855d6992f7e0191932",
+    "vk.bin": "3812913769298362ff876659a1246d46ebd7e25315847b0e7f1feab680581265"
+  }
+}

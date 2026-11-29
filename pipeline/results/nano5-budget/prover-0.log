@@ -1,0 +1,369 @@
+[INFO] ICICLE backend loaded from $ICICLE_BACKEND_INSTALL_DIR=/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend
+[ERROR] eIcicleError::INVALID_DEVICE : by: execute at: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-src/include/icicle/dispatcher.h:47 error: g2_affine_convert_montgomery operation not supported on device CUDA
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  eIcicleError::INVALID_DEVICE : by: execute at: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-src/include/icicle/dispatcher.h:47 error: g2_affine_convert_montgomery operation not supported on device CUDA
+SIGABRT: abort
+PC=0x1469b4ca252f m=4 sigcode=18446744073709551610
+signal arrived during cgo execution
+
+goroutine 138 gp=0xc01358ac40 m=4 mp=0xc00006d808 [syscall, locked to thread]:
+runtime.cgocall(0xa1a000, 0xc000069e50)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc000069e28 sp=0xc000069df0 pc=0x47032b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/g2._Cfunc_bn254_g2_affine_convert_montgomery(0x1466f2000000, 0x96806, 0x0, 0xc000069ea8, 0x1466f2000000)
+	_cgo_gotypes.go:74 +0x46 fp=0xc000069e50 sp=0xc000069e28 pc=0x9224c6
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/g2.convertG2AffinePointsMontgomery.func1(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/g2/curve.go:174
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/g2.convertG2AffinePointsMontgomery({0xbbad20?, 0xc0001a0000?}, 0x0)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/g2/curve.go:174 +0x146 fp=0xc000069f08 sp=0xc000069e50 pc=0x922dc6
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/g2.G2AffineFromMontgomery(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/g2/curve.go:184
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers.func7({0xc00017e050?, 0x1ff90914d9689b01?, 0x25a04?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:147 +0x87 fp=0xc000069f68 sp=0xc000069f08 pc=0x925367
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90 fp=0xc000069fc8 sp=0xc000069f68 pc=0x9202b0
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:101 +0x24 fp=0xc000069fe0 sp=0xc000069fc8 pc=0x9201e4
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000069fe8 sp=0xc000069fe0 pc=0x479961
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9
+
+goroutine 1 gp=0xc000002380 m=nil [chan receive]:
+runtime.gopark(0xc00006d808?, 0xc00015c180?, 0x60?, 0xb0?, 0x470d39?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc0001bb020 sp=0xc0001bb000 pc=0x472a0e
+runtime.chanrecv(0xc00009c1c0, 0x0, 0x1)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/chan.go:664 +0x445 fp=0xc0001bb098 sp=0xc0001bb020 pc=0x412785
+runtime.chanrecv1(0xc00017e050?, 0xc00015c168?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/chan.go:506 +0x12 fp=0xc0001bb0c0 sp=0xc0001bb098 pc=0x412312
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers(0xc000004808, 0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:171 +0xa4e fp=0xc0001bb2b0 sp=0xc0001bb0c0 pc=0x9250ae
+github.com/consensys/gnark/backend/groth16/bn254/icicle.Prove(0xc000218008, 0xc000004808, {0xbbba18, 0xc0001a00a8}, {0xc00021c008, 0x1, 0x1})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:253 +0x7fa fp=0xc0001bb830 sp=0xc0001bb2b0 pc=0x9273da
+github.com/consensys/gnark/backend/groth16.Prove({0xbc10e0?, 0xc000218008?}, {0xbbc2a0?, 0xc000004808?}, {0xbbba18?, 0xc0001a00a8?}, {0xc00021c008?, 0x1?, 0x10?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/groth16.go:191 +0x225 fp=0xc0001bb878 sp=0xc0001bb830 pc=0x9c9e85
+main.main()
+	/work/yuhan0916/zkla-pipeline-20261127/prover/pipeline/main.go:149 +0xe1e fp=0xc0001bbf50 sp=0xc0001bb878 pc=0x9fad5e
+runtime.main()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:283 +0x28b fp=0xc0001bbfe0 sp=0xc0001bbf50 pc=0x440f6b
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc0001bbfe8 sp=0xc0001bbfe0 pc=0x479961
+
+goroutine 2 gp=0xc000002e00 m=nil [force gc (idle)]:
+runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc000066fa8 sp=0xc000066f88 pc=0x472a0e
+runtime.goparkunlock(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:441
+runtime.forcegchelper()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:348 +0xb3 fp=0xc000066fe0 sp=0xc000066fa8 pc=0x4412b3
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000066fe8 sp=0xc000066fe0 pc=0x479961
+created by runtime.init.7 in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:336 +0x1a
+
+goroutine 3 gp=0xc000003340 m=nil [GC sweep wait]:
+runtime.gopark(0x1?, 0x0?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc000067780 sp=0xc000067760 pc=0x472a0e
+runtime.goparkunlock(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:441
+runtime.bgsweep(0xc00002e180)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgcsweep.go:316 +0xdf fp=0xc0000677c8 sp=0xc000067780 pc=0x42c71f
+runtime.gcenable.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:204 +0x25 fp=0xc0000677e0 sp=0xc0000677c8 pc=0x420da5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc0000677e8 sp=0xc0000677e0 pc=0x479961
+created by runtime.gcenable in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:204 +0x66
+
+goroutine 4 gp=0xc000003500 m=nil [GC scavenge wait]:
+runtime.gopark(0x10000?, 0xbb0c88?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc000067f78 sp=0xc000067f58 pc=0x472a0e
+runtime.goparkunlock(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:441
+runtime.(*scavengerState).park(0x113bf40)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgcscavenge.go:425 +0x49 fp=0xc000067fa8 sp=0xc000067f78 pc=0x42a189
+runtime.bgscavenge(0xc00002e180)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgcscavenge.go:658 +0x59 fp=0xc000067fc8 sp=0xc000067fa8 pc=0x42a719
+runtime.gcenable.gowrap2()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:205 +0x25 fp=0xc000067fe0 sp=0xc000067fc8 pc=0x420d45
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000067fe8 sp=0xc000067fe0 pc=0x479961
+created by runtime.gcenable in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:205 +0xa5
+
+goroutine 5 gp=0xc000003dc0 m=nil [finalizer wait]:
+runtime.gopark(0x1b8?, 0xc000002380?, 0x1?, 0x23?, 0xc000066688?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc000066630 sp=0xc000066610 pc=0x472a0e
+runtime.runfinq()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mfinal.go:196 +0x107 fp=0xc0000667e0 sp=0xc000066630 pc=0x41fd67
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc0000667e8 sp=0xc0000667e0 pc=0x479961
+created by runtime.createfing in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mfinal.go:166 +0x3d
+
+goroutine 6 gp=0xc00019e000 m=nil [chan receive]:
+runtime.gopark(0xc00019c280?, 0xc00015c018?, 0x60?, 0x87?, 0x535f88?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc000068718 sp=0xc0000686f8 pc=0x472a0e
+runtime.chanrecv(0xc00009d650, 0x0, 0x1)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/chan.go:664 +0x445 fp=0xc000068790 sp=0xc000068718 pc=0x412785
+runtime.chanrecv1(0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/chan.go:506 +0x12 fp=0xc0000687b8 sp=0xc000068790 pc=0x412312
+runtime.unique_runtime_registerUniqueMapCleanup.func2(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1796
+runtime.unique_runtime_registerUniqueMapCleanup.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1799 +0x2f fp=0xc0000687e0 sp=0xc0000687b8 pc=0x423cef
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc0000687e8 sp=0xc0000687e0 pc=0x479961
+created by unique.runtime_registerUniqueMapCleanup in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1794 +0x79
+
+goroutine 18 gp=0xc00019e1c0 m=nil [GC worker (idle)]:
+runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0xc0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc000068f38 sp=0xc000068f18 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc000068fc8 sp=0xc000068f38 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc000068fe0 sp=0xc000068fc8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000068fe8 sp=0xc000068fe0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 19 gp=0xc000202380 m=nil [GC worker (idle)]:
+runtime.gopark(0x11619a0?, 0x1?, 0x30?, 0x91?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc00022a738 sp=0xc00022a718 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc00022a7c8 sp=0xc00022a738 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc00022a7e0 sp=0xc00022a7c8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc00022a7e8 sp=0xc00022a7e0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 20 gp=0xc000202540 m=nil [GC worker (idle)]:
+runtime.gopark(0x24d0e10f31323e?, 0x3?, 0x6a?, 0xd?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc00022af38 sp=0xc00022af18 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc00022afc8 sp=0xc00022af38 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc00022afe0 sp=0xc00022afc8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc00022afe8 sp=0xc00022afe0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 21 gp=0xc000202700 m=nil [GC worker (idle)]:
+runtime.gopark(0x24d0e10f313342?, 0x0?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc00022b738 sp=0xc00022b718 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc00022b7c8 sp=0xc00022b738 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc00022b7e0 sp=0xc00022b7c8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc00022b7e8 sp=0xc00022b7e0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 22 gp=0xc0002028c0 m=nil [GC worker (idle)]:
+runtime.gopark(0x24d0e10f312bea?, 0x0?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc00022bf38 sp=0xc00022bf18 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc00022bfc8 sp=0xc00022bf38 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc00022bfe0 sp=0xc00022bfc8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc00022bfe8 sp=0xc00022bfe0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 23 gp=0xc000202a80 m=nil [GC worker (idle)]:
+runtime.gopark(0x24d0e10f3132fa?, 0x0?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc00022c738 sp=0xc00022c718 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc00022c7c8 sp=0xc00022c738 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc00022c7e0 sp=0xc00022c7c8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc00022c7e8 sp=0xc00022c7e0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 24 gp=0xc000202c40 m=nil [GC worker (idle)]:
+runtime.gopark(0x24d0de1c1108f2?, 0x0?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc00022cf38 sp=0xc00022cf18 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc00022cfc8 sp=0xc00022cf38 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc00022cfe0 sp=0xc00022cfc8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc00022cfe8 sp=0xc00022cfe0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 25 gp=0xc000202e00 m=nil [GC worker (idle)]:
+runtime.gopark(0x24d0e10f3131e1?, 0x0?, 0x0?, 0x0?, 0x0?)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/proc.go:435 +0xce fp=0xc00022d738 sp=0xc00022d718 pc=0x472a0e
+runtime.gcBgMarkWorker(0xc000220000)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1423 +0xe9 fp=0xc00022d7c8 sp=0xc00022d738 pc=0x423009
+runtime.gcBgMarkStartWorkers.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x25 fp=0xc00022d7e0 sp=0xc00022d7c8 pc=0x422ee5
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc00022d7e8 sp=0xc00022d7e0 pc=0x479961
+created by runtime.gcBgMarkStartWorkers in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/mgc.go:1339 +0x105
+
+goroutine 134 gp=0xc000102700 m=0 mp=0x113da40 [syscall, locked to thread]:
+runtime.cgocall(0xa19a90, 0xc000063eb0)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc000063e88 sp=0xc000063e50 pc=0x47032b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime._Cfunc_icicle_copy_to_device(0x1466ea000000, 0xc0156dc000, 0x2d6f140)
+	_cgo_gotypes.go:106 +0x46[ERROR] eIcicleError::INVALID_DEVICE : by: execute at: /work/yuhan0916/zkla-pipeline-20261127/out/icicle-src/include/icicle/dispatcher.h:47 error: affine_convert_montgomery operation not supported on device CUDA fp=
+0xc000063eb0 sp=0xc000063e88 pc=0x91f026
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.CopyToDevice.func1(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.goterminate called recursively
+:78
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.CopyToDevice(0x1466ea000000, 0xc0156dc000, 0x2d6f140)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.go:78 +0x68 fp=0xc000063ee0 sp=0xc000063eb0 pc=0x91fde8
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/core.HostSlice[...].CopyToDevice(0xc000063f58, 0xc0242aa020, 0x50?)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/core/slice.go:209 +0x7b fp=0xc000063f08 sp=0xc000063ee0 pc=0x92f41b
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers.func3({0xc00017e050?, 0x100001?, 0x54a86?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:104 +0x58 fp=0xc000063f68 sp=0xc000063f08 pc=0x925bb8
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90 fp=0xc000063fc8 sp=0xc000063f68 pc=0x9202b0
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:101 +0x24 fp=0xc000063fe0 sp=0xc000063fc8 pc=0x9201e4
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000063fe8 sp=0xc000063fe0 pc=0x479961
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9
+
+goroutine 133 gp=0xc000103340 m=10 mp=0xc000101008 [syscall, locked to thread]:
+runtime.cgocall(0xa1a280, 0xc000065ea8)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc000065e80 sp=0xc000065e48 pc=0x47032b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/ntt._Cfunc_bn254_ntt_init_domain(0xc000065ec8, 0xc000065f28)
+	_cgo_gotypes.go:94 +0x46 fp=0xc000065ea8 sp=0xc000065e80 pc=0x923b06
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/ntt.InitDomain.func1(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/ntt/ntt.go:50
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254/ntt.InitDomain({{0xfcd0b523, 0xb2c87885, 0xca5a5ce3, 0x58f50577, 0x8598fc8c, 0x4222150e, 0xae2bdd1a, 0x1ded8980}}, {0x0, 0x0, ...})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/ntt/ntt.go:50 +0x9a fp=0xc000065f08 sp=0xc000065ea8 pc=0x923c3a
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers.func2({0xc00017e050?, 0x10011e001?, 0x5e106?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:92 +0x3b fp=0xc000065f68 sp=0xc000065f08 pc=0x925dbb
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90 fp=0xc000065fc8 sp=0xc000065f68 pc=0x9202b0
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:101 +0x24 fp=0xc000065fe0 sp=0xc000065fc8 pc=0x9201e4
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000065fe8 sp=0xc000065fe0 pc=0x479961
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9
+
+goroutine 137 gp=0xc000103880 m=11 mp=0xc000200808 [syscall, locked to thread]:
+runtime.cgocall(0xa19a90, 0xc0000626b0)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc000062688 sp=0xc000062650 pc=0x47032b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime._Cfunc_icicle_copy_to_device(0x1466ee000000, 0xc01844c000, 0x3ffffc0)
+	_cgo_gotypes.go:106 +0x46 fp=0xc0000626b0 sp=0xc000062688 pc=0x91f026
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.CopyToDevice.func1(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.go:78
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.CopyToDevice(0x1466ee000000, 0xc01844c000, 0x3ffffc0)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.go:78 +0x68 fp=0xc0000626e0 sp=0xc0000626b0 pc=0x91fde8
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/core.HostSlice[...].CopyToDevice(0xc000062758, 0xc0242aa068, 0x50?)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/core/slice.go:209 +0x7b fp=0xc000062708 sp=0xc0000626e0 pc=0x92f41b
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers.func6({0xc00017e050?, 0x11368c001?, 0x2f085?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:134 +0x58 fp=0xc000062768 sp=0xc000062708 pc=0x925558
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90 fp=0xc0000627c8 sp=0xc000062768 pc=0x9202b0
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:101 +0x24 fp=0xc0000627e0 sp=0xc0000627c8 pc=0x9201e4
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc0000627e8 sp=0xc0000627e0 pc=0x479961
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9
+
+goroutine 135 gp=0xc000103a40 m=5 mp=0xc000100008 [syscall, locked to thread]:
+runtime.cgocall(0xa19e60, 0xc000064650)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc000064628 sp=0xc0000645f0 pc=0x47032b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254._Cfunc_bn254_affine_convert_montgomery(0x1466fa000000, 0x96806, 0x0, 0xc0000646a8, 0x1466fa000000)
+	_cgo_gotypes.go:89 +0x46 fp=0xc000064650 sp=0xc000064628 pc=0x921286
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254.convertAffinePointsMontgomery.func1(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/curve.go:174
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254.convertAffinePointsMontgomery({0xbbad20?, 0xc000010018?}, 0x0)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/curve.go:174 +0x146 fp=0xc000064708 sp=0xc000064650 pc=0x921ba6
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/curves/bn254.AffineFromMontgomery(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/curves/bn254/curve.go:184
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers.func4({0xc00017e050?, 0xc00011e001?, 0x67786?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:115 +0x87 fp=0xc000064768 sp=0xc000064708 pc=0x9259c7
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90 fp=0xc0000647c8 sp=0xc000064768 pc=0x9202b0
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:101 +0x24 fp=0xc0000647e0 sp=0xc0000647c8 pc=0x9201e4
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc0000647e8 sp=0xc0000647e0 pc=0x479961
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9
+
+goroutine 136 gp=0xc00019f340 m=3 mp=0xc00006d008 [syscall, locked to thread]:
+runtime.cgocall(0xa19bf0, 0xc000062e88)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc000062e60 sp=0xc000062e28 pc=0x47032b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime._Cfunc_icicle_malloc(0xc000230000, 0x2dbf180)
+	_cgo_gotypes.go:365 +0x46 fp=0xc000062e88 sp=0xc000062e60 pc=0x91f5c6
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.Malloc.func1(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.go:17
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.Malloc(0x2dbf180)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.go:17 +0x7d fp=0xc000062ec0 sp=0xc000062e88 pc=0x91fb5d
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/core.(*DeviceSlice).Malloc(0xc0242aa050, 0x0?, 0xb6fc6)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/core/slice.go:121 +0x29 fp=0xc000062ee0 sp=0xc000062ec0 pc=0x920a89
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/core.HostSlice[...].CopyToDevice(0xc000062f58, 0xc0242aa050, 0x50?)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/core/slice.go:202 +0x38 fp=0xc000062f08 sp=0xc000062ee0 pc=0x92f3d8
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers.func5({0xc00017e050?, 0x67b401?, 0x41d86?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:124 +0x58 fp=0xc000062f68 sp=0xc000062f08 pc=0x925778
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90 fp=0xc000062fc8 sp=0xc000062f68 pc=0x9202b0
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:101 +0x24 fp=0xc000062fe0 sp=0xc000062fc8 pc=0x9201e4
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000062fe8 sp=0xc000062fe0 pc=0x479961
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9
+
+goroutine 132 gp=0xc00014a1c0 m=7 mp=0xc000200008 [syscall, locked to thread]:
+runtime.cgocall(0xa19a90, 0xc000228eb0)
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/cgocall.go:167 +0x4b fp=0xc000228e88 sp=0xc000228e50 pc=0x47032b
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime._Cfunc_icicle_copy_to_device(0x1466f8000000, 0xc0268b8000, 0x2000000)
+	_cgo_gotypes.go:106 +0x46 fp=0xc000228eb0 sp=0xc000228e88 pc=0x91f026
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.CopyToDevice.func1(...)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.go:78
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.CopyToDevice(0x1466f8000000, 0xc0268b8000, 0x2000000)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/memory.go:78 +0x68 fp=0xc000228ee0 sp=0xc000228eb0 pc=0x91fde8
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/core.HostSlice[...].CopyToDevice(0xc000228f58, 0xc0242aa098, 0x50?)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/core/slice.go:209 +0x7b fp=0xc000228f08 sp=0xc000228ee0 pc=0x92f09b
+github.com/consensys/gnark/backend/groth16/bn254/icicle.(*ProvingKey).setupDevicePointers.func1({0xc00017e050?, 0x1?, 0x7cf19?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:76 +0x52 fp=0xc000228f68 sp=0xc000228f08 pc=0x925f92
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00017e050)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90 fp=0xc000228fc8 sp=0xc000228f68 pc=0x9202b0
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.gowrap1()
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:101 +0x24 fp=0xc000228fe0 sp=0xc000228fc8 pc=0x9201e4
+runtime.goexit({})
+	/work/yuhan0916/zkla-pipeline-20261127/.go/src/runtime/asm_amd64.s:1700 +0x1 fp=0xc000228fe8 sp=0xc000228fe0 pc=0x479961
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9
+
+rax    0x0
+rbx    0x6
+rcx    0x1469b4ca252f
+rdx    0x0
+rdi    0x2
+rsi    0x14696d9f3750
+rbp    0x146964004598
+rsp    0x14696d9f3750
+r8     0x0
+r9     0x14696d9f3750
+r10    0x8
+r11    0x246
+r12    0x146964003f40
+r13    0x1469b58aec60
+r14    0x14696d9f3b28
+r15    0x14696d9f3ae8
+rip    0x1469b4ca252f
+rflags 0x246
+cs     0x33
+fs     0x0
+gs     0x0

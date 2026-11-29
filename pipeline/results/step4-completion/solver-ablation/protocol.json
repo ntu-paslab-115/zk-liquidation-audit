@@ -1,0 +1,42 @@
+{
+  "pairs": 8,
+  "epochs": 8,
+  "orders": [
+    [
+      "after",
+      "before"
+    ],
+    [
+      "before",
+      "after"
+    ],
+    [
+      "after",
+      "before"
+    ],
+    [
+      "after",
+      "before"
+    ],
+    [
+      "before",
+      "after"
+    ],
+    [
+      "before",
+      "after"
+    ],
+    [
+      "before",
+      "after"
+    ],
+    [
+      "after",
+      "before"
+    ]
+  ],
+  "threads": 8,
+  "gpus": 1,
+  "n": 1024,
+  "changed": "solver.WithNbTasks(GOMAXPROCS), same resident scheduler for both binaries"
+}

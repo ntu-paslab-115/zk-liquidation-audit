@@ -1,0 +1,27 @@
+{
+  "purpose": "exploratory; fixed batches, no significance testing",
+  "variants": [
+    [
+      "1:8:2:blocking",
+      1,
+      8,
+      2,
+      "blocking"
+    ],
+    [
+      "1:16:1:blocking",
+      1,
+      16,
+      1,
+      "blocking"
+    ]
+  ],
+  "epochs": 64,
+  "trials": 2,
+  "source_sha256": {
+    "pipeline/run.py": "166f6d43f495b632f176242b88ebfa97f6ecbf3da66f437b4d97f39af899ec2a",
+    "pipeline/scripts/patch_icicle_lifetimes.py": "cf0efffe938712d68b53fc9cad3554307580333fb2fc6c79f829c656e9ffc8fd",
+    "/home/yuhan/zkla-scaling-20261128/pipeline/scripts/scaling_probe.py": "537f1098d882961e9aca3ee10d85af6d2b5acaa06a2ab011b163f8ec051908c3"
+  },
+  "binary_sha256": "1c20a04d9098c81a4268e221ff7351af3163e73bccfc911d5518b9d03a2c88e5"
+}

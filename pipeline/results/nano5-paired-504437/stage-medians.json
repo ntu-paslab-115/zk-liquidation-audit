@@ -1,0 +1,20 @@
+{
+  "baseline": {
+    "prep_wall_ms": 3.689531,
+    "proof_load_ms": 14.572599,
+    "proof_prove_ms": 476.978204,
+    "proof_verify_ms": 0.741955,
+    "proof_write_ms": 0.89185,
+    "host_prepare_ms": 3.874874673783779,
+    "latency_ms": 1802.115997299552
+  },
+  "optimized": {
+    "prep_wall_ms": 3.780755,
+    "proof_load_ms": 14.5779865,
+    "proof_prove_ms": 385.328152,
+    "proof_verify_ms": 0.7374395,
+    "proof_write_ms": 0.760145,
+    "host_prepare_ms": 3.9154766127467155,
+    "latency_ms": 762.0060928165913
+  }
+}

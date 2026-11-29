@@ -1,0 +1,18 @@
+{
+  "orders": [
+    [
+      "serial",
+      "parallel"
+    ],
+    [
+      "parallel",
+      "serial"
+    ]
+  ],
+  "gpus": "0",
+  "trials": 2,
+  "epochs": 2,
+  "prover_threads": 2,
+  "metric": "epochs / (startup + warmup + batch), key generation excluded",
+  "filesystem_cache": "not flushed; random order; cold means fresh processes, not cold disk cache"
+}

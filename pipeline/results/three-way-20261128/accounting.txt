@@ -1,0 +1,6 @@
+JobIDRaw|JobName|State|ElapsedRaw|AllocTRES|ExitCode|NodeList
+506820|zkla-three|FAILED|32|billing=16,cpu=16,gres/gpu=2,mem=32G,node=1|1:0|hgpn05
+506835|zkla-three|FAILED|2|billing=16,cpu=16,gres/gpu=2,mem=32G,node=1|1:0|hgpn05
+506852|zkla-three|FAILED|1|billing=16,cpu=16,gres/gpu=2,mem=32G,node=1|1:0|hgpn03
+506876|zkla-three|FAILED|115|billing=16,cpu=16,gres/gpu=2,mem=32G,node=1|9:0|hgpn19
+506885|zkla-three|COMPLETED|142|billing=16,cpu=16,gres/gpu=2,mem=32G,node=1|0:0|hgpn19

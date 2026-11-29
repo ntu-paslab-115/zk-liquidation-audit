@@ -1,0 +1,20 @@
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "gpu",
+  "n": 1024,
+  "epochs": 8,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 1,
+  "prover_threads": 8,
+  "queue_depth": 2,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 13897.36939035356,
+  "elapsed_ms": 2511.797711253166,
+  "epochs_per_second": 3.184969858105613,
+  "verified_proofs": 8,
+  "mean_latency_ms": 588.163462234661
+}

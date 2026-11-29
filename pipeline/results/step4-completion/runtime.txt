@@ -1,0 +1,85 @@
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "cpu",
+  "n": 4,
+  "epochs": 8,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 2,
+  "placement": "shared",
+  "prover_devices": [
+    "0",
+    "0"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 8,
+  "queue_depth": 4,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 175.4365973174572,
+  "startup_strategy": "parallel",
+  "load_workers_ms": 138.6767071671784,
+  "elapsed_ms": 53.148429840803146,
+  "epochs_per_second": 150.52185029666174,
+  "verified_proofs": 8,
+  "mean_latency_ms": 22.51814800547436
+}
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "cpu",
+  "n": 4,
+  "epochs": 8,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 2,
+  "placement": "shared",
+  "prover_devices": [
+    "0",
+    "0"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 8,
+  "queue_depth": 4,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 175.4365973174572,
+  "startup_strategy": "parallel",
+  "load_workers_ms": 138.6767071671784,
+  "elapsed_ms": 55.500883143395185,
+  "epochs_per_second": 144.14185048786976,
+  "verified_proofs": 8,
+  "mean_latency_ms": 22.72865572012961
+}
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "cpu",
+  "n": 4,
+  "epochs": 8,
+  "gpu_count": 1,
+  "devices": [
+    "0"
+  ],
+  "prover_workers": 2,
+  "placement": "shared",
+  "prover_devices": [
+    "0",
+    "0"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 8,
+  "queue_depth": 4,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 175.4365973174572,
+  "startup_strategy": "parallel",
+  "load_workers_ms": 138.6767071671784,
+  "elapsed_ms": 54.42443769425154,
+  "epochs_per_second": 146.9927910866589,
+  "verified_proofs": 8,
+  "mean_latency_ms": 22.46986870886758
+}
+PASS: resident workers reused over 3 batches; 24 real proofs verified; both workers used; health rejection

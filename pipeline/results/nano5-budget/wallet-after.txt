@@ -1,0 +1,2 @@
+wallet ACD115218: location has changed!
+Official balance remains unavailable; see usage-summary.json for the elapsed-time estimate.

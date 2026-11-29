@@ -1,0 +1,118 @@
+{
+  "gpu_scaling": {
+    "pairs": 8,
+    "geometric_mean_speedup": 1.7088883065516531,
+    "paired_percentile_bootstrap_95ci": [
+      1.6277203794080346,
+      1.7871193260892955
+    ],
+    "bootstrap_resamples": 50000,
+    "exact_paired_permutation_two_sided_p": 0.0078125,
+    "per_pair_speedups": [
+      1.7710699283879037,
+      1.5868516847802416,
+      1.6008696836584104,
+      1.8215200813853976,
+      1.7437323293160065,
+      1.8439026253883424,
+      1.5291146193254224,
+      1.8050514755148277
+    ],
+    "baseline_epochs_s_median": 9.595141646616614,
+    "optimized_epochs_s_median": 16.38854237401082,
+    "meets_predeclared_criterion": true,
+    "verified_proofs": 768,
+    "baseline": "1gpu-proposed",
+    "proposed": "2gpu-proposed",
+    "holm_adjusted_p": 0.03125,
+    "significant_speedup": true,
+    "practical_speedup_over_five_percent": true
+  },
+  "system_scaling": {
+    "pairs": 8,
+    "geometric_mean_speedup": 1.7374783161659737,
+    "paired_percentile_bootstrap_95ci": [
+      1.6732141939867413,
+      1.8025566837313067
+    ],
+    "bootstrap_resamples": 50000,
+    "exact_paired_permutation_two_sided_p": 0.0078125,
+    "per_pair_speedups": [
+      1.769950753938485,
+      1.6804159301332922,
+      1.6197294760461236,
+      1.9013219400089427,
+      1.601864231691667,
+      1.804005426448437,
+      1.764555027526829,
+      1.7781986573687665
+    ],
+    "baseline_epochs_s_median": 9.595141646616614,
+    "optimized_epochs_s_median": 16.565783336417226,
+    "meets_predeclared_criterion": true,
+    "verified_proofs": 768,
+    "baseline": "1gpu-proposed",
+    "proposed": "2gpu-proposed-24cpu",
+    "holm_adjusted_p": 0.03125,
+    "significant_speedup": true,
+    "practical_speedup_over_five_percent": true
+  },
+  "additional_cpu": {
+    "pairs": 8,
+    "geometric_mean_speedup": 1.016730180377916,
+    "paired_percentile_bootstrap_95ci": [
+      0.9754588099390911,
+      1.064196271989491
+    ],
+    "bootstrap_resamples": 50000,
+    "exact_paired_permutation_two_sided_p": 0.5390625,
+    "per_pair_speedups": [
+      0.9993680800337245,
+      1.0589621867314007,
+      1.0117809666709496,
+      1.0438105840495868,
+      0.9186411267146783,
+      0.978362632391446,
+      1.1539717201221138,
+      0.9851235166917318
+    ],
+    "baseline_epochs_s_median": 16.38854237401082,
+    "optimized_epochs_s_median": 16.565783336417226,
+    "meets_predeclared_criterion": false,
+    "verified_proofs": 768,
+    "baseline": "2gpu-proposed",
+    "proposed": "2gpu-proposed-24cpu",
+    "holm_adjusted_p": 0.5390625,
+    "significant_speedup": false,
+    "practical_speedup_over_five_percent": false
+  },
+  "balanced_system_scaling": {
+    "pairs": 8,
+    "geometric_mean_speedup": 1.8591267566301228,
+    "paired_percentile_bootstrap_95ci": [
+      1.8405025560868953,
+      1.8764643487094677
+    ],
+    "bootstrap_resamples": 50000,
+    "exact_paired_permutation_two_sided_p": 0.0078125,
+    "per_pair_speedups": [
+      1.886905479758333,
+      1.8732956510257126,
+      1.8151908401522197,
+      1.8926706518071665,
+      1.8277871229589242,
+      1.84010752518118,
+      1.8653487674825737,
+      1.8732223950973839
+    ],
+    "baseline_epochs_s_median": 8.881387810053125,
+    "optimized_epochs_s_median": 16.565783336417226,
+    "meets_predeclared_criterion": true,
+    "verified_proofs": 768,
+    "baseline": "1gpu-proposed-12cpu",
+    "proposed": "2gpu-proposed-24cpu",
+    "holm_adjusted_p": 0.03125,
+    "significant_speedup": true,
+    "practical_speedup_over_five_percent": true
+  }
+}

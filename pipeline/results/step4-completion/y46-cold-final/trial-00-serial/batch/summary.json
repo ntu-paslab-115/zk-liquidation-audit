@@ -1,0 +1,29 @@
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "gpu",
+  "n": 1024,
+  "epochs": 12,
+  "gpu_count": 2,
+  "devices": [
+    "0",
+    "1"
+  ],
+  "prover_workers": 2,
+  "placement": "shared",
+  "prover_devices": [
+    "0",
+    "1"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 8,
+  "queue_depth": 4,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 18194.507245905697,
+  "startup_strategy": "serial",
+  "load_workers_ms": 16891.670661978424,
+  "elapsed_ms": 2057.4652906507254,
+  "epochs_per_second": 5.832419168638658,
+  "verified_proofs": 12,
+  "mean_latency_ms": 607.242500797535
+}

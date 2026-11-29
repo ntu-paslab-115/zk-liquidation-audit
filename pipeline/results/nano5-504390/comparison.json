@@ -1,0 +1,23 @@
+{
+  "serial-1gpu": {
+    "trials": 1,
+    "epochs_s_median": 3.1300892959402504,
+    "epochs_s_min": 3.1300892959402504,
+    "epochs_s_max": 3.1300892959402504,
+    "verified_proofs": 8
+  },
+  "pipeline-1gpu": {
+    "trials": 2,
+    "epochs_s_median": 3.2104091580788996,
+    "epochs_s_min": 3.184969858105613,
+    "epochs_s_max": 3.2358484580521862,
+    "verified_proofs": 16
+  },
+  "pipeline-2gpu": {
+    "trials": 2,
+    "epochs_s_median": 3.3011691641735403,
+    "epochs_s_min": 3.2344251878757286,
+    "epochs_s_max": 3.367913140471352,
+    "verified_proofs": 16
+  }
+}

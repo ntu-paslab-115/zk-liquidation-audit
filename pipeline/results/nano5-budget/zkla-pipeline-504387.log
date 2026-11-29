@@ -1,0 +1,14 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+Begin trial 0 serial-1gpu
+Traceback (most recent call last):
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/nano5_measure.py", line 52, in <module>
+    execute(command, f'{trial}-{name}.log', 45)
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/nano5_measure.py", line 26, in execute
+    subprocess.run(command, stdout=file, stderr=subprocess.STDOUT, check=True,
+  File "/work/yuhan0916/zkla-pipeline-20261127/.python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/work/yuhan0916/zkla-pipeline-20261127/.python/bin/python3.12', 'pipeline/run.py', 'out/epochs-1024/accounts-0000.json', 'out/epochs-1024/accounts-0001.json', 'out/epochs-1024/accounts-0002.json', 'out/epochs-1024/accounts-0003.json', '--keys', 'out/keys-1024', '--backend', 'gpu', '--prover', 'out/pipeline_prover_gpu', '--mode', 'serial', '--gpus', '0', '--epochs', '8', '--warmup', '1', '--timeout', '25', '--queue-depth', '2', '--prover-threads', '8', '--out', 'out/nano5-504387-0-serial-1gpu']' returned non-zero exit status 1.
+srun: error: hgpn18: task 0: Exited with exit code 1

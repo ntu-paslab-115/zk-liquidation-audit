@@ -1,0 +1,21 @@
+[INFO] ICICLE backend loaded from $ICICLE_BACKEND_INSTALL_DIR=/home/yuhan/zkla-scaling-20261128/out/icicle-install/lib/backend
+CUDA Runtime Error by: cudaMallocAsync(&sort_indices_temp_storage, sort_indices_temp_storage_bytes, stream) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/msm/cuda_msm.cuh:446
+out of memory
+
+CUDA Runtime Error by: split_and_sort_scalars( stream, nof_scalars, d_sorted_point_indices, d_scalars, nof_points, single_msm_size, total_bms_per_msm, bm_bitsize, c, precompute_factor, nof_bms_per_msm, input_indexes_count, total_nof_buckets, d_single_bucket_indices, d_bucket_sizes, d_nof_buckets_to_compute, d_bucket_offsets) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/msm/cuda_msm.cuh:1053
+out of memory
+
+CUDA Runtime Error by: bucket_method_msm( bitsize, c, (internal_are_scalars_on_device && !config.are_scalars_on_device ? scalars_d : scalars) + (config.are_scalars_on_device ? i : i % 2) * scalars_chunk_size, (i == 0 || (config.are_points_on_device && !process_batch_same_points) ? points : process_batch_same_points ? points_processed : points_d) + (batch_same_points ? 0 : (config.are_points_on_device ? i : i % 2) * points_chunk_size), &points_processed, return_points_poiter, init_points, sub_batch_size, sub_msm_size, config.are_points_shared_in_batch, &buckets_d, init_buckets, return_buckets, results + (multi_batch_mode ? i * batch_chunk_size : 0), internal_are_scalars_on_device, config.are_scalars_montgomery_form, internal_are_points_on_device, internal_are_points_montgomery_form, config.are_results_on_device, _is_big_triangle, _large_bucket_factor, config.precompute_factor, true, compute_stream) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/msm/cuda_msm.cuh:1351
+out of memory
+
+CUDA Runtime Error by: multi_chunked_msm( scalars, points, msm_size, nof_chunks, config, results, bitsize, fixed_c ? fixed_c : c, config.batch_size, stream) at: /home/yuhan/pp/zk-liquidation-audit/out/icicle-src/backend/cuda/src/msm/cuda_msm.cuh:1459
+out of memory
+
+panic: msm Bs1: EIcicleError.OutOfMemory
+
+goroutine 509 [running]:
+github.com/consensys/gnark/backend/groth16/bn254/icicle.Prove.func6()
+	/home/yuhan/pp/zk-liquidation-audit/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/icicle.go:443 +0x3a8
+github.com/consensys/gnark/backend/groth16/bn254/icicle.Prove.func11({0xc0000af810?, 0x0?, 0xc002b64020?})
+	/home/yuhan/pp/zk-liquidation-audit/.gopath/pkg/mod/
+[truncated excerpt; full raw log retained locally]

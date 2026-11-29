@@ -1,0 +1,20 @@
+{
+  "this_turn_jobs": {
+    "504640": {
+      "elapsed_seconds": 162,
+      "gpus": 2,
+      "su": 4.5
+    },
+    "504659": {
+      "elapsed_seconds": 10,
+      "gpus": 2,
+      "su": 0.2777777777777778
+    }
+  },
+  "this_turn_estimated_su": 4.777777777777778,
+  "prior_estimated_su": 7.777777777777778,
+  "total_estimated_su": 12.555555555555555,
+  "estimated_remaining_su": 214.84444444444446,
+  "wallet_official_balance_available": false,
+  "active_jobs_after": "none"
+}

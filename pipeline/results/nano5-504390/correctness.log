@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /work/yuhan0916/zkla-pipeline-20261127/build
+Test project /work/yuhan0916/zkla-pipeline-20261127/build
+    Start 1: witness.unit
+1/1 Test #1: witness.unit .....................   Passed    1.12 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   1.12 sec

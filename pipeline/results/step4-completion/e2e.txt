@@ -1,0 +1,1 @@
+PASS: 12 real proofs, serial/pipeline byte equality, standalone verification, corruption/health/backend rejection

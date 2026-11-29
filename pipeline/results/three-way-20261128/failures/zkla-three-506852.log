@@ -1,0 +1,15 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+{"allocation_preflight": {"CUDA_VISIBLE_DEVICES": "0,1", "CUDA_DEVICE_ORDER": null, "SLURM_JOB_GPUS": "1,2", "SLURM_STEP_GPUS": "1,2", "ZKLA_SLURM_DEVICE_FILES": "1"}}
+srun: error: hgpn03: task 0: Exited with exit code 1
+Traceback (most recent call last):
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py", line 179, in <module>
+    main()
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py", line 72, in main
+    cuda_devices = resolve_devices([0, 1])
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/cuda_devices.py", line 29, in resolve_devices
+    raise RuntimeError('Cannot identify every Slurm-allocated GPU device file')
+RuntimeError: Cannot identify every Slurm-allocated GPU device file

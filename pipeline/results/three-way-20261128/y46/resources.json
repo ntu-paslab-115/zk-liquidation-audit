@@ -1,0 +1,17 @@
+{
+  "1gpu-baseline": {
+    "startup_seconds": 6.466797835193574,
+    "median_epoch_latency_ms": 308.5020949365571,
+    "max_worker_rss_mib": 1664.24609375
+  },
+  "1gpu-proposed": {
+    "startup_seconds": 16.44076232612133,
+    "median_epoch_latency_ms": 937.1556855039671,
+    "max_worker_rss_mib": 6355.65625
+  },
+  "2gpu-proposed": {
+    "startup_seconds": 16.377635712735355,
+    "median_epoch_latency_ms": 734.2374978276591,
+    "max_worker_rss_mib": 6354.58203125
+  }
+}

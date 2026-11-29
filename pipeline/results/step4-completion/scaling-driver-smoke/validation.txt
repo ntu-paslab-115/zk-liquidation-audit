@@ -1,0 +1,1 @@
+PASS: single-GPU driver smoke only; 2 batches, 8 real GPU proofs independently CPU verified; telemetry and plotting passed; not a multi-GPU scaling result.
