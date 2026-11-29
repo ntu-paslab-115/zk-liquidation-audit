@@ -7,11 +7,11 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
 | 日期 | 工作 | 狀態 | 說明 |
 |---|---|---|---|
 | 11/24 | 在 Anvil 開倉 | ✅ 完成 | 1,024 個客戶各用自己的帳號陸續開倉，押金用 MockUSDC 真的轉帳 |
-| 11/25–26 | `PerpMarket`、`AuditRegistry` 合約 | ✅ 完成 | `forge test` 45 個測試全部通過 |
-| 11/27 | 用 gnark verifier 測 `submitAudit()` | ❌ 還沒做 | 目前接的是 `MockVerifier`（假的檢查員） |
+| 11/25–26 | `PerpMarket`、`AuditRegistry` 合約 | ✅ 完成 | `forge test` 56 個測試全部通過 |
+| 11/27 | 用 gnark verifier 測 `submitAudit()` | ✅ 完成 | 從成員 3 的 circuit 匯出 `Verifier.sol`，41 期真證明都通過，假證明全部被擋（見「真的檢查員」）；Anvil 模擬仍用假證明 |
 | 11/28 | 從 Anvil 匯出 `accounts.json` | ✅ 完成 | 2026-11-26 在 paslab36（RTX 4090、CUDA 12.6）實測：成員 1 的 GPU Merkle tree（`feature/merkle-tree` 81c201c）和成員 2 的 `gen_witness`（`main`）都能讀取；成員 1 的 GPU root、成員 2 `verify_witness.py --require-root` 重算的 root、我們 `poseidon2_root.py` 的 root 三方一致 |
 | 11/29 | 鏈 → GPU → 鏈 | ❌ 等成員 4 | |
-| 11/30 | Gas 量測、崩盤模擬、稽核延遲 | 🟡 一半 | 全掃描 ✅（N = 2^4–2^16 實測）；稽核延遲 ✅（假證明，見下方）；Groth16 Gas ❌ |
+| 11/30 | Gas 量測、崩盤模擬、稽核延遲 | 🟡 一半 | 全掃描 ✅（N = 2^4–2^16 實測）；稽核延遲 ✅（假證明，見下方）；Groth16 Gas ✅（`submitAudit` 257,548） |
 
 ## 架構
 
@@ -34,7 +34,8 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
                              │ 呼叫檢查
                       ┌──────┴────────┐
                       │  IVerifier    │  檢查員的規格（介面）
-                      │  └MockVerifier│  目前的假檢查員
+                      │  ├GnarkVerifierAdapter → Verifier（gnark 匯出的真檢查員）
+                      │  └MockVerifier│  假檢查員（Anvil 模擬用）
                       └───────────────┘
 ```
 
@@ -47,8 +48,12 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
 | `contracts/src/AuditRegistry.sol` | `commitSnapshot`（只有 sequencer）、`submitAudit`（防重放、deadline）、`markUnhealthy` |
 | `contracts/src/MockOracle.sol` | 可手動改價的預言機 |
 | `contracts/src/IVerifier.sol` | verifier 介面，公開輸入順序 `[root, price, block_number]` |
-| `contracts/src/MockVerifier.sol` | 假 verifier（開發期，等成員 3 的 `Verifier.sol`） |
-| `contracts/test/` | 單元測試、fuzz、Gas 量測 |
+| `contracts/src/Verifier.sol` | gnark 從成員 3 的 circuit 自動匯出的 Groth16 檢查員（n = 1024，金鑰 `gnark/keys1024/`），不要手改 |
+| `contracts/src/GnarkVerifierAdapter.sol` | 轉接頭：把 `IVerifier`（bytes 證明、回傳 bool）接到 gnark 的 `Verifier`（uint256[8]、驗不過就 revert） |
+| `contracts/src/MockVerifier.sol` | 假 verifier（Anvil 模擬用，永遠通過） |
+| `contracts/test/` | 單元測試、fuzz、Gas 量測；`Groth16.t.sol` 用真檢查員測 `submitAudit` |
+| `contracts/test/fixtures/proofs_*.json` | 每期快照的真證明（`gnark prove` 產生） |
+| `gnark/` | Go 工具：`setup` 產生金鑰並匯出 `Verifier.sol`，`prove` 替快照產生證明（circuit 照抄成員 3 的 `prover/audit/main.go`） |
 | `contracts/script/Deploy.s.sol` | 部署全部合約、放資金池 |
 | `contracts/script/Roles.sol` | 各角色的私鑰（從 Anvil 助記詞推出） |
 | `scripts/run_mock_epoch.sh` | 一鍵啟動 Anvil、部署、跑 `simulate.py`（**假證明**，開發用；不是最後的 Demo） |
@@ -57,6 +62,7 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
 | `scripts/poseidon2_root.py` | 照 `interfaces/zk_interface.json` 算 Poseidon2 Merkle root（每次先用 test vector 自我檢查） |
 | `results/epochs_normal.csv`、`results/epochs_skip.csv` | 每一期的摘要（區塊、時間、價格、帳戶數、root、清算數、結果） |
 | `results/gas_scan.csv` | 鏈上全掃描 Gas 量測結果 |
+| `results/gas_groth16.csv` | Groth16 鏈上驗證 Gas 量測結果 |
 | `epochs_normal/`、`epochs_skip/` | 每一期的 `accounts.json` 與 `liquidations.json`、全部清算紀錄（見「每期快照」） |
 
 ## 執行
@@ -156,7 +162,34 @@ margin_scaled = (collateral·10^6 + size·(price − entry_price))·10000 − |s
 | 項目 | 現在 | 之後換成 |
 |---|---|---|
 | 證明 | 快照全部健康就交空白 proof | 成員 3／4 的 GPU Groth16 證明 |
-| 檢查員 | `MockVerifier`（永遠通過） | 成員 3 的 `Verifier.sol` |
+| 檢查員 | `MockVerifier`（永遠通過） | `GnarkVerifierAdapter` + `Verifier`（已做好並測過，見下一節） |
+
+## 真的檢查員（gnark Verifier）
+
+`gnark/main.go` 用成員 3 的 circuit（照抄 `prover/audit/main.go` bfbb5fb；他的 circuit 在 `package main`，沒辦法 import）：
+
+```
+cd gnark && go build -o gnarktool .                          # 需要 repo 根目錄的 prover/（go.mod 的 replace）
+./gnarktool setup <keydir> 1024                              # 產生 pk.bin、vk.bin、Verifier.sol（只做一次）
+./gnarktool prove <keydir> out.json epochs_normal/epoch_*/accounts.json   # GPU=1 用 ICICLE
+```
+
+- **金鑰只能有一組**：setup 用了隨機數，每跑一次金鑰和 `Verifier.sol` 都不同。鏈上的 `Verifier.sol` 只認得同一組 `pk.bin` 產生的證明。這組的 `vk.bin` 在 `gnark/keys1024/`；`pk.bin` 282 MB 不進 git，放在 paslab36 `/mnt/data1/s990123/zk_test/keys1024/`。正式整合時成員 3／4 的 prover 要用這組 `pk.bin`，或由他們重新 setup 再交出新的 `Verifier.sol`。
+- circuit：n = 1024，750,537 條限制式；編譯 5.2 秒、setup 7.3 秒；證明 256 bytes（8 個 uint256），沒有 commitment。
+- 證明（paslab36 CPU）：每期約 0.58 秒。正常版本 41 期全部產生得出；漏報版本只有第 1–31 期產生得出，第 32–41 期（有人不健康）產生不出，和模擬的 Unhealthy 期數一致。
+
+`Groth16.t.sol`（11 個測試全部通過）：
+
+| 測試 | 結果 |
+|---|---|
+| 正常版本 41 期的真證明 | 全部 Verified |
+| 漏報版本第 1–31 期的真證明 | 全部 Verified |
+| 之前模擬交的 256 個 0 | 拒絕 |
+| 證明改 1 個 bit | 拒絕 |
+| 真證明，但登記的價格、root 或區塊差 1 | 拒絕 |
+| 第 33 期登記，交第 1 期的證明 | 拒絕 |
+| 長度不是 256 bytes | 拒絕 |
+| 同一期交兩次 | 第二次拒絕 |
 
 ## 結果（paslab36，2026-11-27）
 
@@ -191,6 +224,16 @@ epochs_normal/
 
 ## Gas（執行 Gas，不含 21,000 基本費與 calldata）
 
+Groth16 鏈上驗證（`results/gas_groth16.csv`，`Groth16.t.sol` 實測，n = 1024、3 個公開輸入）：
+
+| 項目 | Gas |
+|---|---|
+| gnark `Verifier.verifyProof` | 209,938 |
+| 經過 `GnarkVerifierAdapter` | 216,808 |
+| `AuditRegistry.submitAudit`（含讀快照、寫狀態） | 257,548 |
+
+Groth16 驗證的 Gas 只和公開輸入數量有關，和帳戶數 N 無關；N = 2^16 也一樣。和全掃描比較：`submitAudit` 約等於掃 36 個帳戶，N ≥ 36 時 ZK 稽核就比較省，N = 2^16 時差約 1,800 倍。
+
 鏈上全掃描 `scanAll()`，N = 2^4–2^16 全部實測（`results/gas_scan.csv`）：
 
 | N | Gas | 每帳戶 |
@@ -208,8 +251,9 @@ epochs_normal/
 
 ## 限制
 
-- 還沒有 Groth16 verifier 的實測 Gas；目前 `AuditRegistry` 接的是 MockVerifier。
-- 證明是假的：快照全部健康就交空白 proof；稽核延遲裡的「證明時間」用實測的 0.3 秒代入。
+- Anvil 模擬（`run_mock_epoch.sh`）還是接 MockVerifier、交空白 proof；真檢查員只在 `Groth16.t.sol` 用每期快照的真證明測過。稽核延遲裡的「證明時間」用實測的 0.3 秒代入。
+- `gnark/main.go` 的 circuit 是照抄的，成員 3 改 circuit 時要跟著改並重新 setup。
+- 證明的點不在曲線上時，BN254 precompile 會吃掉轉給它的全部 Gas（`GnarkVerifierAdapter` 仍回傳 false、交易 revert），交壞證明的人自己付這筆 Gas。
 - root 由 sequencer 提交，合約不檢查它是否符合鏈上真實帳戶；`position_id` 也不在 root 承諾內。
 - `poseidon2_root.py` 是 CPU 參考版，成員 1 的 GPU Merkle tree 接上後改用它的輸出。
 - 預言機是可手動改價的 MockOracle；單一資產、簡單 margin 公式；清算後剩餘押金全部留在市場（沒有保險基金、沒有部分清算）。
@@ -218,9 +262,9 @@ epochs_normal/
 
 ## 待辦
 
-- [ ] 換上成員 3 的 `Verifier.sol`（寫 adapter 實作 `IVerifier`），量 Groth16 驗證 Gas，和全掃描比較
+- [ ] Anvil 模擬改交真證明（每期呼叫 `gnarktool prove`，部署時接 `GnarkVerifierAdapter`）
+- [ ] 和成員 3 約定金鑰由誰產生、circuit 搬到 `zkc` 套件共用（避免照抄的 circuit 不同步）
 - [ ] 評估鏈上維護 Poseidon2 `accountsRoot` 的方式、Gas 與快照綁定（成員 3 的待辦 §6）
 - [ ] 崩盤模擬：keeper 清算延遲（晚幾個區塊才生效）時的影響
-- [ ] 每期快照怎麼交給組員（paslab36 共用資料夾或放進 git）
 - [ ] 11/29 端到端整合的資料夾約定（成員 4）
 - [ ] keeper 由誰負責
