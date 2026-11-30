@@ -1,0 +1,2 @@
+JobID|State|ElapsedRaw|AllocTRES|ExitCode
+507011|COMPLETED|265|billing=24,cpu=24,gres/gpu=2,mem=80G,node=1|0:0

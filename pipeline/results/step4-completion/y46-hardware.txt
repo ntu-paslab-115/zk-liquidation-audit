@@ -1,0 +1,27 @@
+paslab46
+Architecture:                    x86_64
+CPU op-mode(s):                  32-bit, 64-bit
+Address sizes:                   48 bits physical, 48 bits virtual
+Byte Order:                      Little Endian
+CPU(s):                          64
+On-line CPU(s) list:             0-63
+Vendor ID:                       AuthenticAMD
+Model name:                      AMD Ryzen Threadripper PRO 5975WX 32-Cores
+CPU family:                      25
+Model:                           8
+Thread(s) per core:              2
+Core(s) per socket:              32
+Socket(s):                       1
+Stepping:                        2
+Frequency boost:                 enabled
+CPU max MHz:                     7006.6401
+CPU min MHz:                     1800.0000
+BogoMIPS:                        7186.14
+0, NVIDIA GeForce RTX 4090, 580.159.03, 24564 MiB
+1, NVIDIA GeForce RTX 4090, 580.159.03, 24564 MiB
+2, NVIDIA GeForce RTX 4090, 580.159.03, 24564 MiB
+Unable to determine the device handle for GPU3: 0000:62:00.0: Unknown Error
+No devices were found
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1p2  916G  853G   17G  99% /
+443M	/home/yuhan/zkla-step4-20261127

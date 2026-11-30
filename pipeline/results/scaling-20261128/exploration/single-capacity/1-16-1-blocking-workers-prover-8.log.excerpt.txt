@@ -1,0 +1,4 @@
+[INFO] ICICLE backend loaded from $ICICLE_BACKEND_INSTALL_DIR=/home/yuhan/zkla-scaling-20261128/out/icicle-install/lib/backend
+[WARNING] msm: optimal or given c = 16 was too large for memory, using c = 13 instead
+
+[truncated excerpt; full raw log retained locally]

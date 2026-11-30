@@ -1,0 +1,490 @@
+[
+  {
+    "pair": 0,
+    "order": [
+      "after",
+      "before"
+    ],
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 2481.6332408227026,
+      "epochs_per_second": 3.223683447014059,
+      "verified_proofs": 8,
+      "mean_latency_ms": 584.8590478417464
+    },
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 2597.324135247618,
+      "epochs_per_second": 3.080093043234018,
+      "verified_proofs": 8,
+      "mean_latency_ms": 611.0117009375244
+    }
+  },
+  {
+    "pair": 1,
+    "order": [
+      "before",
+      "after"
+    ],
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 2512.4955880455673,
+      "epochs_per_second": 3.184085193249267,
+      "verified_proofs": 8,
+      "mean_latency_ms": 588.5491793160327
+    },
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 2404.4335251674056,
+      "epochs_per_second": 3.3271870135993926,
+      "verified_proofs": 8,
+      "mean_latency_ms": 561.4536781213246
+    }
+  },
+  {
+    "pair": 2,
+    "order": [
+      "after",
+      "before"
+    ],
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 2588.076903950423,
+      "epochs_per_second": 3.091098254379093,
+      "verified_proofs": 8,
+      "mean_latency_ms": 606.7633327329531
+    },
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 2634.9768550135195,
+      "epochs_per_second": 3.0360797988713086,
+      "verified_proofs": 8,
+      "mean_latency_ms": 615.4591024969704
+    }
+  },
+  {
+    "pair": 3,
+    "order": [
+      "after",
+      "before"
+    ],
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 2647.2282782197,
+      "epochs_per_second": 3.0220287633751473,
+      "verified_proofs": 8,
+      "mean_latency_ms": 618.2286065304652
+    },
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 2719.6444091387093,
+      "epochs_per_second": 2.941561026551092,
+      "verified_proofs": 8,
+      "mean_latency_ms": 635.6657393625937
+    }
+  },
+  {
+    "pair": 4,
+    "order": [
+      "before",
+      "after"
+    ],
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 2845.6113799475133,
+      "epochs_per_second": 2.8113466428952636,
+      "verified_proofs": 8,
+      "mean_latency_ms": 662.6410729368217
+    },
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 2862.437770701945,
+      "epochs_per_second": 2.7948205833093764,
+      "verified_proofs": 8,
+      "mean_latency_ms": 667.5664351787418
+    }
+  },
+  {
+    "pair": 5,
+    "order": [
+      "before",
+      "after"
+    ],
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 3051.0787554085255,
+      "epochs_per_second": 2.6220234354222156,
+      "verified_proofs": 8,
+      "mean_latency_ms": 716.7264691088349
+    },
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 3066.0794861614704,
+      "epochs_per_second": 2.609195239754033,
+      "verified_proofs": 8,
+      "mean_latency_ms": 720.7645533489995
+    }
+  },
+  {
+    "pair": 6,
+    "order": [
+      "before",
+      "after"
+    ],
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 3214.282975997776,
+      "epochs_per_second": 2.4888910092045164,
+      "verified_proofs": 8,
+      "mean_latency_ms": 751.4685995411128
+    },
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 3114.492390304804,
+      "epochs_per_second": 2.568636874793285,
+      "verified_proofs": 8,
+      "mean_latency_ms": 726.8209279864095
+    }
+  },
+  {
+    "pair": 7,
+    "order": [
+      "after",
+      "before"
+    ],
+    "optimized": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 11045.068837236613,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10183.023515157402,
+      "elapsed_ms": 3310.801438987255,
+      "epochs_per_second": 2.416333370462449,
+      "verified_proofs": 8,
+      "mean_latency_ms": 775.0044248532504
+    },
+    "baseline": {
+      "mode": "pipeline",
+      "prep_mode": "overlap",
+      "backend": "gpu",
+      "n": 1024,
+      "epochs": 8,
+      "gpu_count": 1,
+      "devices": [
+        "0"
+      ],
+      "prover_workers": 1,
+      "placement": "shared",
+      "prover_devices": [
+        "0"
+      ],
+      "total_prover_threads": 8,
+      "prover_threads": 8,
+      "queue_depth": 2,
+      "gpu_safety": "blocking",
+      "startup_and_warmup_ms": 10922.699821181595,
+      "startup_strategy": "parallel",
+      "load_workers_ms": 10041.881181765348,
+      "elapsed_ms": 3451.230683363974,
+      "epochs_per_second": 2.3180136982910287,
+      "verified_proofs": 8,
+      "mean_latency_ms": 807.6440598233603
+    }
+  }
+]

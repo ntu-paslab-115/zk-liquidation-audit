@@ -1,0 +1,43 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+/work/yuhan0916/zkla-pipeline-20261127/out/gnark-overlay/overlay.json
+-- The CXX compiler identification is GNU 11.5.0
+-- The CUDA compiler identification is NVIDIA 12.4.99 with host compiler GNU 11.5.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /work/HPC_software/LMOD/gcc/11/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /work/HPC_software/LMOD/nvidia/packages/cuda-12.4/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: /work/HPC_software/LMOD/nvidia/packages/cuda-12.4/targets/x86_64-linux/include (found suitable version "12.4.99", minimum required is "12.0")
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - found
+-- Found Threads: TRUE
+-- Found Python3: /work/yuhan0916/zkla-pipeline-20261127/.python/bin/python3.12 (found suitable version "3.12.15", minimum required is "3.12") found components: Interpreter
+-- Found CUDAToolkit: /work/HPC_software/LMOD/nvidia/packages/cuda-12.4/targets/x86_64-linux/include (found version "12.4.99")
+-- Configuring done (5.1s)
+-- Generating done (0.2s)
+-- Build files have been written to: /work/yuhan0916/zkla-pipeline-20261127/build/pipeline-latest
+[ 40%] Building CXX object deps/merkle_tree/CMakeFiles/merkle.dir/src/io.cpp.o
+[ 40%] Building CXX object deps/witness/CMakeFiles/zkla_witness.dir/src/accounts.cpp.o
+[ 40%] Building CUDA object deps/witness/CMakeFiles/zkla_witness.dir/src/witness.cu.o
+[ 40%] Building CUDA object deps/merkle_tree/CMakeFiles/merkle.dir/src/merkle_naive.cu.o
+[ 50%] Building CUDA object deps/merkle_tree/CMakeFiles/merkle.dir/src/merkle_fused.cu.o
+[ 60%] Building CUDA object deps/merkle_tree/CMakeFiles/merkle.dir/src/merkle_api.cu.o
+[ 70%] Linking CXX static library libzkla_witness.a
+[ 70%] Built target zkla_witness
+[ 80%] Linking CXX static library libmerkle.a
+[ 80%] Built target merkle
+[ 90%] Building CUDA object CMakeFiles/prepare_worker.dir/src/prepare.cu.o
+[100%] Linking CXX executable prepare_worker
+[100%] Built target prepare_worker

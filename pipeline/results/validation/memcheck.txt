@@ -1,0 +1,7 @@
+========= COMPUTE-SANITIZER
+{"ready":true}
+{"root":"20212ca7d19e18d2c16355ba07be1b8e113b9cba4d217b6715b4332bc511279b","unhealthy":0,"load_ms":1.181634,"h2d_ms":0.01859200001,"merkle_ms":5.357567787,"witness_ms":0.4864000082,"d2h_ms":0.01295999996,"gpu_ms":5.721759796,"write_ms":0.258986,"wall_ms":7.188841}
+{"root":"049a5f7e79db45e632045ed1653618e6e89313e11485a00b859c68cff5759633","unhealthy":0,"load_ms":0.842488,"h2d_ms":0.009344000369,"merkle_ms":1.606464028,"witness_ms":0.07168000191,"d2h_ms":0.01014399994,"gpu_ms":1.652896047,"write_ms":0.163173,"wall_ms":2.671246}
+{"root":"288cabb529d0901d27ed86637a8c16e395f7f5c21f4b74e52a0e547cb289787d","unhealthy":0,"load_ms":0.751375,"h2d_ms":0.008639999665,"merkle_ms":1.601376057,"witness_ms":0.07065600157,"d2h_ms":0.01529600006,"gpu_ms":1.651360035,"write_ms":0.164554,"wall_ms":2.579474}
+{"root":"15dcf9f3990d37ef8000ebb7714c8c6d6365919e8dfbd30a1a408e4ae915c078","unhealthy":0,"load_ms":0.769796,"h2d_ms":0.01260800008,"merkle_ms":1.600512028,"witness_ms":0.07065600157,"d2h_ms":0.0142400004,"gpu_ms":1.653151989,"write_ms":0.168214,"wall_ms":2.611135}
+========= ERROR SUMMARY: 0 errors

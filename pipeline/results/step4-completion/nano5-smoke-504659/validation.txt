@@ -1,0 +1,1 @@
+Final patched backend: H100 N=1024, four timed proofs independently CPU verified. Compatibility smoke only; not a paired scaling measurement.

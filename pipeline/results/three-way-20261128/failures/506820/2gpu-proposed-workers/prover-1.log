@@ -1,0 +1,10 @@
+[INFO] ICICLE backend loaded from $ICICLE_BACKEND_INSTALL_DIR=/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend
+panic: ICICLE device warmup error: EIcicleError.ApiNotImplemented
+
+goroutine 34 [running]:
+github.com/consensys/gnark/backend/groth16/bn254/icicle.warmUpDevice.func1.1({0xc00d3cc000?, 0x67b45b?, 0x0?})
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/consensys/gnark@v0.14.0/backend/groth16/bn254/icicle/device.go:31 +0xba
+github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice.func1(0xc00d3cc000)
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:99 +0x90
+created by github.com/ingonyama-zk/icicle-gnark/v3/wrappers/golang/runtime.RunOnDevice in goroutine 1
+	/work/yuhan0916/zkla-pipeline-20261127/.gopath/pkg/mod/github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2/wrappers/golang/runtime/runtime.go:94 +0xd9

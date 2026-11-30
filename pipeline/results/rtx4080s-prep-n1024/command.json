@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "pipeline/scripts/benchmark.py",
+    "out/epochs-1024/accounts-0000.json",
+    "out/epochs-1024/accounts-0001.json",
+    "out/epochs-1024/accounts-0002.json",
+    "out/epochs-1024/accounts-0003.json",
+    "--backend",
+    "none",
+    "--epochs",
+    "100",
+    "--warmup",
+    "10",
+    "--trials",
+    "3",
+    "--out",
+    "results/pipeline/rtx4080s-prep-n1024",
+    "--work",
+    "out/bench-prep-n1024"
+  ],
+  "CUDA_VISIBLE_DEVICES": null
+}

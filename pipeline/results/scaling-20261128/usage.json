@@ -1,0 +1,19 @@
+{
+  "rate_su_per_gpu_hour": 50,
+  "initial_estimated_remaining_su": 206.73333333333332,
+  "session_cap_su": 10,
+  "jobs": [
+    {
+      "job_id": 507011,
+      "state": "COMPLETED",
+      "allocated_gpus": 2,
+      "allocated_cpus": 24,
+      "elapsed_seconds": 265,
+      "su": 7.361111111111111
+    }
+  ],
+  "total_su": 7.361111111111111,
+  "estimated_remaining_su": 199.3722222222222,
+  "wallet": "unavailable; not an official balance",
+  "unbilled_submission_rejection": "32 CPUs exceeds the 2 * 12 CPU Slurm policy; rejected before a job ID/allocation"
+}

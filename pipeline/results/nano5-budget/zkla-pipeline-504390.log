@@ -1,0 +1,16 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+Begin trial 0 serial-1gpu
+Completed: 3.1301 epochs/s; 8 verified
+Begin trial 0 pipeline-1gpu
+Completed: 3.1850 epochs/s; 8 verified
+Begin trial 0 pipeline-2gpu
+Completed: 3.2344 epochs/s; 8 verified
+Begin trial 1 pipeline-2gpu
+Completed: 3.3679 epochs/s; 8 verified
+Begin trial 1 pipeline-1gpu
+Completed: 3.2358 epochs/s; 8 verified
+Stop before budget deadline; preserve completed trials.
+PASS: all completed schedules produce identical witness bytes

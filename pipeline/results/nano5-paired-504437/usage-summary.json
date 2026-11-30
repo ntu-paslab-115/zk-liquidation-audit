@@ -1,0 +1,17 @@
+{
+  "job_id": "504437",
+  "state": "COMPLETED",
+  "elapsed_raw_seconds": 134,
+  "allocated_gpus": 2,
+  "gpu_seconds": 268,
+  "su_per_gpu_hour": 50,
+  "new_usage_su": 3.7222222222222223,
+  "new_budget_su": 5,
+  "prior_usage_su": 4.055555555555555,
+  "cumulative_usage_su": 7.777777777777778,
+  "last_user_reported_balance_su": 227.4,
+  "estimated_balance_after_su": 219.62222222222223,
+  "official_wallet_available": false,
+  "active_jobs_after": "none",
+  "calculation": "top-level job ElapsedRaw only; do not add batch/extern/step rows"
+}

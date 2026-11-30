@@ -1,0 +1,20 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+Traceback (most recent call last):
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py", line 167, in <module>
+srun: error: hgpn05: task 0: Exited with exit code 1
+    main()
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py", line 69, in main
+    cuda_devices = resolve_devices([0, 1])
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/cuda_devices.py", line 18, in resolve_devices
+    raise RuntimeError('CUDA allocation preflight failed: '+result.stderr.strip())
+RuntimeError: CUDA allocation preflight failed: Traceback (most recent call last):
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/cuda_devices.py", line 52, in <module>
+    print(json.dumps(probe([int(x) for x in sys.argv[1:]])))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/cuda_devices.py", line 35, in probe
+    raise ValueError(f'ordinal {ordinal} is outside {count.value} CUDA-visible devices')
+ValueError: ordinal 1 is outside 1 CUDA-visible devices

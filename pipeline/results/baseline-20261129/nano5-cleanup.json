@@ -1,0 +1,6 @@
+{
+  "job_id": 507537,
+  "removed_result_path": "/work/yuhan0916/zkla-pipeline-20261127/out/baseline-complete-507537",
+  "archive_sha256_matches_verified_local_backup": true,
+  "retained": "toolchains, updated sources/binaries, inputs and keys"
+}

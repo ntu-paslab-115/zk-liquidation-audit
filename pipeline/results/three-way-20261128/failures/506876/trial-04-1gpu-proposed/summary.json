@@ -1,0 +1,31 @@
+{
+  "mode": "pipeline",
+  "prep_mode": "overlap",
+  "backend": "gpu",
+  "n": 1024,
+  "epochs": 12,
+  "gpu_count": 1,
+  "devices": [
+    "GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1"
+  ],
+  "prover_workers": 4,
+  "provers_per_gpu": 4,
+  "placement": "shared",
+  "prover_devices": [
+    "GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1",
+    "GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1",
+    "GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1",
+    "GPU-dc57a02c-df2c-9aaf-e5f8-2f6b3c0e7ba1"
+  ],
+  "total_prover_threads": 16,
+  "prover_threads": 4,
+  "queue_depth": 8,
+  "gpu_safety": "blocking",
+  "startup_and_warmup_ms": 26993.13237518072,
+  "startup_strategy": "parallel",
+  "load_workers_ms": 26000.057922676206,
+  "elapsed_ms": 2674.948452040553,
+  "epochs_per_second": 4.486067756126642,
+  "verified_proofs": 12,
+  "mean_latency_ms": 1433.0338407307863
+}

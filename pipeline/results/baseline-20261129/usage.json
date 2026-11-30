@@ -1,0 +1,18 @@
+{
+  "rate_su_per_gpu_hour": 50,
+  "round_cap_su": 10,
+  "jobs": [
+    {
+      "job_id": 507537,
+      "state": "COMPLETED",
+      "allocated_gpus": 2,
+      "allocated_cpus": 16,
+      "elapsed_seconds": 328,
+      "su": 9.11111111111111
+    }
+  ],
+  "total_su": 9.11111111111111,
+  "estimated_remaining_su": 190.2611111111111,
+  "balance_note": "wallet remains unavailable; estimate subtracts this job from the prior bookkeeping balance and is not an official current balance.",
+  "automatic_retries": false
+}

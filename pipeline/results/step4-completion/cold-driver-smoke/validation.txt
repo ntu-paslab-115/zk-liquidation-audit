@@ -1,0 +1,1 @@
+Local functional smoke: one RTX 4080 SUPER, N=4, two pairs of fresh serial/parallel startups, eight verified timed proofs; not evidence of multi-GPU cold-start acceleration.

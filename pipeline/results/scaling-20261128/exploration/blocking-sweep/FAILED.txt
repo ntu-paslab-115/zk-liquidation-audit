@@ -1,0 +1,1 @@
+worker timeout; see /home/yuhan/zkla-scaling-20261128/out/blocking-sweep/2-8-1-blocking-workers/prover-0.log

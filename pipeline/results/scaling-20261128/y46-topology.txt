@@ -1,0 +1,18 @@
+index, uuid, name, pcie.link.gen.max, pcie.link.width.current
+0, GPU-1bdb4dc8-00a5-a29a-5061-6fef4f3e27b1, NVIDIA GeForce RTX 4090, 3, 16
+1, GPU-a07be151-3f88-c089-8fe7-265e317ce2da, NVIDIA GeForce RTX 4090, 3, 8
+2, GPU-9470166a-30ba-facd-7537-6912d8a59fbf, NVIDIA GeForce RTX 4090, 3, 16
+	[4mGPU0	GPU1	GPU2	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	PHB	NODE	0-63	0		N/A
+GPU1	PHB	 X 	NODE	0-63	0		N/A
+GPU2	NODE	NODE	 X 	0-63	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks

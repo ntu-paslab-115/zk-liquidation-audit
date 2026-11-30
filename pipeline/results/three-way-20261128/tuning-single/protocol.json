@@ -1,0 +1,28 @@
+{
+  "orders": [
+    [
+      4,
+      1,
+      2
+    ],
+    [
+      4,
+      2,
+      1
+    ],
+    [
+      4,
+      2,
+      1
+    ]
+  ],
+  "epochs": 12,
+  "total_prover_threads": 16,
+  "queue_depth": 8,
+  "purpose": "exploratory tuning only; fresh processes per run",
+  "source_sha256": {
+    "pipeline/run.py": "0ed7222f7883e696b51bad77b824e2e17fd83d2740e1279905d626ccbcb22756",
+    "pipeline/cuda_devices.py": "f4c898bc1c7ae5812b4fef0c505ad219b20bcfc2078cab925a004e6823088018",
+    "/home/yuhan/zkla-single-opt-20261128/pipeline/scripts/tune_workers.py": "bebd44bc40040c807d9d6d9301d835580b6c05cd65439b937982df5b6baf8c67"
+  }
+}

@@ -1,0 +1,18 @@
+JobID|State|ElapsedRaw|AllocTRES|ExitCode
+504377|FAILED|1|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|2:0
+504377.batch|FAILED|1|cpu=16,gres/gpu=2,mem=16G,node=1|2:0
+504377.extern|COMPLETED|2|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+504377.0|FAILED|0|cpu=16,gres/gpu=2,mem=16G,node=1|2:0
+504382|FAILED|25|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504382.batch|FAILED|25|cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504382.extern|COMPLETED|25|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+504382.0|FAILED|24|cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504387|FAILED|32|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504387.batch|FAILED|32|cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504387.extern|COMPLETED|32|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+504387.0|FAILED|31|cpu=16,gres/gpu=2,mem=16G,node=1|1:0
+504390|COMPLETED|88|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+504390.batch|COMPLETED|88|cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+504390.extern|COMPLETED|88|billing=16,cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+504390.0|COMPLETED|86|cpu=16,gres/gpu=2,mem=16G,node=1|0:0
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)

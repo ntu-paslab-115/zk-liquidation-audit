@@ -1,0 +1,224 @@
+{
+  "strategy": "parallel",
+  "load_workers_ms": 132163.36351633072,
+  "warmup_ms": 1828.8599774241447,
+  "total_ms": 133992.22349375486,
+  "provers": [
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 123314.032864,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 122861.67497,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129363.520883,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129899.457861,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 123783.236618,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129253.680942,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 126237.01063,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129761.925744,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129686.3151,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129070.090866,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 124034.9688,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129248.84219,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 124264.693118,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 123388.684175,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 128990.641814,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129695.621213,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 125957.506471,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 123828.826414,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 130255.034516,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 126862.411697,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 126521.35073,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129889.562772,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 129822.988972,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    },
+    {
+      "backend": "gpu",
+      "cuda_wait": "sleep",
+      "gomaxprocs": 2,
+      "load_keys_ms": 127147.234085,
+      "ready": true,
+      "solver_tasks": 2,
+      "visible_cpus": 16
+    }
+  ]
+}

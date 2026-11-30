@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-27",
+  "balance_before_user_report_su": 227.4,
+  "session_budget_su": 5,
+  "project": "ACD115218",
+  "partition": "dev",
+  "planned_gpu_count": 2,
+  "planned_time_limit_seconds": 150,
+  "maximum_job_cost_su": 4.166666666666667,
+  "wallet_status": "wallet ACD115218 fails: location has changed!; opening balance supplied by user",
+  "source_sha256": {
+    "pipeline/run.py": "c5c8ff41e6eca4af362b3c1064793dad224de8bf8f6fd629e0081d085ec4f3ac",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/nano5.sbatch": "4142e5e2a6bdfdc516903ac13eb12b132fdff34ed847af3040832f199a9d4dcf",
+    "pipeline/scripts/nano5_measure.py": "27eba6707136aaa66f18d05b9fbacde5de91de8ed72f3596e6d500daefa66d8f",
+    "prover/circuit/circuit.go": "014f6134cf1e31d2808d028c39a1731b5880d6863dbcbe77c7a8e701c15db732",
+    "prover/pipeline/main.go": "4160e6d09c33282c3d66cff4e943f541fad810648bcabd4263c7daacb022f84f",
+    "prover/go.mod": "31f86f410b67c79aef54b37a65aefc87ce0049a2c160edd1129aa2ea0aa67d89"
+  },
+  "submitted_job_id": "504377",
+  "first_attempt": {
+    "job_id": "504377",
+    "elapsed_seconds": 1,
+    "estimated_su": 0.027777777777777776,
+    "outcome": "compute node has no /usr/bin/python3.12; replaced with portable Python on shared filesystem"
+  },
+  "maximum_total_after_one_retry_su": 4.194444444444445,
+  "retry_source_sha256": {
+    "pipeline/run.py": "c5c8ff41e6eca4af362b3c1064793dad224de8bf8f6fd629e0081d085ec4f3ac",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/nano5.sbatch": "f84d0842f1d1f768eabbc22d0b1d043ddc2639759c194bbcbe8cb0c5a3b8b547",
+    "pipeline/scripts/nano5_measure.py": "27eba6707136aaa66f18d05b9fbacde5de91de8ed72f3596e6d500daefa66d8f",
+    "prover/circuit/circuit.go": "014f6134cf1e31d2808d028c39a1731b5880d6863dbcbe77c7a8e701c15db732",
+    "prover/pipeline/main.go": "4160e6d09c33282c3d66cff4e943f541fad810648bcabd4263c7daacb022f84f",
+    "prover/go.mod": "31f86f410b67c79aef54b37a65aefc87ce0049a2c160edd1129aa2ea0aa67d89"
+  },
+  "second_attempt": {
+    "job_id": "504382",
+    "elapsed_seconds": 25,
+    "estimated_su": 0.6944444444444444,
+    "outcome": "first 6 CTests passed; 20-second test suite timeout reached during pipeline.prepare"
+  },
+  "final_attempt_limit_seconds": 140,
+  "maximum_total_after_final_attempt_su": 4.611111111111111,
+  "final_source_sha256": {
+    "pipeline/run.py": "c5c8ff41e6eca4af362b3c1064793dad224de8bf8f6fd629e0081d085ec4f3ac",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/nano5.sbatch": "ea0c4b62335dcf564d5a3d39e12e027c41a18f720f9be0ecc7f5a584ebc9b744",
+    "pipeline/scripts/nano5_measure.py": "e12baacd0b0834deb4ccb0fcd59ba014524ea0b3f317296c6f84aa1e1a245076",
+    "prover/circuit/circuit.go": "014f6134cf1e31d2808d028c39a1731b5880d6863dbcbe77c7a8e701c15db732",
+    "prover/pipeline/main.go": "4160e6d09c33282c3d66cff4e943f541fad810648bcabd4263c7daacb022f84f",
+    "prover/go.mod": "31f86f410b67c79aef54b37a65aefc87ce0049a2c160edd1129aa2ea0aa67d89"
+  },
+  "third_attempt": {
+    "job_id": "504387",
+    "elapsed_seconds": 32,
+    "estimated_su": 0.8888888888888888,
+    "outcome": "pipeline.prepare passed; GPU prover failed because curve backend dependency directory was absent from LD_LIBRARY_PATH"
+  },
+  "dependency_fix_verified": "ldd -r now resolves the CUDA field dependency with no unresolved symbols",
+  "last_attempt_limit_seconds": 110,
+  "maximum_total_su": 4.666666666666667,
+  "last_source_sha256": {
+    "pipeline/run.py": "c5c8ff41e6eca4af362b3c1064793dad224de8bf8f6fd629e0081d085ec4f3ac",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/nano5.sbatch": "2455fa2b4a33cd4c8c046dc1227ff91424cac9c3a171c767f2c2b4737d7abbea",
+    "pipeline/scripts/nano5_measure.py": "36eca39dfddea3d4ba3a677bea69df2b101789188f5d6519668f51a060ee510b",
+    "prover/circuit/circuit.go": "014f6134cf1e31d2808d028c39a1731b5880d6863dbcbe77c7a8e701c15db732",
+    "prover/pipeline/main.go": "4160e6d09c33282c3d66cff4e943f541fad810648bcabd4263c7daacb022f84f",
+    "prover/go.mod": "31f86f410b67c79aef54b37a65aefc87ce0049a2c160edd1129aa2ea0aa67d89"
+  },
+  "successful_job_id": "504390",
+  "successful_job_elapsed_seconds": 88,
+  "completed_measurement_batches": 5,
+  "timed_gpu_proofs_verified": 40,
+  "final_usage_summary": "usage-summary.json"
+}

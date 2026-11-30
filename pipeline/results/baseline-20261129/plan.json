@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-29",
+  "source_commit": "2874d8ece862d96932b939d015bd0810588ce47a",
+  "platforms": [
+    "RTX 4090 GPUs 0,2",
+    "Nano 5 H100 allocated pair"
+  ],
+  "configurations": [
+    "1gpu-baseline",
+    "1gpu-proposed",
+    "2gpu-proposed"
+  ],
+  "cpu_allocation_each": 16,
+  "epochs": 48,
+  "trials": 8,
+  "seed": 20261129,
+  "warmup": 24,
+  "single_provers": 8,
+  "dual_provers_per_gpu": 12,
+  "worker_threads": 2,
+  "queue_depth": 48,
+  "gpu_safety": "async",
+  "cuda_wait": "sleep",
+  "nano5_max_jobs": 1,
+  "nano5_max_su": 10,
+  "automatic_retries": false,
+  "scope": "Fresh matched three-way experiments; no pooling with older trials; all fixed blocks retained.",
+  "nano5_job_id": "507537"
+}

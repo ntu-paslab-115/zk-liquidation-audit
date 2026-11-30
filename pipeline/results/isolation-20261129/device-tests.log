@@ -1,0 +1,1 @@
+PASS: Slurm minors map to UUIDs; explicit subsets and UUID masks preserved; missing devices rejected

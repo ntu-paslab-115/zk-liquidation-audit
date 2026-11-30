@@ -1,0 +1,15 @@
+Internal ctest changing into directory: /work/yuhan0916/zkla-pipeline-20261127/build
+Test project /work/yuhan0916/zkla-pipeline-20261127/build
+    Start 1: witness.unit
+1/7 Test #1: witness.unit .....................   Passed    1.24 sec
+    Start 2: witness.gen_n4
+2/7 Test #2: witness.gen_n4 ...................   Passed    0.96 sec
+    Start 3: witness.verify_n4
+3/7 Test #3: witness.verify_n4 ................   Passed    0.05 sec
+    Start 4: merkle_params_up_to_date
+4/7 Test #4: merkle_params_up_to_date .........   Passed    0.05 sec
+    Start 5: merkle_test_fr
+5/7 Test #5: merkle_test_fr ...................   Passed    0.97 sec
+    Start 6: merkle_test_merkle
+6/7 Test #6: merkle_test_merkle ...............   Passed    3.27 sec
+    Start 7: pipeline.prepare

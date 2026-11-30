@@ -1,0 +1,24 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+Traceback (most recent call last):
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/nano5_measure.py", line 36, in <module>
+    execute(['.cmake/bin/ctest','--test-dir','build','--output-on-failure'],
+  File "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/nano5_measure.py", line 26, in execute
+    subprocess.run(command, stdout=file, stderr=subprocess.STDOUT, check=True,
+  File "/work/yuhan0916/zkla-pipeline-20261127/.python/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/.python/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/.python/lib/python3.12/subprocess.py", line 2141, in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+  File "/work/yuhan0916/zkla-pipeline-20261127/.python/lib/python3.12/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/yuhan0916/zkla-pipeline-20261127/.python/lib/python3.12/subprocess.py", line 2045, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['.cmake/bin/ctest', '--test-dir', 'build', '--output-on-failure']' timed out after 19.999986473470926 seconds
+srun: error: hgpn01: task 0: Exited with exit code 1

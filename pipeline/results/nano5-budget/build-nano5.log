@@ -1,0 +1,58 @@
+-- The CXX compiler identification is GNU 11.5.0
+-- The CUDA compiler identification is NVIDIA 12.4.99 with host compiler GNU 11.5.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /work/HPC_software/LMOD/gcc/11/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /work/HPC_software/LMOD/nvidia/packages/cuda-12.4/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: /work/HPC_software/LMOD/nvidia/packages/cuda-12.4/targets/x86_64-linux/include (found version "12.4.99")
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - found
+-- Found Threads: TRUE
+-- CUDA 12.4.99, architectures: 90
+-- Found Python3: /usr/bin/python3.12 (found suitable version "3.12.13", minimum required is "3.12") found components: Interpreter
+-- Configuring done (4.3s)
+-- Generating done (0.7s)
+-- Build files have been written to: /work/yuhan0916/zkla-pipeline-20261127/build
+[  4%] Building CXX object merkle_tree/CMakeFiles/merkle.dir/src/io.cpp.o
+[  8%] Building CXX object witness/CMakeFiles/zkla_witness.dir/src/accounts.cpp.o
+[ 12%] Building CUDA object merkle_tree/CMakeFiles/merkle.dir/src/merkle_naive.cu.o
+[ 16%] Building CUDA object witness/CMakeFiles/zkla_witness.dir/src/witness.cu.o
+[ 20%] Linking CXX static library libzkla_witness.a
+[ 20%] Built target zkla_witness
+[ 25%] Generating Fr test vectors
+[ 29%] Building CUDA object merkle_tree/CMakeFiles/test_fr.dir/tests/test_fr.cu.o
+[ 33%] Linking CUDA executable test_fr
+[ 33%] Built target test_fr
+[ 37%] Building CUDA object merkle_tree/CMakeFiles/merkle.dir/src/merkle_fused.cu.o
+[ 41%] Building CUDA object merkle_tree/CMakeFiles/merkle.dir/src/merkle_api.cu.o
+[ 45%] Building CUDA object witness/CMakeFiles/gen_witness.dir/tools/gen_witness_main.cu.o
+[ 50%] Linking CXX executable gen_witness
+[ 50%] Built target gen_witness
+[ 54%] Building CUDA object witness/CMakeFiles/bench_witness.dir/tools/bench_witness.cu.o
+[ 58%] Linking CXX executable bench_witness
+[ 58%] Built target bench_witness
+[ 62%] Building CUDA object witness/CMakeFiles/test_witness.dir/tests/test_witness.cu.o
+[ 66%] Linking CXX executable test_witness
+[ 66%] Built target test_witness
+[ 70%] Linking CXX static library libmerkle.a
+[ 70%] Built target merkle
+[ 75%] Generating spec test vectors from zk_interface.json
+[ 79%] Building CUDA object merkle_tree/CMakeFiles/bench_merkle.dir/bench/bench_merkle.cu.o
+[ 83%] Building CUDA object merkle_tree/CMakeFiles/test_merkle.dir/tests/test_merkle.cu.o
+[ 87%] Linking CXX executable bench_merkle
+[ 87%] Built target bench_merkle
+[ 91%] Building CUDA object pipeline/CMakeFiles/prepare_worker.dir/src/prepare.cu.o
+[ 95%] Linking CXX executable prepare_worker
+[ 95%] Built target prepare_worker
+[100%] Linking CXX executable test_merkle
+[100%] Built target test_merkle

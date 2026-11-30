@@ -1,0 +1,25 @@
+{
+  "y46": {
+    "source_sha256_matches_local": true,
+    "verified_proofs": 288,
+    "witnesses_equal": true,
+    "statistics_recomputed": true,
+    "total_prover_threads_each_configuration": 16,
+    "all_eight_pairs_faster_each_comparison": true,
+    "all_three_comparisons_holm_significant_and_ci_lower_bound_above_1_05": true
+  },
+  "nano5": {
+    "source_sha256_matches_local": true,
+    "verified_proofs": 288,
+    "witnesses_equal": true,
+    "statistics_recomputed": true,
+    "total_prover_threads_each_configuration": 16,
+    "all_eight_pairs_faster_each_comparison": true,
+    "all_three_comparisons_holm_significant_and_ci_lower_bound_above_1_05": true
+  },
+  "inputs_and_keys_identical_between_platforms": true,
+  "python_ast_and_bash_syntax": "passed",
+  "updated_documentation_relative_links": "passed",
+  "paper_fragment_two_column_pdflatex": "passed without overfull boxes or LaTeX warnings",
+  "formal_plots_visual_review": "passed; wrapped stage titles to prevent clipping"
+}

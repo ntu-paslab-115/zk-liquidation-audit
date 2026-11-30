@@ -1,0 +1,7 @@
+========= COMPUTE-SANITIZER
+{"ready":true}
+{"root":"20212ca7d19e18d2c16355ba07be1b8e113b9cba4d217b6715b4332bc511279b","unhealthy":0,"load_ms":1.175665,"h2d_ms":0.02188800089,"merkle_ms":13.21676826,"witness_ms":10.23488045,"d2h_ms":0.0143360002,"gpu_ms":19.52355194,"write_ms":0.332217,"wall_ms":21.056622}
+{"root":"049a5f7e79db45e632045ed1653618e6e89313e11485a00b859c68cff5759633","unhealthy":0,"load_ms":0.812457,"h2d_ms":0.009440000169,"merkle_ms":10.21747208,"witness_ms":7.671807766,"d2h_ms":0.01756799966,"gpu_ms":10.27158356,"write_ms":0.232565,"wall_ms":11.329488}
+{"root":"288cabb529d0901d27ed86637a8c16e395f7f5c21f4b74e52a0e547cb289787d","unhealthy":0,"load_ms":0.748696,"h2d_ms":0.008511999622,"merkle_ms":10.28831959,"witness_ms":7.646207809,"d2h_ms":0.0142400004,"gpu_ms":10.3381443,"write_ms":0.231845,"wall_ms":11.330858}
+{"root":"15dcf9f3990d37ef8000ebb7714c8c6d6365919e8dfbd30a1a408e4ae915c078","unhealthy":0,"load_ms":0.785426,"h2d_ms":0.008448000066,"merkle_ms":10.25024033,"witness_ms":7.539711952,"d2h_ms":0.01510400046,"gpu_ms":10.29974365,"write_ms":0.233855,"wall_ms":11.331208}
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

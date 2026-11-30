@@ -1,0 +1,19 @@
+{
+  "backend": "none",
+  "gpu_count": 1,
+  "n": 65536,
+  "epochs_per_trial": 30,
+  "trials": 3,
+  "serial_epochs_s_median": 10.828350695580854,
+  "pipeline_epochs_s_median": 10.931963079634443,
+  "speedup_ratio_of_medians": 1.0095686210177763,
+  "serial_epochs_s_range": [
+    10.779206572195585,
+    11.228532292567701
+  ],
+  "pipeline_epochs_s_range": [
+    10.786695382768967,
+    11.274177128675651
+  ],
+  "verified_proofs": 0
+}

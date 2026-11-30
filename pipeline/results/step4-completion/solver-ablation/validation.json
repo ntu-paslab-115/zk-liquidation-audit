@@ -1,0 +1,7 @@
+{
+  "local_cpu_verified_proofs": 128,
+  "matched_witness_pairs": 64,
+  "gpu": "RTX 4080 SUPER, one GPU",
+  "solver_tasks_before": 32,
+  "solver_tasks_after": 8
+}
