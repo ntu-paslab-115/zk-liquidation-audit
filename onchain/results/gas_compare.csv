@@ -1,0 +1,16 @@
+table,n,onchain,keeper,keeper_zk,note
+per_update_3_liquidations,16,282969,202878,,可以
+per_update_3_liquidations,64,627033,202878,,可以
+per_update_3_liquidations,256,2003289,202878,,可以
+per_update_3_liquidations,1024,7508313,202878,,可以
+per_update_3_liquidations,4096,29528409,202878,,可以
+per_update_3_liquidations,16384,117608793,202878,,不行（要 4 個區塊）
+per_update_3_liquidations,65536,469930329,202878,,不行（要 16 個區塊）
+per_second_calm,16,574812,0,393468,
+per_second_calm,64,1951068,0,393468,
+per_second_calm,256,7456092,0,393468,
+per_second_calm,1024,29476188,0,393468,
+per_second_calm,4096,117556572,0,393468,
+per_second_calm,16384,469878108,0,393468,
+per_second_calm,65536,1879164252,0,393468,
+normal_simulation_total,1024,740028851,22248954,38381142,"163 blocks, 329 liquidations, 41 epochs; peak block onchain 8426259, keeper+zk 1962994"
