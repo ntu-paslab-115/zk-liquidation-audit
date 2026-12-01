@@ -10,7 +10,7 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
 | 11/25–26 | `PerpMarket`、`AuditRegistry` 合約 | ✅ 完成 | `forge test` 56 個測試全部通過 |
 | 11/27 | 用 gnark verifier 測 `submitAudit()` | ✅ 完成 | 從成員 3 的 circuit 匯出 `Verifier.sol`，41 期真證明都通過，假證明全部被擋（見「真的檢查員」）；Anvil 模擬仍用假證明 |
 | 11/28 | 從 Anvil 匯出 `accounts.json` | ✅ 完成 | 2026-11-26 在 paslab36（RTX 4090、CUDA 12.6）實測：成員 1 的 GPU Merkle tree（`feature/merkle-tree` 81c201c）和成員 2 的 `gen_witness`（`main`）都能讀取；成員 1 的 GPU root、成員 2 `verify_witness.py --require-root` 重算的 root、我們 `poseidon2_root.py` 的 root 三方一致 |
-| 11/29 | 鏈 → GPU → 鏈 | ❌ 等成員 4 | |
+| 11/29 | 鏈 → GPU → 鏈 | ✅ 11/30 完整實跑通過 | `run_real_epoch.py`：兩期 Anvil 快照經 GPU pipeline，真 proof 回鏈均為 Verified；空白 proof 與重放遭拒絕 |
 | 11/30 | Gas 量測、崩盤模擬、稽核延遲 | 🟡 一半 | 全掃描 ✅（N = 2^4–2^16 實測）；稽核延遲 ✅（假證明，見下方）；Groth16 Gas ✅（`submitAudit` 257,548） |
 
 ## 架構
@@ -66,6 +66,85 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
 | `epochs_normal/`、`epochs_skip/` | 每一期的 `accounts.json` 與 `liquidations.json`、全部清算紀錄（見「每期快照」） |
 
 ## 執行
+
+### 真端到端：Anvil → GPU pipeline → Anvil（11/30 新增）
+
+在 repo 根目錄執行：
+
+```bash
+python3 onchain/scripts/run_real_epoch.py --keys out/my-keys
+```
+
+這條流程使用**新啟動的本地 Anvil、真 GPU pipeline 與真 Groth16 verifier**，不使用 `MockVerifier`、空白 proof 或預存 proof。預設在鏈上開 8 個真實倉位（含多、空），匯出兩期快照；每期的電路容量為 1024，其餘位置依共用規格補零。需要全部位置都有真實倉位時，可加 `--accounts 1024`，開倉交易會較多。
+
+前提：已依 `pipeline/README.md` 建好 `build/pipeline/prepare_worker`、`out/pipeline_prover_gpu`、修補過的 `out/icicle-install`，並安裝 Go 1.24.4、Foundry、可供 `forge build --offline` 使用的 Solidity compiler。腳本會重建 CPU adapter，供 verifier 匯出與 proof 轉換；GPU worker 與 GPU preparation 使用現有建置。它會尋找 `$HOME/go-sdk/go/bin/go`，也可使用 PATH 上的 Go。預設使用 pipeline 的修補版 ICICLE，避免誤用舊環境的 `ICI_PREFIX`；其他安裝位置用 `--icicle-prefix` 指定。
+
+`--keys` 必須是 pipeline 的完整金鑰目錄（`n.txt`、`circuit.bin`、`pk.bin`、`vk.bin`），其 n 須與 `--n` 相同。若沒有可重用的金鑰，省略 `--keys`，腳本會在此次輸出目錄產生一組；**只有這一次 Setup，其後 GPU prover 與 Solidity verifier 共用同一組 key**。不要拿只有 `vk.bin` 的 `onchain/gnark/keys1024/` 當作完整 key set。
+
+流程：
+
+1. 從 pipeline 的 `vk.bin` 匯出 `Verifier.sol`，在此次輸出目錄編譯合約，不覆蓋 repo 中既有的 verifier、測試 proof 或 key。
+2. 啟動自己專用的 localhost Anvil，部署 `PerpMarket`、真 `Verifier`、`GnarkVerifierAdapter` 與 `AuditRegistry`。
+3. 使用 Anvil unlocked accounts 真正 mint、approve、openPosition，再從固定區塊的鏈上 storage 匯出所有未平倉帳戶。保存區塊 hash；不從合成帳戶或現成快照冒充讀鏈。
+4. 把快照交給現有 `pipeline/run.py --backend gpu`，執行 GPU Merkle、witness、proving 與鏈下 verify。
+5. 用同一 `vk.bin` 再驗一次 proof，轉為 256-byte Solidity proof，檢查 price／block_number 與快照一致。
+6. 真正送出 `commitSnapshot`、`submitAudit` 交易；檢查交易成功、`AuditVerified` event、快照內容與最終 `Verified` 狀態。另測空白 proof 與重放會被拒絕。
+
+輸出位於新建的 `out/anvil-e2e-*/`，包括 snapshots、pipeline proof／witness、產生的 verifier、部署資料、calldata、交易 receipts 與 `summary.json`。**只有全部期數都成功回鏈驗證，才寫入 `status: PASS` 與 `onchain_verified_epochs`。**失敗時為非零退出碼並保存 `FAILED.json`，不會偷偷退回 CPU。腳本結束後只關閉自己啟動的 Anvil；既有節點不受影響。
+
+此流程不改動下方的 `run_mock_epoch.sh`；後者仍是長時間 keeper／價格變動的 mock 模擬。真端到端目前示範健康快照的完整提交路徑，並未把 mock 模擬中的所有清算情境搬進新 runner。原有「root 由 sequencer 提交」的安全假設仍存在：合約不自行重算市場帳戶 root。
+
+### 雙 4090 的公平配對比較
+
+兩張卡存在不表示執行時都有使用；以 `summary.json` 的 `gpu_count`、`prover_workers` 為準。先前兩期 demo 使用的是 1 GPU／1 prover，不能拿它和成員 4 的 2 GPU／24 prover 結果直接比較。
+
+以下設定對齊成員 4 的雙卡配置：兩張 GPU、每卡 12 個 provers、每個 prover 2 個 Go threads，共用固定 16 個邏輯 CPU。請在兩張卡空閒時執行：
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1 python3 onchain/scripts/run_real_epoch.py \
+  --compare --keys out/my-keys --gpus 0,1 \
+  --provers-per-gpu 12 --prover-threads 2 --cpu-budget 16 \
+  --queue-depth 48 --warmup 24 --epochs 48 --snapshot-count 4 --trials 3
+```
+
+同一個程序會建立 Anvil／快照一次，再初始化並暖機**同一個** GPU worker pool。每組依預先記錄的順序跑兩個 case：
+
+- `pipeline-only`：成員 4 的原始 `Runtime.batch`，重新產生並驗證 48 張 proof。
+- `with-chain`：完全相同的 `Runtime.batch`，也重新產生 48 張 proof，再轉換成 Solidity 格式、提交真交易並檢查 receipt／event／Verified 狀態。
+
+共 3 組配對、288 張計時 proof，其中 144 張回鏈提交。兩邊的資料、key、GPU、prover pool、CPU affinity、queue、warmup 與同步設定相同；每組另檢查兩邊 witness bytes 完全一致。空白 proof／重放的負向測試在計時前做，不混入提交效能。
+
+輸出：`comparison-protocol.json`、`comparison-blocks.json`、各 case 的 `case-timing.json`、逐期 proof／receipt，以及最後 `summary.json`。它會同時列出兩個 case 的 **pipeline 本身吞吐量**與**整個 case 吞吐量**，另外列回鏈耗時，避免把純 pipeline 與包含交易的工作混為一談。初始化、部署、快照匯出在共同前置時間另列。
+
+這是本機同設定的 3 組描述性比較，不取代成員 4 的正式統計實驗。預設仍開 8 個真實倉位、其餘補零；兩個 case 使用相同資料，但與歷史正式數據的帳戶內容不同。當前實作先完成整批 proof 再逐張回鏈，不宣稱已將 proof 產生與鏈上提交重疊執行。
+
+若兩張卡正在被使用，腳本會在部署之前停止並列出 PID、使用者、程式名稱、顯存與 `gpu-busy.json`；worker 啟動前再檢查一次。CUDA 探測子程序結束後最多重查一秒，以排除 NVML 暫留紀錄，不會忽略持續存在的工作，也不會自動終止程序。11/30 的首次配對嘗試因兩個 `VLLM::EngineCore` 佔用兩張卡而未開始；後續背景等待於 12/1 完成，三組結果全部 PASS。
+
+同機同設定的中位數：純 pipeline 為 **19.54 epochs/s**；回鏈 case 的 pipeline 部分為 **18.62 epochs/s**，加上轉換與真交易提交後為 **6.40 epochs/s**。288 張計時 proof 通過鏈下驗證，其中 144 張全部回鏈成功。完整設定、各組時間與限制見 [雙卡配對報告](../results/e2e/20261201_matched_4090.md)。
+
+要等卡釋出後在背景自動執行上述配置，在可存取 GPU 的主機終端執行：
+
+```bash
+bash onchain/scripts/queue_compare.sh
+```
+
+它以 `nohup` 啟動同一條比較指令，另加 `--wait-gpus`，每秒檢查一次，兩張卡的 compute processes 都消失後繼續。關閉終端仍會等待；啟動時印出 PID 與獨立的 `out/compare-queue.*.log` 路徑，用印出的 `tail -f` 指令查看。等待狀態寫入此次產物目錄的 `gpu-wait.json`。如需取消，對印出的排隊 PID 發送 `kill PID`，程式會清理自己啟動的子程序。
+
+同一 repo 的檔案鎖避免重複排隊／執行，過程不終止其他人的工作。這是本機的空閒偵測，不是全實驗室的正式 GPU 預約系統，無法保留下一個時段；啟動 workers 前會再檢查是否有人先用。GPU 查詢失敗時直接報錯，不會把看不到 GPU 當成空閒。
+
+### 整合驗證
+
+已驗證新生成的真 proof、key 不一致的拒絕、公開輸入竄改的拒絕，以及真 Solidity verifier／adapter／registry 的 EVM 提交流程。另以 `out/my-run/epoch-000000.json` 的既存 GPU proof 和 `out/my-keys` 在 Foundry EVM 成功驗證並提交。
+
+```bash
+export PATH="$HOME/go-sdk/go/bin:$HOME/.foundry/bin:$PATH"
+cd pipeline/prover
+ZKLA_TEST_EVM=1 go test -v ./...
+```
+
+這些 EVM 測試可在沒有 GPU 或 RPC listener 的環境執行，但不是新 Anvil／GPU 執行的替代結果。11/30 隨後在 paslab36 實際完成兩期 GPU／Anvil 執行，結果保存在 `out/anvil-e2e-xirjdcea/`：兩期交易成功、`Verified` 狀態與 `AuditVerified` event 均通過檢查，事後獨立驗證兩張 proof 亦通過。時間拆解與成員 4 的比較見 [執行報告](../results/e2e/20261130_paslab36.md)。
+
+### 原 mock 模擬
 
 需要 [Foundry](https://getfoundry.sh)（forge 1.10.0）與 Python 3。
 
