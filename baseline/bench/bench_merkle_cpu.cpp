@@ -1,20 +1,23 @@
 // Benchmark of the CPU Merkle tree (member 6). One CSV row per (variant, threads, n).
 //
-// usage: bench_merkle_cpu [--log-min 10] [--log-max 16] [--reps 20] [--warmup 3]
-//                         [--variants scalar,omp,omp_avx512] [--threads 1,2,4,8,16,32,36] [--out file.csv]
-//                         [--append 1]
+// usage: bench_merkle_cpu [--log-min 10] [--log-max 16] [--reps 20] [--min-ms 300] [--warmup 3]
+//                         [--warmup-ms 300] [--variants scalar,omp,omp_avx512] [--threads 1,2,4,8,16,32,36]
+//                         [--out file.csv] [--append 1] [--round 1]
 //   scalar runs with 1 thread only (the --threads list applies to omp and omp_avx512). Default variants:
 //   all three, without omp_avx512 on a CPU without AVX-512 IFMA (asking for it there is an error).
 //   --append 1: append to --out without a header line (scripts/run_bench.sh puts both modules in one CSV).
+//   --round: written to the `round` column (scripts/run_bench.sh repeats the sweep and numbers the rounds).
 //
 // Method, per (variant, threads, n):
 //   - Input: the same deterministic accounts as merkle_tree/bench/bench_merkle.cu (fill_accounts), in SoA
 //     host arrays. Tree buffer allocated and touched once, outside timing. No JSON parsing is timed.
 //   - Correctness gate: before timing, every omp tree must equal the scalar tree; otherwise abort.
-//   - `warmup` untimed runs, then `reps` timed runs of build_merkle_cpu (host steady_clock). Timed region:
-//     the whole build, leaves + all levels + conversion to standard form (the same output as the GPU's
-//     kernel_ms; the GPU additionally reports the host-to-device copy, which the CPU does not need).
-//   - Reported: median, min, max in milliseconds.
+//   - Untimed runs for at least `warmup` runs and `warmup-ms` milliseconds, then timed runs of
+//     build_merkle_cpu (host steady_clock, each run on its own) for at least `reps` runs and `min-ms`
+//     milliseconds (bench_timing.h explains why by time). Timed region: the whole build, leaves + all levels
+//     + conversion to standard form (the same output as the GPU's kernel_ms; the GPU additionally reports the
+//     host-to-device copy, which the CPU does not need).
+//   - Reported: median, min, max in milliseconds, and the numbers of timed and untimed runs.
 //
 // Thread placement: set OMP_PLACES=cores OMP_PROC_BIND=close (scripts/run_bench.sh does), so each thread
 // gets its own physical core. Record the environment with tools/record_env.sh.
@@ -29,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "bench_timing.h"
 #include "cpu_baseline.h"
 
 using zkla::cpu::AccountsView;
@@ -38,7 +42,8 @@ using zkla::cpu::MerkleVariant;
 namespace {
 
 struct Args {
-  int log_min = 10, log_max = 16, reps = 20, warmup = 3;
+  int log_min = 10, log_max = 16, round = 1;
+  zkla::cpu::bench::TimingOptions timing;
   std::vector<std::string> variants;  // empty = default (see parse)
   std::vector<int> threads = {1, 2, 4, 8, 16, 32, 36};
   std::string out;  // empty = stdout
@@ -70,18 +75,23 @@ Args parse(int argc, char** argv) {
     std::string v = argv[++i];
     if (k == "--log-min") a.log_min = atoi(v.c_str());
     else if (k == "--log-max") a.log_max = atoi(v.c_str());
-    else if (k == "--reps") a.reps = atoi(v.c_str());
-    else if (k == "--warmup") a.warmup = atoi(v.c_str());
+    else if (k == "--reps") a.timing.reps = atoi(v.c_str());
+    else if (k == "--min-ms") a.timing.min_ms = atof(v.c_str());
+    else if (k == "--warmup") a.timing.warmup = atoi(v.c_str());
+    else if (k == "--warmup-ms") a.timing.warmup_ms = atof(v.c_str());
     else if (k == "--variants") a.variants = split(v);
     else if (k == "--out") a.out = v;
     else if (k == "--append") a.append = atoi(v.c_str()) != 0;
+    else if (k == "--round") a.round = atoi(v.c_str());
     else if (k == "--threads") {
       a.threads.clear();
       for (auto& t : split(v)) a.threads.push_back(atoi(t.c_str()));
     } else usage(("unknown option " + k).c_str());
   }
   if (a.log_min < 0 || a.log_max > 16 || a.log_min > a.log_max) usage("need 0 <= log-min <= log-max <= 16");
-  if (a.reps < 1 || a.warmup < 0) usage("need reps >= 1, warmup >= 0");
+  if (a.timing.reps < 1 || a.timing.warmup < 0 || a.timing.min_ms < 0 || a.timing.warmup_ms < 0)
+    usage("need reps >= 1, warmup >= 0, min-ms >= 0, warmup-ms >= 0");
+  if (a.round < 1) usage("need round >= 1");
   if (a.variants.empty()) {
     a.variants = {"scalar", "omp"};
     if (zkla::cpu::cpu_has_avx512_ifma()) a.variants.push_back("omp_avx512");
@@ -158,7 +168,8 @@ int main(int argc, char** argv) {
 #else
   const std::string compiler = "unknown";
 #endif
-  if (!args.append) fprintf(out, "cpu,compiler,module,variant,threads,n,reps,warmup,ms_median,ms_min,ms_max\n");
+  if (!args.append)
+    fprintf(out, "cpu,compiler,module,variant,threads,n,reps,warmup,ms_median,ms_min,ms_max,round\n");
 
   for (int lg = args.log_min; lg <= args.log_max; lg++) {
     const uint32_t n = 1u << lg;
@@ -180,19 +191,15 @@ int main(int argc, char** argv) {
                   vname.c_str(), t, n);
           return 1;
         }
-        for (int i = 0; i < args.warmup; i++) zkla::cpu::build_merkle_cpu(acc.view(), n, tree.data(), var);
-        std::vector<double> ms;
-        for (int i = 0; i < args.reps; i++) {
-          auto t0 = std::chrono::steady_clock::now();
-          zkla::cpu::build_merkle_cpu(acc.view(), n, tree.data(), var);
-          auto t1 = std::chrono::steady_clock::now();
-          ms.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
-        }
-        fprintf(out, "\"%s\",\"%s\",merkle,%s,%d,%u,%d,%d,%.5f,%.5f,%.5f\n", cpu.c_str(), compiler.c_str(),
-                vname.c_str(), t, n, args.reps, args.warmup, median(ms), *std::min_element(ms.begin(), ms.end()),
-                *std::max_element(ms.begin(), ms.end()));
+        const auto r = zkla::cpu::bench::measure(
+            [&] { zkla::cpu::build_merkle_cpu(acc.view(), n, tree.data(), var); }, args.timing);
+        const std::vector<double>& ms = r.ms;
+        fprintf(out, "\"%s\",\"%s\",merkle,%s,%d,%u,%zu,%d,%.5f,%.5f,%.5f,%d\n", cpu.c_str(), compiler.c_str(),
+                vname.c_str(), t, n, ms.size(), r.warmup_runs, median(ms), *std::min_element(ms.begin(), ms.end()),
+                *std::max_element(ms.begin(), ms.end()), args.round);
         fflush(out);
-        fprintf(stderr, "  n = 2^%-2d %-10s %2d threads  median %.3f ms\n", lg, vname.c_str(), t, median(ms));
+        fprintf(stderr, "  n = 2^%-2d %-10s %2d threads  median %.3f ms  (%zu runs)\n", lg, vname.c_str(), t,
+                median(ms), ms.size());
       }
     }
   }

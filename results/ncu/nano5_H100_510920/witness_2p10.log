@@ -1,0 +1,26 @@
+==PROF== Connected to process 2317710 (/home/toby30034/zkla/build/witness/bench_witness)
+device: NVIDIA H100 80GB HBM3, runs=1 (median reported)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+==PROF== Profiling "naive_kernel" - 0: 0%....50%....100% - 37 passes
+==PROF== Profiling "naive_kernel" - 1: 0%....50%....100% - 37 passes
+==PROF== Profiling "naive_kernel" - 2: 0%....50%....100% - 37 passes
+==PROF== Profiling "naive_kernel" - 3: 0%....50%....100% - 37 passes
+==PROF== Profiling "write_witness_kernel" - 4: 0%....50%....100% - 37 passes
+==PROF== Profiling "health_kernel" - 5: 0%....50%....100% - 37 passes
+==PROF== Profiling "write_witness_kernel" - 6: 0%....50%....100% - 37 passes
+==PROF== Profiling "health_kernel" - 7: 0%....50%....100% - 37 passes
+==PROF== Profiling "write_witness_kernel" - 8: 0%....50%....100% - 37 passes
+==PROF== Profiling "health_kernel" - 9: 0%....50%....100% - 37 passes
+==PROF== Profiling "write_witness_kernel" - 10: 0%....50%....100% - 37 passes
+==PROF== Profiling "health_kernel" - 11: 0%....50%....100% - 37 passes
+==PROF== Profiling "staged_kernel" - 12: 0%....50%....100% - 37 passes
+==PROF== Profiling "staged_kernel" - 13: 0%....50%....100% - 37 passes
+==PROF== Profiling "staged_kernel" - 14: 0%....50%....100% - 37 passes
+==PROF== Profiling "staged_kernel" - 15: 0%....50%....100% - 37 passes
+gpu,n,kernel,h2d_us,kernel_us,d2h_us,total_us,cpu_ref_us,kernel_GBps
+"NVIDIA H100 80GB HBM3",1024,naive,12.42,2122631.10,13.25,2122656.77,22.30,0.0
+"NVIDIA H100 80GB HBM3",1024,coalesced,11.46,4531310.06,11.36,4531332.87,22.30,0.0
+"NVIDIA H100 80GB HBM3",1024,staged,11.33,2143330.08,14.69,2143356.09,22.30,0.0
+==PROF== Disconnected from process 2317710
+==PROF== Report: /home/toby30034/zkla/results/ncu/nano5_H100_510920/witness_2p10.ncu-rep
