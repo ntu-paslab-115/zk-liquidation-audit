@@ -1,0 +1,28 @@
+==PROF== Connected to process 2320702 (/home/toby30034/zkla/build/merkle_tree/bench_merkle)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+==PROF== Profiling "k_leaves" - 0: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 1: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 2: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 3: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 4: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 5: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 6: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 7: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 8: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 9: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 10: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 11: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 12: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 13: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 14: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 15: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_level" - 16: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_subtree" - 17: 0%....50%....100% - 39 passes
+==PROF== Profiling "k_subtree" - 18: 0%....50%....100% - 37 passes
+==PROF== Profiling "k_subtree" - 19: 0%....50%....100% - 38 passes
+==PROF== Profiling "k_subtree" - 20: 0%....50%....100% - 37 passes
+gpu,cc,cuda_runtime,nvcc,variant,layout,tile,compact,n,launches,reps,warmup,setup_ms,h2d_ms_median,kernel_ms_median,total_ms_median,wall_ms_median,kernel_ms_min,kernel_ms_max
+"NVIDIA H100 80GB HBM3",9.0,12040,12.4,fused,soa,256,1,65536,2,1,0,0.0000,0.04758,7312.00488,7312.05225,7312.09581,7312.00488,7312.00488
+==PROF== Disconnected from process 2320702
+==PROF== Report: /home/toby30034/zkla/results/ncu/nano5_H100_510920/merkle_fused_soa_2p16.ncu-rep

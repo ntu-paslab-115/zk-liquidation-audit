@@ -107,6 +107,25 @@ Each run produces `epoch-*.bin` witnesses, `epoch-*.json` proofs, `summary.json`
 
 The public input order remains root, price, blockNumber. Account and witness formats in `interfaces/` are unchanged. Proof bytes are randomized and need not match between runs; witness bytes must match, and every proof must verify.
 
+### Real Anvil integration
+
+From the repo root, `python3 onchain/scripts/run_real_epoch.py --keys out/my-keys`
+runs a new local Anvil, opens positions, exports pinned-block snapshots, invokes this GPU pipeline,
+and submits real proofs to a verifier generated from the **same** pipeline key. It checks transaction
+receipts, `AuditVerified` events, the registry's final `Verified` status, invalid-proof rejection and
+replay rejection. See [onchain/README.md](../onchain/README.md) for prerequisites, artifacts and validation limits.
+
+The CPU adapter now also supports:
+
+```bash
+out/pipeline_prover export-solidity out/my-keys out/Verifier.sol
+out/pipeline_prover solidity out/my-keys out/my-run/epoch-000000.json out/calldata.json
+```
+
+`solidity` verifies the gnark artifact before exporting the 256-byte Solidity proof and its three public
+inputs. `verified: true` in the original pipeline summary still means off-chain verification;
+only the separate Anvil runner's successful receipts establish on-chain submission.
+
 ## Benchmark definitions
 
 The main report compares exactly three configurations, all with a fixed allocation of **16 CPUs**:

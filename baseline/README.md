@@ -96,28 +96,52 @@ output byte for byte (`cmp`, `example.json`).
 ## Benchmark
 
 ```bash
-baseline/scripts/run_bench.sh                       # merkle and witness, one CSV
+baseline/scripts/run_bench.sh                       # merkle and witness, 3 rounds, one CSV
 baseline/scripts/run_bench.sh witness               # or: run_bench.sh [all|merkle|witness] [build_dir] [options]
+python3 baseline/scripts/summarize_bench.py results/baseline/<run>.csv --n 65536   # median over the rounds
 ```
 
 The script refuses to run if the 1-minute load average is above 1.0 (`ZKLA_MAX_LOAD`): the machines are
 shared, and another job on even one core slows every level of the `omp` variant, because each level waits for
 its slowest thread. `ZKLA_FORCE=1` overrides it, for development runs only. It sets
-`OMP_PLACES=cores OMP_PROC_BIND=close` (one thread per physical core) and writes to `results/baseline/`:
+`OMP_PLACES=cores OMP_PROC_BIND=close` (one thread per physical core), runs the whole sweep `ZKLA_ROUNDS`
+times (default 3, about 3 minutes per round on A1) and writes to `results/baseline/`:
 
-- `<host>_<cpu>_<date>.csv`: the measurements
-- `env_<same>.txt`: `tools/record_env.sh` plus the CMake flags, `-march` and OpenMP settings of the build
+- `<host>_<cpu>_<date>.csv`: the measurements, all rounds (column `round`)
+- `env_<same>.txt`: `tools/record_env.sh` plus the CMake flags, `-march` and OpenMP settings of the build, and
+  the load average at the start and after each round. The load average includes the benchmark's own threads, so
+  it is always higher after a round; it does not tell whether someone else was using the machine.
+
+`summarize_bench.py` prints, per (module, variant, threads, n), the median of the per-round medians (the number
+for the paper) and their minimum and maximum (error bars).
 
 `bench_merkle_cpu` and `bench_witness_cpu` options (the script passes the same options to both):
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--log-min`, `--log-max` | 10, 16 | N = 2^log-min .. 2^log-max (max 16 for merkle, 24 for witness) |
-| `--reps`, `--warmup` | 20, 3 | timed and untimed runs per row |
+| `--warmup`, `--warmup-ms` | 3, 300 | untimed runs before timing: at least this many, and at least this many ms |
+| `--reps`, `--min-ms` | 20, 300 | timed runs: at least this many, and at least this many ms in total |
 | `--variants` | merkle: `scalar,omp,omp_avx512` (no `omp_avx512` without IFMA); witness: `scalar,omp` | which builders to time |
 | `--threads` | `1,2,4,8,16,32,36` | thread counts for `omp` and `omp_avx512` (`scalar` always uses 1) |
 | `--out` | stdout | CSV file |
 | `--append` | 0 | 1 = append to `--out` without a header line |
+| `--round` | 1 | value of the `round` column |
+
+Why minimum times and rounds: the cores change their clock, and the benchmark cannot fix it (no root on the
+lab machines). Measured on A1 with `perf` for one thread computing the witness at 2^16: every run needs the same
+2.83 million cycles, but runs 1–3 took 964 µs (2.9 GHz), runs 4–23 764 µs (3.7 GHz) and later runs 698 µs
+(4.1 GHz); with 20 ms idle between runs the core stayed near 1.5 GHz (1.8–2.1 ms per run). With the earlier
+3 untimed + 20 timed runs, a witness configuration of 30 µs lasted about 1 ms, all while the clocks rose, and the
+same configuration differed by up to 3.7× between two runs of the benchmark (2^16, 16 threads: 44 to 165 µs).
+With several threads the slowest core decides, and the cores other than the main thread's had been idle. Warming
+each configuration up for 300 ms first reduced that spread to 1.2–1.5× (8 runs each); the rest is the clock
+moving between turbo levels (3.3 to 4.1 GHz seen with one thread) and other users' jobs, hence the rounds. The
+Merkle tree at 2^16 was already stable (two runs within 0.4% for `omp_avx512`), since each configuration ran for
+70 ms or more.
+
+What the numbers mean: they are for cores running at their working clock, as in the GPU benchmarks, which also
+warm up before timing. An audit that computes one witness per epoch starts from idle cores and is slower.
 
 Merkle: the inputs are the same deterministic accounts as `merkle_tree/bench/bench_merkle.cu`. Before timing,
 every `omp` / `omp_avx512` tree is compared with the `scalar` tree; on any difference the benchmark stops without writing
@@ -135,8 +159,9 @@ output buffer is allocated and written once before timing.
 | `cpu`, `compiler` | CPU model (`/proc/cpuinfo`), compiler version |
 | `module` | `merkle` or `witness` |
 | `variant`, `threads` | builder and OpenMP thread count |
-| `n`, `reps`, `warmup` | number of accounts; timed / untimed runs |
-| `ms_median`, `ms_min`, `ms_max` | time in milliseconds (host `steady_clock`) |
+| `n`, `reps`, `warmup` | number of accounts; timed / untimed runs actually made (they depend on the minimum times) |
+| `ms_median`, `ms_min`, `ms_max` | time in milliseconds over the timed runs (host `steady_clock`, each run on its own) |
+| `round` | round of `run_bench.sh` (CSVs from before 2026-12-01 13:00 have no such column: one round) |
 
 Merkle: compare `ms_median` with the GPU CSV's `kernel_ms_median` (build only) or `total_ms_median` (with the
 host-to-device copy). Witness: compare with member 2's `kernel_us` (kernel only) or `total_us` (with
@@ -155,8 +180,14 @@ members 1 and 2.
 | `src/witness_cpu.cpp` | witness body and header, health check |
 | `tests/test_merkle_cpu.cpp`, `tests/test_witness_cpu.cpp` | the checks above |
 | `tools/cpu_gen_witness.cpp` | accounts.json → witness.bin on the CPU |
-| `bench/bench_merkle_cpu.cpp`, `bench/bench_witness_cpu.cpp` | timing, CSV out |
-| `scripts/run_bench.sh` | load check, OpenMP placement, environment record |
+| `bench/bench_merkle_cpu.cpp`, `bench/bench_witness_cpu.cpp` | inputs, correctness gate, CSV out |
+| `bench/bench_timing.h` | warm-up and timing loop with minimum counts and times |
+| `scripts/run_bench.sh` | load check, OpenMP placement, rounds, environment record |
+| `scripts/summarize_bench.py` | median over rounds, min and max |
+| `scripts/build_gpu_benches.sh` | members 1's and 2's GPU benchmarks with nvcc only (Nano 5's CMake is 3.20) |
+| `scripts/nano5_ncu_check.sbatch`, `scripts/nano5_ncu_roofline.sbatch` | Nano 5 jobs: counter access check; Nsight Compute profiles + timing |
+| `scripts/ncu_summary.py` | per-kernel table and the roofline figure from the ncu raw CSVs |
+| `figures/roofline_h100.tex` | the roofline figure (generated, `pdflatex` it) |
 
 Health check without negative numbers: with L = collateral · 10^10, M = |size| · |price − entry| · 10^4 and
 R = |size| · price · 500, margin_scaled = L + M − R if the position gains (long with price ≥ entry, or short with
@@ -260,6 +291,49 @@ development numbers on a loaded machine (CPU) or with the wrong CUDA version (GP
 the speedup of the GPU over this baseline will be far smaller than over `scalar` or `omp`, and this must be
 measured properly before the paper states any speedup.
 
-Not done yet: measurements on an idle machine; an AVX-512 version of the witness (per account it does a few
+Two runs at an idle start on 2026-12-01 (`..._20261201_122735.csv`, `..._20261201_123710.csv`, load average
+0.82 and 0.87 at the start, 3 untimed + 20 timed runs, before the minimum times above) found the clock problem:
+the Merkle tree agreed between the runs (2^16 `omp_avx512`: 3.119 / 3.106 ms with 36 threads, 74.99 / 74.70 ms
+with 1; `scalar` 706 / 711 ms), the witness did not (2^16, 36 threads: 0.041 / 0.028 ms; 26 of 56 rows more than
+10% apart). Superseded by the next run with the new method.
+
+Not done yet: measurements on an idle machine with the new method; an AVX-512 version of the witness (per account it does a few
 multiplications and writes 160 bytes; whether the writes or the arithmetic limit it is not measured yet, and at
 2^16 the whole witness takes 0.04 to 0.9 ms, against 3.4 to 654 ms for the Merkle tree).
+
+## GPU kernels on the H100: Nsight Compute (Nano 5)
+
+Job 510920 on `hgpn01` (H100 80GB HBM3, driver 550.127.08, CUDA 12.4, ncu 2024.1), 2026-12-01; files in
+`results/ncu/nano5_H100_510920/` (the `*.ncu-rep` reports, 300 MB, are not in git; the raw CSVs are). Built with
+`scripts/build_gpu_benches.sh`, run with `scripts/nano5_ncu_roofline.sbatch`, summarized with
+
+```bash
+python3 baseline/scripts/ncu_summary.py results/ncu/nano5_H100_510920/*.raw.csv --roofline-tex baseline/figures/roofline_h100.tex
+```
+
+ncu locks the clocks to base (1.59 GHz) and flushes the caches before each replay pass, so the profile durations
+below are longer than the benchmark's. Peaks at that clock: 26.9 T integer instructions/s (132 SMs × 128 per
+cycle), DRAM 3.35 TB/s, L2 13.1 TB/s; ridge points 8.0 (DRAM) and 2.0 (L2) instructions per byte. Poseidon2 and
+the witness do integer arithmetic only, so the roofline counts integer instructions
+(`sm__sass_thread_inst_executed_op_integer_pred_on`), not floating-point operations.
+
+| n = 2^16 (base clock) | time (µs) | integer, % of peak | DRAM, % of peak | instructions per DRAM byte | main limit seen |
+| --- | --- | --- | --- | --- | --- |
+| Merkle fused, subtrees (`k_subtree<1,1>`, 256 blocks) | 3093 | 21.0 | 0.02 | 6538 | `__syncthreads` stalls; 23% of warps active (50% possible) |
+| Merkle fused, top 8 levels (`k_subtree<0,1>`, 1 block) | 1593 | 0.1 | 0.01 | 99 | one SM of 132 works |
+| Merkle naive, leaves (`k_leaves`, 65,536 hashes) | 634 | 48.8 | 0.11 | 3620 | the best case: all SMs busy |
+| Witness staged (`staged_kernel`) | 9.9 | 9.8 | 7.4 | 10 | L1 57%, L2 62% busy; the output (10.5 MB) stays in L2 |
+| Witness naive (`naive_kernel`) | 20.8 | 2.5 | 15.5 | 1 | waiting for memory (long scoreboard) |
+
+Merkle tree: memory is not the limit (DRAM below 0.2% of its peak in every kernel), and neither is the integer
+throughput. A level's time does not depend on how many hashes it has: in the naive builder the level with 32,768
+hashes takes 338.6 µs and the one with 512 takes 343.4 µs; levels of at most 128 hashes (one block) take 232 µs.
+One hash is about 127,000 integer instructions (4.16 × 10^9 for 32,768 hashes) executed one after the other by one
+thread, so a level costs at least the time of one hash, and the tree at 2^16 has 17 levels in sequence. In the
+fused builder, the second kernel (one block, the top 8 levels) is 34% of the time on one SM. At 2^10 only 4 blocks
+exist, so 4 of the 132 SMs work (0.5% of the integer peak).
+
+Timing without the profiler, same node and build (boost clocks; a reference, the official GPU numbers are members
+1's and 2's): Merkle at 2^16 `fused`, tile 256, SoA (the default) 3.720 ms, the best configuration (tile 512)
+3.216 ms, `naive` 3.769 ms; at 2^10 1.915 ms (best 1.787 ms). Witness at 2^16: `staged` kernel 15.0 µs, but the
+copies take 44.8 µs (accounts in) and 202.6 µs (witness out): 262.5 µs in total.

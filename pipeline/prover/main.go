@@ -68,7 +68,7 @@ func main() {
 	// gnark's default logger uses stdout, reserved here for the JSON-lines protocol.
 	logger.Disable()
 	if len(os.Args) < 4 {
-		panic("usage: pipeline_prover setup N KEYDIR | serve KEYDIR cpu|gpu | verify KEYDIR PROOF.json")
+		panic("usage: pipeline_prover setup N KEYDIR | serve KEYDIR cpu|gpu | verify KEYDIR PROOF.json | export-solidity KEYDIR Verifier.sol | solidity KEYDIR PROOF.json OUTPUT.json")
 	}
 	mode, dir := os.Args[1], os.Args[2]
 	if mode == "setup" {
@@ -91,8 +91,30 @@ func main() {
 		emit(map[string]any{"n": n, "constraints": ccs.GetNbConstraints(), "setup_ms": millis(t)})
 		return
 	}
+	if mode == "solidity" {
+		if len(os.Args) != 5 {
+			panic("usage: pipeline_prover solidity KEYDIR PROOF.json OUTPUT.json")
+		}
+		a, err := convertSolidity(dir, os.Args[3])
+		check(err)
+		raw, err := json.MarshalIndent(a, "", "  ")
+		check(err)
+		check(os.WriteFile(os.Args[4], append(raw, '\n'), 0644))
+		emit(map[string]any{"verified": true, "solidity_proof_bytes": 256, "output": os.Args[4]})
+		return
+	}
 	vk := groth16.NewVerifyingKey(ecc.BN254)
 	read(filepath.Join(dir, "vk.bin"), vk)
+	if mode == "export-solidity" {
+		f, err := os.Create(os.Args[3])
+		check(err)
+		err = vk.ExportSolidity(f)
+		closeErr := f.Close()
+		check(err)
+		check(closeErr)
+		emit(map[string]any{"verifier": os.Args[3], "keys": dir})
+		return
+	}
 	if mode == "verify" {
 		raw, e := os.ReadFile(os.Args[3])
 		check(e)
