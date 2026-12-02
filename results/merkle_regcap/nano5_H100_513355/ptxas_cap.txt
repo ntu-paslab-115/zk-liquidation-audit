@@ -1,0 +1,17 @@
+ptxas info    : 0 bytes gmem
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb0EEEv10LeafSourcejjP2Fr' for 'sm_90'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb0EEEv10LeafSourcejjP2Fr
+    40 bytes stack frame, 36 bytes spill stores, 40 bytes spill loads
+ptxas info    : Used 64 registers, 40 bytes cumulative stack size
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb0EEEv10LeafSourcejjP2Fr' for 'sm_90'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb0EEEv10LeafSourcejjP2Fr
+    32 bytes stack frame, 32 bytes spill stores, 32 bytes spill loads
+ptxas info    : Used 64 registers, 32 bytes cumulative stack size
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb1EEEv10LeafSourcejjP2Fr' for 'sm_90'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb1EEEv10LeafSourcejjP2Fr
+    32 bytes stack frame, 32 bytes spill stores, 32 bytes spill loads
+ptxas info    : Used 64 registers, 32 bytes cumulative stack size
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb1EEEv10LeafSourcejjP2Fr' for 'sm_90'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a13e8bd2_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb1EEEv10LeafSourcejjP2Fr
+    32 bytes stack frame, 32 bytes spill stores, 32 bytes spill loads
+ptxas info    : Used 64 registers, 32 bytes cumulative stack size

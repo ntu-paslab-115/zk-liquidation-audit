@@ -10,6 +10,9 @@
 # merkle_fused.cu). Added: -lineinfo, which maps the SASS back to source lines in Nsight Compute and does not
 # change the generated code's optimization. Output paths as in the CMake build, so
 # baseline/scripts/nano5_ncu_check.sbatch finds them: build/merkle_tree/bench_merkle, build/witness/bench_witness.
+# Also built: build/merkle_tree/bench_merkle_nocap, the same with the fused kernel's register cap switched off
+# (-DZKLA_FUSED_MIN_BLOCKS=1, member 1's ablation switch), and build/merkle_tree/ptxas_{cap,nocap}.txt, the
+# registers per thread of the fused kernels in each build (ptxas -v); used by nano5_regcap.sbatch.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -24,7 +27,18 @@ set -x
 nvcc "${FLAGS[@]}" -Imerkle_tree/include \
   merkle_tree/src/io.cpp merkle_tree/src/merkle_naive.cu merkle_tree/src/merkle_fused.cu merkle_tree/src/merkle_api.cu \
   merkle_tree/bench/bench_merkle.cu -o build/merkle_tree/bench_merkle
+nvcc "${FLAGS[@]}" -DZKLA_FUSED_MIN_BLOCKS=1 -Imerkle_tree/include \
+  merkle_tree/src/io.cpp merkle_tree/src/merkle_naive.cu merkle_tree/src/merkle_fused.cu merkle_tree/src/merkle_api.cu \
+  merkle_tree/bench/bench_merkle.cu -o build/merkle_tree/bench_merkle_nocap
+for cap in 2 1; do  # registers per thread of the fused kernels (ptxas reports them per kernel)
+  out=build/merkle_tree/ptxas_$([ $cap = 2 ] && echo cap || echo nocap).txt
+  nvcc "${FLAGS[@]}" -DZKLA_FUSED_MIN_BLOCKS=$cap -Imerkle_tree/include -Xptxas -v -c merkle_tree/src/merkle_fused.cu \
+    -o /dev/null > "$out" 2>&1
+done
 nvcc "${FLAGS[@]}" -Iwitness/include -Iwitness/src \
   witness/src/accounts.cpp witness/src/witness.cu witness/tools/bench_witness.cu -o build/witness/bench_witness
+mkdir -p build/baseline
+nvcc "${FLAGS[@]}" -Imerkle_tree/include baseline/bench/bench_hash_latency.cu -o build/baseline/bench_hash_latency
 set +x
-echo "built with nvcc $ver for sm_$ARCH: build/merkle_tree/bench_merkle build/witness/bench_witness"
+echo "built with nvcc $ver for sm_$ARCH: build/merkle_tree/bench_merkle build/merkle_tree/bench_merkle_nocap" \
+  "build/witness/bench_witness build/baseline/bench_hash_latency"
