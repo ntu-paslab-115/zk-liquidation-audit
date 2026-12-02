@@ -1,0 +1,8 @@
+cpu,compiler,module,variant,threads,n,reps,warmup,ms_median,ms_min,ms_max,round
+AMD Ryzen Threadripper PRO 5975WX 32-Cores,gcc 11.4.0,witness,omp,16,1024,76098,76200,0.00385,0.00333,0.05419,2
+AMD Ryzen Threadripper PRO 5975WX 32-Cores,gcc 11.4.0,witness,omp,16,2048,65952,66458,0.00445,0.00379,0.03137,2
+AMD Ryzen Threadripper PRO 5975WX 32-Cores,gcc 11.4.0,witness,omp,16,4096,52981,54191,0.00553,0.00484,0.04628,2
+AMD Ryzen Threadripper PRO 5975WX 32-Cores,gcc 11.4.0,witness,omp,16,8192,38723,39773,0.00757,0.00675,0.02569,2
+AMD Ryzen Threadripper PRO 5975WX 32-Cores,gcc 11.4.0,witness,omp,16,16384,24697,25232,0.01178,0.01100,0.04441,2
+AMD Ryzen Threadripper PRO 5975WX 32-Cores,gcc 11.4.0,witness,omp,16,32768,14248,14321,0.02066,0.01993,0.04218,2
+AMD Ryzen Threadripper PRO 5975WX 32-Cores,gcc 11.4.0,witness,omp,16,65536,7598,7618,0.03873,0.03773,0.08718,2

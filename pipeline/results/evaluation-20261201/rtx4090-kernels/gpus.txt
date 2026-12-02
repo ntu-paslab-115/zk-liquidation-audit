@@ -1,0 +1,4 @@
+GPU 0: NVIDIA GeForce RTX 4090 (UUID: GPU-1bdb4dc8-00a5-a29a-5061-6fef4f3e27b1)
+GPU 1: NVIDIA GeForce RTX 4090 (UUID: GPU-a07be151-3f88-c089-8fe7-265e317ce2da)
+GPU 2: NVIDIA GeForce RTX 4090 (UUID: GPU-9470166a-30ba-facd-7537-6912d8a59fbf)
+Unable to determine the device handle for gpu 0000:62:00.0: Unknown Error

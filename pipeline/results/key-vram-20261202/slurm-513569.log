@@ -1,0 +1,10 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+hgpn01
+NVIDIA H100 80GB HBM3, GPU-abf30a85-cefa-da60-a2ef-1087a7b3ec35, 81559 MiB
+[INFO] ICICLE backend loaded from $ICICLE_BACKEND_INSTALL_DIR=/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend
+{"backend":"gpu","cuda_wait":"sleep","gomaxprocs":12,"load_keys_ms":47242.675657,"ready":true,"solver_tasks":12,"visible_cpus":12}
+VRAM 84929347584 84378779648 59804352512 3049255232 2524971392 3070226816 4294967232 5049942784 0 2147483648
+{"cpu_ms":96702.62800000001,"load_ms":888.89691,"prove_ms":14454.12089,"verified":true,"verify_ms":0.714649,"write_ms":1.283798}

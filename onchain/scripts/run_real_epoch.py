@@ -270,7 +270,7 @@ def run(args, output):
     prepare = (ROOT/args.prepare).resolve()
     for binary in [worker, prepare]:
         if not binary.is_file() or not os.access(binary, os.X_OK):
-            raise RuntimeError(f'{binary} missing; follow pipeline/README.md build instructions')
+            raise RuntimeError(f'{binary} missing; follow the build instructions in the top-level README.md')
     prefix = (ROOT/args.icicle_prefix).resolve()
     if args.backend == 'gpu' and not (prefix/'lib/backend').is_dir():
         raise RuntimeError(f'patched ICICLE backend missing: {prefix}; run pipeline/scripts/build_prover.sh gpu')
