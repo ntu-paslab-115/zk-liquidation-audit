@@ -1,0 +1,269 @@
+{
+  "configs": {
+    "1gpu-baseline": {
+      "gpus": "0",
+      "mode": "serial",
+      "prep": "serial",
+      "threads": 16,
+      "provers_per_gpu": 1,
+      "cpu_budget": 16,
+      "active_prover_indices": [
+        0
+      ]
+    },
+    "1gpu-proposed": {
+      "gpus": "0",
+      "mode": "pipeline",
+      "prep": "overlap",
+      "threads": 4,
+      "provers_per_gpu": 4,
+      "cpu_budget": 16,
+      "active_prover_indices": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "2gpu-proposed": {
+      "gpus": "0,1",
+      "mode": "pipeline",
+      "prep": "overlap",
+      "threads": 4,
+      "provers_per_gpu": 2,
+      "cpu_budget": 16,
+      "active_prover_indices": [
+        0,
+        1,
+        4,
+        5
+      ]
+    }
+  },
+  "comparisons": {
+    "single_pipeline": [
+      "1gpu-baseline",
+      "1gpu-proposed"
+    ],
+    "gpu_scaling": [
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ],
+    "full_method": [
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ]
+  },
+  "trials": 8,
+  "n": 2048,
+  "runtime_lifecycle": "resident",
+  "epochs": 24,
+  "seed": 20261201,
+  "orders": [
+    [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ],
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    [
+      "2gpu-proposed",
+      "1gpu-proposed",
+      "1gpu-baseline"
+    ],
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ]
+  ],
+  "total_prover_threads": null,
+  "cpu_policy": "shared",
+  "cpu_budget": 16,
+  "cpu_budgets": {
+    "1gpu-baseline": 16,
+    "1gpu-proposed": 16,
+    "2gpu-proposed": 16
+  },
+  "unified_pool": true,
+  "shared_pool": false,
+  "pool_provers_per_gpu": 4,
+  "inherited_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63
+  ],
+  "startup": "parallel",
+  "warmup": 4,
+  "queue_depth": 8,
+  "gpu_safety": "async",
+  "cuda_wait": "sleep",
+  "method": "bounded resident epoch prover pools; fixed-CPU GPU scaling and optional CPU+GPU system scaling reported separately; identical backend and synchronization fixes",
+  "criterion": "all fixed blocks; exact paired two-sided p with Holm adjustment across declared comparisons < .05; 95% bootstrap lower bound > 1; practical threshold > 1.05",
+  "near_double_target": "GPU scaling point estimate >= 1.8, paired CI lower bound > 1; report all fixed blocks without selective exclusion",
+  "stability": "descriptive: geometric mean throughput second half / first half within [0.95,1.05]",
+  "metric": "verified epochs / batch wall time; startup and warmup excluded; I/O, validation, fill/drain included",
+  "scope": "same-node comparison; lifecycle declared separately; no interim significance checks or added blocks",
+  "gpu_info": "0, GPU-1bdb4dc8-00a5-a29a-5061-6fef4f3e27b1, NVIDIA GeForce RTX 4090, 580.159.03, 24564 MiB\n2, GPU-9470166a-30ba-facd-7537-6912d8a59fbf, NVIDIA GeForce RTX 4090, 580.159.03, 24564 MiB\n",
+  "cuda_visible_devices": [
+    "GPU-1bdb4dc8-00a5-a29a-5061-6fef4f3e27b1",
+    "GPU-9470166a-30ba-facd-7537-6912d8a59fbf"
+  ],
+  "cuda_devices": [
+    {
+      "ordinal": 0,
+      "uuid": "GPU-1bdb4dc8-00a5-a29a-5061-6fef4f3e27b1",
+      "name": "NVIDIA GeForce RTX 4090"
+    },
+    {
+      "ordinal": 1,
+      "uuid": "GPU-9470166a-30ba-facd-7537-6912d8a59fbf",
+      "name": "NVIDIA GeForce RTX 4090"
+    }
+  ],
+  "inherited_cuda_visible_devices": "0,2",
+  "slurm_job_gpus": null,
+  "slurm_step_gpus": null,
+  "slurm_device_file_mapping": false,
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "job": null,
+  "hostname": "paslab46",
+  "cpu_topology": "CPU CORE SOCKET NODE\n  0    0      0    0\n  1    1      0    0\n  2    2      0    0\n  3    3      0    0\n  4    4      0    0\n  5    5      0    0\n  6    6      0    0\n  7    7      0    0\n  8    8      0    0\n  9    9      0    0\n 10   10      0    0\n 11   11      0    0\n 12   12      0    0\n 13   13      0    0\n 14   14      0    0\n 15   15      0    0\n 16   16      0    0\n 17   17      0    0\n 18   18      0    0\n 19   19      0    0\n 20   20      0    0\n 21   21      0    0\n 22   22      0    0\n 23   23      0    0\n 24   24      0    0\n 25   25      0    0\n 26   26      0    0\n 27   27      0    0\n 28   28      0    0\n 29   29      0    0\n 30   30      0    0\n 31   31      0    0\n 32    0      0    0\n 33    1      0    0\n 34    2      0    0\n 35    3      0    0\n 36    4      0    0\n 37    5      0    0\n 38    6      0    0\n 39    7      0    0\n 40    8      0    0\n 41    9      0    0\n 42   10      0    0\n 43   11      0    0\n 44   12      0    0\n 45   13      0    0\n 46   14      0    0\n 47   15      0    0\n 48   16      0    0\n 49   17      0    0\n 50   18      0    0\n 51   19      0    0\n 52   20      0    0\n 53   21      0    0\n 54   22      0    0\n 55   23      0    0\n 56   24      0    0\n 57   25      0    0\n 58   26      0    0\n 59   27      0    0\n 60   28      0    0\n 61   29      0    0\n 62   30      0    0\n 63   31      0    0\n",
+  "source_sha256": {
+    "/home/yuhan/zkla-size-20261201/pipeline/scripts/three_way.py": "1cc1fef248b35ab1c55d2e00418f911f2095e6bd761d64cff716e840acf8a6f8",
+    "pipeline/run.py": "bcb3eb4282bc1f6bc16e4c0ef0713fdce8b4aeb70b48693c224b500fab365300",
+    "pipeline/cuda_devices.py": "f4c898bc1c7ae5812b4fef0c505ad219b20bcfc2078cab925a004e6823088018",
+    "pipeline/prover/main.go": "93d348d955e4acb6c328efb6852dac8f089a7011ea807c4ceac2390eb9646e22",
+    "pipeline/scripts/paired_benchmark.py": "062a7c3294c971c8b2c2e59dbfd16bfa1f8952aaf394ced3ea3902d6f5778869",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/patch_icicle_lifetimes.py": "f5dc328b56c1d52df262d8b8082f08086415f9bac79788a524809bde57598a05",
+    "pipeline/prover/backend_gpu.go": "76f9e873caca82aa1aff888b622ae32b69278f2b1ee6afcbea473a65a3f557bf",
+    "pipeline/prover/backend_cpu.go": "82d072fb2a123481e40ad4ef81aedf333715a6c9fc90f677a1bae53ac0c34015"
+  },
+  "binary_sha256": {
+    "out/pipeline_prover_gpu": "a49cd7abf90e6cc9055b4bab5cbdabcb3e4d8e44b0b0a9e3048951a4eb370b4f",
+    "build/pipeline/prepare_worker": "5b85932a3afc7c05e21ed068f31b9a51528e59437513ad8ff8cb8cee097f256c"
+  },
+  "backend_sha256": {
+    "/home/yuhan/zkla-size-20261201/out/icicle-install/lib/libicicle_curve_bn254.so": "c2a52a08363136dd4fac4b2fec26018c3ddf3d5caed1af45970c8a045b7a9024",
+    "/home/yuhan/zkla-size-20261201/out/icicle-install/lib/libicicle_field_bn254.so": "b07dc356c4cb6e2fe7872382c1964295a8ffbda6ad9e034e1a4d3e9dc0c35bc4",
+    "/home/yuhan/zkla-size-20261201/out/icicle-install/lib/libicicle_device.so": "0547aa9f9390da8bf79a54519d7d1309fe7bb1ee6e2322cc9a30e2585f677aea",
+    "/home/yuhan/zkla-size-20261201/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_field_bn254.so": "eca86779ff0443a4879a18391f15f39b15d0cf18a71ecd37b5a884de9040c6c2",
+    "/home/yuhan/zkla-size-20261201/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_curve_bn254.so": "1f612dbf775ea0ac64cce4c9879bdcba695d0855999a72407a5ad3fa09d7cb4d",
+    "/home/yuhan/zkla-size-20261201/out/icicle-install/lib/backend/cuda/libicicle_backend_cuda_device.so": "2b58fe61828f8594172ebf01fd11e2a57490b02756f659aff95f094a6ee548ae"
+  },
+  "input_sha256": {
+    "out/sizes/epochs-2048/accounts-0000.json": "80d944262a2a8d62fa3cb36cbf5d3a9680c6853ac25f40d926e53f7097e4c46b",
+    "out/sizes/epochs-2048/accounts-0001.json": "42ef931d00778b401582d50441c45b33602e4a589955ae3d66768ec421bdfd3e",
+    "out/sizes/epochs-2048/accounts-0002.json": "26b9a9ca898f3dded618d8091ab2df03590da29a47ed80d9b9734a4bc5fb0e00",
+    "out/sizes/epochs-2048/accounts-0003.json": "c78c2e24da1e2827ad3901d73117c6fb8f401c3283d635273528780af825076f"
+  },
+  "key_sha256": {
+    "circuit.bin": "c9cc796f47171ef28f18ec9fdefcf93259a608f2159987a83045839d357a133f",
+    "n.txt": "bfa0ec8bdf2946547879d50a68687ea32e2fa628db187357415858b633d194d9",
+    "pk.bin": "b2b522d9604eedf8080a76f6d922f3a468db3dd91e77ee0afb8bcd2532a856b6",
+    "vk.bin": "6d43ce5468bbe63bc330802160c2dc2ac51ac30ba3992d0539633c54db2af6e7"
+  }
+}

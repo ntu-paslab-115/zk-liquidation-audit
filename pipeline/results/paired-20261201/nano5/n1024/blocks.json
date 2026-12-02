@@ -1,0 +1,954 @@
+[
+  {
+    "trial": 0,
+    "order": [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    "runs": {
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17339.26747739315,
+        "epochs_per_second": 2.768283035173323,
+        "verified_proofs": 48,
+        "mean_latency_ms": 361.2112926008801
+      },
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4734.372416511178,
+        "epochs_per_second": 10.138619393903076,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1328.3225625442963
+      },
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5082.203200086951,
+        "epochs_per_second": 9.444722713798372,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1418.4415890680004
+      }
+    }
+  },
+  {
+    "trial": 1,
+    "order": [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    "runs": {
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17242.171021178365,
+        "epochs_per_second": 2.7838721667382917,
+        "verified_proofs": 48,
+        "mean_latency_ms": 359.19264090868336
+      },
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4390.057219192386,
+        "epochs_per_second": 10.933798263529306,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1241.7001355206594
+      },
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5983.591819182038,
+        "epochs_per_second": 8.02193756701834,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1687.674163413855
+      }
+    }
+  },
+  {
+    "trial": 2,
+    "order": [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    "runs": {
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17115.185867995024,
+        "epochs_per_second": 2.804526948770029,
+        "verified_proofs": 48,
+        "mean_latency_ms": 356.5469941822812
+      },
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4466.70157276094,
+        "epochs_per_second": 10.746184677462217,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1252.3648202574502
+      },
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5682.444926351309,
+        "epochs_per_second": 8.447068228925316,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1592.1494403543572
+      }
+    }
+  },
+  {
+    "trial": 3,
+    "order": [
+      "1gpu-baseline",
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ],
+    "runs": {
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17683.50026756525,
+        "epochs_per_second": 2.7143947337191334,
+        "verified_proofs": 48,
+        "mean_latency_ms": 368.38664118355763
+      },
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5514.027183875442,
+        "epochs_per_second": 8.70507133885111,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1541.218483238481
+      },
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5013.63074593246,
+        "epochs_per_second": 9.57390011997637,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1416.4738112594932
+      }
+    }
+  },
+  {
+    "trial": 4,
+    "order": [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    "runs": {
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5787.195326760411,
+        "epochs_per_second": 8.294173133926293,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1624.7985801116254
+      },
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17101.396346464753,
+        "epochs_per_second": 2.8067883480124527,
+        "verified_proofs": 48,
+        "mean_latency_ms": 356.2565485481173
+      },
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4514.22574929893,
+        "epochs_per_second": 10.633052635317256,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1259.6339693215366
+      }
+    }
+  },
+  {
+    "trial": 5,
+    "order": [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    "runs": {
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4838.335262611508,
+        "epochs_per_second": 9.920767659678845,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1380.5831981590018
+      },
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17271.98808826506,
+        "epochs_per_second": 2.77906629825736,
+        "verified_proofs": 48,
+        "mean_latency_ms": 359.8140137813364
+      },
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4805.18245883286,
+        "epochs_per_second": 9.98921485525834,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1380.7382194402937
+      }
+    }
+  },
+  {
+    "trial": 6,
+    "order": [
+      "2gpu-proposed",
+      "1gpu-proposed",
+      "1gpu-baseline"
+    ],
+    "runs": {
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4487.3206447809935,
+        "epochs_per_second": 10.69680635722493,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1276.6016794291015
+      },
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5385.870724916458,
+        "epochs_per_second": 8.912207970001832,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1495.5135673517361
+      },
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17546.781295910478,
+        "epochs_per_second": 2.73554443920647,
+        "verified_proofs": 48,
+        "mean_latency_ms": 365.5383966397494
+      }
+    }
+  },
+  {
+    "trial": 7,
+    "order": [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    "runs": {
+      "1gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 4,
+        "active_prover_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 5574.000431224704,
+        "epochs_per_second": 8.611409452197258,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1611.7407138614606
+      },
+      "1gpu-baseline": {
+        "mode": "serial",
+        "prep_mode": "serial",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 1,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "prover_workers": 1,
+        "provers_per_gpu": 1,
+        "active_prover_indices": [
+          0
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 16,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 17654.923336580396,
+        "epochs_per_second": 2.7187883563643487,
+        "verified_proofs": 48,
+        "mean_latency_ms": 367.78785521164536
+      },
+      "2gpu-proposed": {
+        "mode": "pipeline",
+        "prep_mode": "overlap",
+        "backend": "gpu",
+        "n": 1024,
+        "epochs": 48,
+        "gpu_count": 2,
+        "devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "prover_workers": 4,
+        "provers_per_gpu": 2,
+        "active_prover_indices": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "placement": "shared",
+        "prover_devices": [
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-63deefe3-683c-debd-1dfc-626bc9f09464",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+          "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+        ],
+        "total_prover_threads": 16,
+        "prover_threads": 4,
+        "queue_depth": 16,
+        "gpu_safety": "async",
+        "startup_and_warmup_ms": 55516.959773376584,
+        "cuda_wait": "sleep",
+        "startup_strategy": "parallel",
+        "load_workers_ms": 54736.49558983743,
+        "elapsed_ms": 4497.936679050326,
+        "epochs_per_second": 10.671559745063929,
+        "verified_proofs": 48,
+        "mean_latency_ms": 1268.7573162062715
+      }
+    }
+  }
+]

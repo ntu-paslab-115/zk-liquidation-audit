@@ -42,7 +42,7 @@ GPU-Accelerated ZK Liquidation Integrity Audit · 更新：2026-12-01（Asia/Tai
 | 真 proof 與 Solidity 介面 | 已接通 | 同一 vk 匯出 verifier；proof 轉換前再次驗證；錯 key 被拒絕 |
 | Anvil → GPU → Anvil | 已實跑成功 | 144 次計時提交成功，檢查 receipt、AuditVerified event 與 Verified 狀態 |
 | 同機同設定的回鏈額外成本比較 | 已完成描述性測試 | 雙 4090、24 provers、16 CPUs、3 組配對；不是顯著性實驗 |
-| CPU baseline | 程式已整合 | scalar／OpenMP／AVX-512 IFMA Merkle、scalar／OpenMP witness；正式比較需遵守模組的量測條件 |
+| CPU baseline | 已完成三輪量測 | 12/2 在 A1 Xeon 量測 Merkle 與 witness 的 scalar、OpenMP 版本及 AVX-512 IFMA Merkle |
 | keeper／價格崩盤長時間模擬 | 另有 mock 流程 | 原 run_mock_epoch.sh 仍用 MockVerifier，不能混同真回鏈 runner |
 | 無須信任的鏈上狀態承諾 | 尚未完成 | root 與完整市場狀態的可信綁定仍需設計 |
 
@@ -125,7 +125,9 @@ flowchart TD
 | [pipeline/scripts/patch_icicle_lifetimes.py](pipeline/scripts/patch_icicle_lifetimes.py) | 在本地副本／Go overlay 修補 backend，不修改 module cache |
 | [tools/record_env.sh](tools/record_env.sh) | 保存硬體、編譯器、CUDA 等環境 |
 | [results/e2e/](results/e2e/) | 真回鏈測試與同機配對報告 |
-| [pipeline/results/baseline-20261129/](pipeline/results/baseline-20261129/) | 成員 4 正式 4090／H100 比較的 protocol、原始結果與統計 |
+| [11/29 調校配置](pipeline/results/baseline-20261129/) | 4090／H100 的配對批次、protocol 與統計 |
+| [12/1 固定 prover 配對比較](pipeline/results/paired-20261201/) | 同一規模固定 proposed 總 worker 數的單卡／雙卡實測 |
+| [12/1 七種帳戶規模](pipeline/results/evaluation-20261201/) | 每帳戶秒數、Merkle／witness、proving 與鏈上收據 |
 | build/、build-icicle/ | 忽略的 CMake 產物 |
 | out/ | 忽略的 key、binary、快照、proof、receipt 與每次執行紀錄 |
 
@@ -686,7 +688,7 @@ paslab36，1× RTX 4090、1 prover、4 Go threads、N=1024、8 個實際倉位�
 
 ## 成員 4 正式 pipeline 實驗結果
 
-本節整理 2026-11-29 的[雙平台三組比較紀錄](pipeline/results/baseline-20261129/)。這是純鏈下 pipeline 的方法比較，不包含 Anvil；不要把本節的顯著性結論套到上節 3 組真回鏈 demo。
+以下兩輪皆量測純鏈下 pipeline，每期 1,024 個帳戶。11/29 使用針對吞吐量調校的 prover 數，12/1 固定 proposed 的活躍 prover 總數以觀察新增一張 GPU 的效果。跨規模實驗另以每帳戶秒數報告。
 
 ### 三個配置與量測定義
 
@@ -703,16 +705,24 @@ paslab36，1× RTX 4090、1 prover、4 Go threads、N=1024、8 個實際倉位�
 - 排除初始化與真 proof 暖機。每個 pool 使用 parallel startup，未在 timing window 內重新載入 key。
 - 同一平台內的比較控制 CPU 預算；不同平台的 CPU／driver／拓撲不同，不能藉此排名 GPU 硬體。
 
-### 正式吞吐量
+### N=1024 的批次吞吐量
 
-單位：每秒通過驗證的 epochs，表內為批次吞吐量中位數。
+兩個平台的三種配置均分配 16 個邏輯 CPU。每個點代表一個批次的 48 張已驗證 proof 除以該批經過秒數，柱高是 8 個配對批次的中位數。兩輪的 baseline 都由一個 prover 在一張 GPU 上逐期執行。圖中箭頭表示從單卡到雙卡時，proposed 啟用的 prover 總數。
 
-| 平台 | 單 GPU baseline | 單 GPU proposed | 雙 GPU proposed |
-| --- | ---: | ---: | ---: |
-| RTX 4090，paslab46、GPU 0／2 | **3.766** | **11.883** | **18.976** |
-| Nano 5 H100，hgpn04 | **3.597** | **9.416** | **18.383** |
+![N=1024 鏈下吞吐量。RTX 4090 與 H100 各比較 11/29 調校配置及 12/1 固定四個 prover 的配置](pipeline/results/paired-20261201/n1024-throughput.png)
 
-### 配對加速比與 95% bootstrap CI
+| 平台 | 實驗（單卡 → 雙卡活躍 provers） | 單卡 baseline（epochs/s） | 單卡 proposed（epochs/s） | 雙卡 proposed（epochs/s） | 雙卡／單卡 proposed（95% CI） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| RTX 4090 | 11/29 調校（8 → 24） | 3.766 | 11.883 | 18.976 | 1.541× [1.499, 1.582] |
+| RTX 4090 | 12/1 固定（4 → 4） | 3.764 | 9.855 | 11.882 | 1.211× [1.180, 1.242] |
+| Nano 5 H100 | 11/29 調校（8 → 24） | 3.597 | 9.416 | 18.383 | 1.913× [1.849, 1.970] |
+| Nano 5 H100 | 12/1 固定（4 → 4） | 2.774 | 8.658 | 10.652 | 1.187× [1.107, 1.266] |
+
+最後一欄先在每組配對批次內計算雙卡／單卡吞吐量比，再對八組取幾何平均，區間來自配對 bootstrap。固定四個 prover 時，單卡啟用四個，雙卡各啟用兩個，每個 prover 四個 threads。這組配置在 RTX 4090 上增加 21.1% 吞吐量，在 H100 上增加 18.7%。兩平台各有 1,152 張計時 proof 的獨立 CPU 驗證紀錄。[12/1 RTX 4090 紀錄](pipeline/results/paired-20261201/y46/n1024/) · [12/1 H100 紀錄](pipeline/results/paired-20261201/nano5/n1024/)
+
+12/1 的相同配對流程另完成 RTX 4090 的 [N=2,048](pipeline/results/paired-20261201/y46/n2048/) 與 [N=4,096](pipeline/results/paired-20261201/y46/n4096/)，以及 H100 的 [N=2,048](pipeline/results/paired-20261201/nano5/n2048/)。各目錄的 protocol 記錄該規模的批次長度、worker 數和每 worker 的 threads。
+
+### 11/29 調校配置的配對加速比與 95% bootstrap CI
 
 這些是 8 個配對 batch 的幾何平均加速比，不是上表中位數直接相除。
 
@@ -723,7 +733,7 @@ paslab36，1× RTX 4090、1 prover、4 Go threads、N=1024、8 個實際倉位�
 
 每平台三項比較的 exact paired two-sided p=0.0078125，Holm 調整後 p=0.0234375；依預先聲明的分析皆顯著。Bootstrap 50,000 次，CI 是個別區間，不是同時信賴區間；實驗單位是完整 batch pair，不是每個 epoch。
 
-### 共同參數
+### 11/29 調校配置的參數
 
 | 項目 | RTX 與 H100 正式設定 |
 | --- | --- |
@@ -743,7 +753,7 @@ paslab36，1× RTX 4090、1 prover、4 Go threads、N=1024、8 個實際倉位�
 
 Proposed 配置從同一 resident pool 選取活躍 workers；未選中的 workers 仍持有 key，但不產生 proof。GPU 數增加時也調整 worker pool，因此 scaling 數字包含排程配置的影響。
 
-### 驗證與穩定性
+### 11/29 調校配置的驗證與穩定性
 
 | 平台 | 計時 proof 的額外獨立 CPU 驗證 |
 | --- | ---: |
@@ -768,11 +778,9 @@ H100 的雙卡 scaling 1.913× 達到預先定義的 near-double 目標（點估
 
 先前 RTX 1.80× scaling 是 256 epochs／batch、沒有 matched sequential baseline 的舊實驗，未併入本節 48-epoch 實驗。舊資料仍保留供追溯，不能混成同一張正式表。
 
-### 圖與原始來源
+### 11/29 原始紀錄
 
-![RTX 4090 three-way results](pipeline/results/baseline-20261129/y46/three-way.png)
-
-![Nano 5 H100 three-way results](pipeline/results/baseline-20261129/nano5/three-way.png)
+八個批次的執行順序與吞吐量趨勢見 [RTX 4090 逐批圖](pipeline/results/baseline-20261129/y46/three-way.png) 和 [H100 逐批圖](pipeline/results/baseline-20261129/nano5/three-way.png)。
 
 - [RTX protocol](pipeline/results/baseline-20261129/y46/protocol.json)、[statistics](pipeline/results/baseline-20261129/y46/statistics.json)、[offline validation](pipeline/results/baseline-20261129/y46/offline-validation.json)。
 - [H100 protocol](pipeline/results/baseline-20261129/nano5/protocol.json)、[statistics](pipeline/results/baseline-20261129/nano5/statistics.json)、[offline validation](pipeline/results/baseline-20261129/nano5/offline-validation.json)。
@@ -780,7 +788,7 @@ H100 的雙卡 scaling 1.913× 達到預先定義的 near-double 目標（點估
 - 11/29 目錄隔離驗證另涵蓋 36 張 CPU proofs、8 張 GPU proofs 的獨立 CPU verify、circuit 一致性，以及 2,210 個搬移的非 Markdown 檔內容不變；見 [validation.json](pipeline/results/isolation-20261129/validation.json)。
 - Sanitizer 證據是本地 N=1024 的一個 warmup 加八個 timed proofs、零 memcheck 錯誤，不是兩個遠端平台的全面 sanitizer 測試。
 
-### 重跑正式三配置比較
+### 重跑 11/29 調校配置的三組比較
 
 先依前文建好 binary、輸入與 key。工具會使用可見裝置內的 ordinal 0、1；CUDA_VISIBLE_DEVICES 的 0,2 是原 paslab46 配置，只有兩張卡的 paslab36 改為 0,1。
 
@@ -804,7 +812,7 @@ Nano 5 使用 [nano5_three_way.sbatch](pipeline/scripts/nano5_three_way.sbatch)�
 
 ### 12/1 跨規模實驗（每帳戶秒數）
 
-每個 epoch 稽核一份含 N 個帳戶的快照。CPU 與單卡 GPU 欄以暖機後的單期鏈下稽核時間除以 N，涵蓋前處理、proving、驗證和 proof 寫檔。雙卡欄以整批完成時間除以該批的帳戶總數（N × 已驗證 epochs），表示持續處理時每個帳戶分攤的秒數。各欄取量測批次的中位數，數值越低越快。
+這組跨規模量測的批次配置為每張 GPU 一個 prover。在 N=1,024，每批 4 個 epochs，依每帳戶批次秒數換算的單卡／雙卡吞吐量為 RTX 4090 的 3.81／6.11 epochs/s、H100 的 3.67／6.86 epochs/s。每個 epoch 稽核一份含 N 個帳戶的快照。CPU 與單卡 GPU 欄以暖機後的單期鏈下稽核時間除以 N，涵蓋前處理、proving、驗證和 proof 寫檔。雙卡欄以整批完成時間除以該批的帳戶總數（N × 已驗證 epochs），表示持續處理時每個帳戶分攤的秒數。各欄取量測批次的中位數，數值越低越快。
 
 | 每期帳戶 N | RTX 平台 CPU（s/帳戶） | RTX 4090 單卡（s/帳戶） | RTX 4090 雙卡批次（s/帳戶） | Nano 5 CPU（s/帳戶） | H100 單卡（s/帳戶） | H100 雙卡批次（s/帳戶） |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -841,19 +849,19 @@ Nano 5 使用 [nano5_three_way.sbatch](pipeline/scripts/nano5_three_way.sbatch)�
 
 成員 1 的 naive／CUDA Graph／fused／fused_strided 與 AoS／SoA ablation 在 [merkle_tree README](merkle_tree/README.md)；成員 6 的 scalar／OpenMP／AVX-512 IFMA 在 [baseline README](baseline/README.md)。
 
-Baseline 已有 8-lane AVX-512 IFMA Merkle 與 OpenMP witness。部分 README 數據來自有其他工作佔用 CPU 的開發實驗或 CUDA 12.0 的 GPU 實驗，模組已標為不適合正式論文；此處不把它們升格為正式加速比。公平 GPU speedup 應比較合理優化過的 CPU baseline，並對齊 parsing／H2D／D2H／kernel 的計時範圍。
+12/2 在 paslab57（Xeon w9-3475X）完成三輪 CPU 量測。在 N=65,536，36 threads 的 AVX-512 IFMA Merkle 為 3.129 ms，OpenMP witness 為 0.0294 ms，兩者均取三輪中位數。H100 的 Nsight Compute 紀錄另提供 GPU 整數指令率、DRAM 流量及 register-cap 比較。[CPU 實測與方法](baseline/README.md#results-on-a1-for-the-paper) · [H100 profiling](results/ncu/nano5_H100_510920/) · [Register-cap 實驗](results/merkle_regcap/)
 
 ### 鏈上 Gas
 
-來源：[onchain README](onchain/README.md)。下表是既有 Foundry 的 gasleft 差值量測，**不含 21,000 基本交易費與 calldata**：
+下表採用 Anvil 真交易收據。執行 Gas 為收據的 gasUsed 扣除 21,000 基本交易費與 calldata gas。[逐項原始紀錄](onchain/results/gas_ops.csv)
 
-| 項目 | 執行 Gas |
-| --- | ---: |
-| gnark Verifier.verifyProof | 209,938 |
-| GnarkVerifierAdapter | 216,808 |
-| AuditRegistry.submitAudit | 257,548 |
+| 操作 | 整筆交易 Gas | 執行 Gas |
+| --- | ---: | ---: |
+| gnark Verifier.verifyProof | 227,566 | 201,578 |
+| commitSnapshot | 137,092 | 115,060 |
+| AuditRegistry.submitAudit（含驗證） | 256,376 | 230,796 |
 
-本次小型真 E2E receipt 的 256,376 是整筆交易 gasUsed；它與上表的測試環境、資料與計時方式不同，不應直接相減，宣稱多一層 adapter 反而變省。
+下表為 Foundry 對不同帳戶數量測的 scanAll 執行 Gas。[掃描紀錄](onchain/results/gas_scan.csv)
 
 | scanAll 帳戶數 | 執行 Gas |
 | --- | ---: |
@@ -864,7 +872,7 @@ Baseline 已有 8-lane AVX-512 IFMA Merkle 與 OpenMP witness。部分 README �
 | 16384 | 117,472,114 |
 | 65536 | 469,869,998 |
 
-全掃描 Gas 隨 N 成長；Groth16 驗證在固定 proof scheme／公開輸入數下不隨帳戶數線性增加。但本次完整回鏈驗證的 N 是 1024，不能由驗證成本形式直接宣稱已成功執行 N=65536 的完整 proving。
+全掃描 Gas 隨 N 成長；Groth16 驗證在固定 proof scheme／公開輸入數下不隨帳戶數線性增加。12/1 的七種規模都已將 proof 提交到本機 Anvil 並取得 Verified 收據。N=65,536 的 commit 與 submit 分別耗用 137,084 與 256,348 gas，合計 393,432 gas。[逐規模交易收據](pipeline/results/evaluation-20261201/chain-receipts.csv)
 
 大規模 scanAll 的測試提高了 gas limit；真實鏈上不代表能在一筆交易或一個區塊放入同樣工作。
 
@@ -880,7 +888,7 @@ Baseline 已有 8-lane AVX-512 IFMA Merkle 與 OpenMP witness。部分 README �
 | Startup／warmup | key 載入、context、初始化與真 proof 暖機 | 不能忽略後又拿 cold-start demo 相比 |
 | Gas | EVM 工作量指標 | 不是本地毫秒，也不是公鏈確定性確認時間 |
 
-成員 4 README 雙 4090 是 18.976 epochs/s；本次回鏈 case 的 pipeline 部分 18.619，數值差約 1.9%。但機器（paslab46／paslab36）、帳戶內容及組數不同，只能作背景參考；真正同機配對是 19.539 對 18.619，且只有 3 組，不能宣稱顯著退化。
+11/29 調校配置的雙 4090 是 18.976 epochs/s；本次回鏈 case 的 pipeline 部分 18.619，數值差約 1.9%。但機器（paslab46／paslab36）、帳戶內容及組數不同，只能作背景參考；真正同機配對是 19.539 對 18.619，且只有 3 組，不能宣稱顯著退化。
 
 不要把單 GPU／1 prover／2 epochs 的 2.33 epochs/s 和雙 GPU／24 provers／48 epochs 的 18.976 直接相除。也不要把完整 demo 約 25 秒和暖機後的 48 期批次約 2.5 秒當成同一範圍。
 
@@ -918,7 +926,7 @@ nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_gpu_memory --form
 2. **block_number 範圍檢查不是鏈上狀態證明。**Runner 固定區塊 RPC 讀取、核對區塊 hash 是目前的整合方式，不能取代對不可信 sequencer 的協定保證。
 3. **position_id 未被 root 承諾。**Snapshot 中的 id 是重新連續編號的位置；鏈上 position_id 是 metadata，後續狀態承諾設計要處理這層對應。
 4. **這次真 E2E 是健康快照路徑。**長時間 keeper、崩盤、漏清算模擬的舊腳本仍使用 MockVerifier；其結果不能稱為同一套真 GPU 回鏈結果。
-5. **目前完整回鏈實測 N=1024。**GPU Merkle／witness 可有更大 N 的測試，不等於相同 N 的完整 circuit／Setup／prove／回鏈都跑過。大 N 的記憶體估計不能標成實測。
+5. **帳戶數與快照來源。**從真實開倉、RPC 讀取快照到回鏈的 demo 使用容量 N=1,024、8 個實際倉位。以合成快照完成鏈下 proving 並將 proof 提交本機 Anvil 的實測涵蓋 N=1,024 至 65,536。
 6. **CPU solver 仍存在。**帳戶 witness kernel 不會自動消除 gnark 的中間 wire 求解成本。
 7. **Setup 是實驗流程。**這裡使用的 key 產生方式供研究與 Demo，沒有完成生產用途的可信設定 ceremony 或完整部署安全審查。
 8. **Anvil 是本地鏈。**MockUSDC／MockOracle 是測試元件，沒有正式資產或真實預言機；本地確認速度不能代表公開網路。
@@ -952,10 +960,9 @@ Go module cache、CMake cache、二進位檔、key 與結果目錄是不同東�
 - 設計 root 與完整市場狀態的可信綁定，避免只保證 sequencer 自選集合健康。
 - 將長時間 keeper／價格變動／清算延遲情境接到真 GPU proof 回鏈流程。
 - 讓 circuit 定義更容易共用，減少多個 Go module 的副本漂移。
-- 在相同量測範圍下量更大 N 的完整 proving／回鏈與記憶體需求。
+- 以更多實際鏈上倉位重測從 RPC 讀取到回鏈的完整耗時，並量測各階段的峰值記憶體。
 - 以固定 protocol 增加真回鏈重複組數；目前 3 組結果只作描述性觀察。
 - 測試 proof 產生與轉換／提交的流水線，分析目前逐張回鏈約 104 ms／epoch 的成本。
-- 評估 solver／witness GPU 化及 MSM 調校的實際收益，與帳戶序列化分開量測。
-- 由成員 6 完成可用於論文的公平 CPU baseline、scaling、profiling 與 ablation 整合。
+- 以現有 [MSM window 實測](pipeline/results/evaluation-20261201/msm-windows.csv) 為基礎，增加大規模重複次數並評估將 gnark solver 搬到 GPU 的收益。
 
 本文件提供專案入口；介面以 interfaces/zk_interface.json、命令行行為以對應程式、量測結論以各次 protocol／原始數據為準。歷史開發數字、正式 pipeline 比較與真回鏈 demo 都保留各自的適用範圍。

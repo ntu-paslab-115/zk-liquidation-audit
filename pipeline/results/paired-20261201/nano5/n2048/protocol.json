@@ -1,0 +1,217 @@
+{
+  "configs": {
+    "1gpu-baseline": {
+      "gpus": "0",
+      "mode": "serial",
+      "prep": "serial",
+      "threads": 16,
+      "provers_per_gpu": 1,
+      "cpu_budget": 16,
+      "active_prover_indices": [
+        0
+      ]
+    },
+    "1gpu-proposed": {
+      "gpus": "0",
+      "mode": "pipeline",
+      "prep": "overlap",
+      "threads": 8,
+      "provers_per_gpu": 2,
+      "cpu_budget": 16,
+      "active_prover_indices": [
+        0,
+        1
+      ]
+    },
+    "2gpu-proposed": {
+      "gpus": "0,1",
+      "mode": "pipeline",
+      "prep": "overlap",
+      "threads": 8,
+      "provers_per_gpu": 1,
+      "cpu_budget": 16,
+      "active_prover_indices": [
+        0,
+        2
+      ]
+    }
+  },
+  "comparisons": {
+    "single_pipeline": [
+      "1gpu-baseline",
+      "1gpu-proposed"
+    ],
+    "gpu_scaling": [
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ],
+    "full_method": [
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ]
+  },
+  "trials": 8,
+  "n": 2048,
+  "runtime_lifecycle": "resident",
+  "epochs": 24,
+  "seed": 20261201,
+  "orders": [
+    [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "2gpu-proposed",
+      "1gpu-proposed"
+    ],
+    [
+      "1gpu-baseline",
+      "1gpu-proposed",
+      "2gpu-proposed"
+    ],
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ],
+    [
+      "2gpu-proposed",
+      "1gpu-proposed",
+      "1gpu-baseline"
+    ],
+    [
+      "1gpu-proposed",
+      "1gpu-baseline",
+      "2gpu-proposed"
+    ]
+  ],
+  "total_prover_threads": null,
+  "cpu_policy": "shared",
+  "cpu_budget": 16,
+  "cpu_budgets": {
+    "1gpu-baseline": 16,
+    "1gpu-proposed": 16,
+    "2gpu-proposed": 16
+  },
+  "unified_pool": true,
+  "shared_pool": false,
+  "pool_provers_per_gpu": 2,
+  "inherited_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79
+  ],
+  "startup": "parallel",
+  "warmup": 4,
+  "queue_depth": 16,
+  "gpu_safety": "async",
+  "cuda_wait": "sleep",
+  "method": "bounded resident epoch prover pools; fixed-CPU GPU scaling and optional CPU+GPU system scaling reported separately; identical backend and synchronization fixes",
+  "criterion": "all fixed blocks; exact paired two-sided p with Holm adjustment across declared comparisons < .05; 95% bootstrap lower bound > 1; practical threshold > 1.05",
+  "near_double_target": "GPU scaling point estimate >= 1.8, paired CI lower bound > 1; report all fixed blocks without selective exclusion",
+  "stability": "descriptive: geometric mean throughput second half / first half within [0.95,1.05]",
+  "metric": "verified epochs / batch wall time; startup and warmup excluded; I/O, validation, fill/drain included",
+  "scope": "same-node comparison; lifecycle declared separately; no interim significance checks or added blocks",
+  "gpu_info": "0, GPU-e5ed523a-34bd-86c5-ac33-a68185c6b7f0, NVIDIA H100 80GB HBM3, 550.127.08, 81559 MiB\n1, GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99, NVIDIA H100 80GB HBM3, 550.127.08, 81559 MiB\n",
+  "cuda_visible_devices": [
+    "GPU-e5ed523a-34bd-86c5-ac33-a68185c6b7f0",
+    "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99"
+  ],
+  "cuda_devices": [
+    {
+      "ordinal": 0,
+      "uuid": "GPU-e5ed523a-34bd-86c5-ac33-a68185c6b7f0",
+      "name": "NVIDIA H100 80GB HBM3"
+    },
+    {
+      "ordinal": 1,
+      "uuid": "GPU-0a70ead0-a7da-59b0-b2f3-e548d06f8a99",
+      "name": "NVIDIA H100 80GB HBM3"
+    }
+  ],
+  "inherited_cuda_visible_devices": "0,1",
+  "slurm_job_gpus": "0,7",
+  "slurm_step_gpus": "0,7",
+  "slurm_device_file_mapping": true,
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79
+  ],
+  "job": "511104",
+  "hostname": "hgpn01",
+  "cpu_topology": "CPU CORE SOCKET NODE\n0   0    0      0\n1   1    0      0\n2   2    0      0\n3   3    0      0\n4   4    0      0\n5   5    0      0\n6   6    0      0\n7   7    0      0\n8   8    0      0\n9   9    0      0\n10  10   0      0\n11  11   0      0\n12  12   0      0\n13  13   0      0\n14  14   0      0\n15  15   0      0\n16  16   0      0\n17  17   0      0\n18  18   0      0\n19  19   0      0\n20  20   0      0\n21  21   0      0\n22  22   0      0\n23  23   0      0\n24  24   0      0\n25  25   0      0\n26  26   0      0\n27  27   0      0\n28  28   0      0\n29  29   0      0\n30  30   0      0\n31  31   0      0\n32  32   0      0\n33  33   0      0\n34  34   0      0\n35  35   0      0\n36  36   0      0\n37  37   0      0\n38  38   0      0\n39  39   0      0\n40  40   0      0\n41  41   0      0\n42  42   0      0\n43  43   0      0\n44  44   0      0\n45  45   0      0\n46  46   0      0\n47  47   0      0\n48  48   0      0\n49  49   0      0\n50  50   0      0\n51  51   0      0\n52  52   0      0\n53  53   0      0\n54  54   0      0\n55  55   0      0\n56  56   1      1\n57  57   1      1\n58  58   1      1\n59  59   1      1\n60  60   1      1\n61  61   1      1\n62  62   1      1\n63  63   1      1\n64  64   1      1\n65  65   1      1\n66  66   1      1\n67  67   1      1\n68  68   1      1\n69  69   1      1\n70  70   1      1\n71  71   1      1\n72  72   1      1\n73  73   1      1\n74  74   1      1\n75  75   1      1\n76  76   1      1\n77  77   1      1\n78  78   1      1\n79  79   1      1\n80  80   1      1\n81  81   1      1\n82  82   1      1\n83  83   1      1\n84  84   1      1\n85  85   1      1\n86  86   1      1\n87  87   1      1\n88  88   1      1\n89  89   1      1\n90  90   1      1\n91  91   1      1\n92  92   1      1\n93  93   1      1\n94  94   1      1\n95  95   1      1\n96  96   1      1\n97  97   1      1\n98  98   1      1\n99  99   1      1\n100 100  1      1\n101 101  1      1\n102 102  1      1\n103 103  1      1\n104 104  1      1\n105 105  1      1\n106 106  1      1\n107 107  1      1\n108 108  1      1\n109 109  1      1\n110 110  1      1\n111 111  1      1\n",
+  "source_sha256": {
+    "/work/yuhan0916/zkla-pipeline-20261127/pipeline/scripts/three_way.py": "1cc1fef248b35ab1c55d2e00418f911f2095e6bd761d64cff716e840acf8a6f8",
+    "pipeline/run.py": "bcb3eb4282bc1f6bc16e4c0ef0713fdce8b4aeb70b48693c224b500fab365300",
+    "pipeline/cuda_devices.py": "f4c898bc1c7ae5812b4fef0c505ad219b20bcfc2078cab925a004e6823088018",
+    "pipeline/prover/main.go": "93d348d955e4acb6c328efb6852dac8f089a7011ea807c4ceac2390eb9646e22",
+    "pipeline/scripts/paired_benchmark.py": "062a7c3294c971c8b2c2e59dbfd16bfa1f8952aaf394ced3ea3902d6f5778869",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/patch_icicle_lifetimes.py": "f5dc328b56c1d52df262d8b8082f08086415f9bac79788a524809bde57598a05",
+    "pipeline/prover/backend_gpu.go": "76f9e873caca82aa1aff888b622ae32b69278f2b1ee6afcbea473a65a3f557bf",
+    "pipeline/prover/backend_cpu.go": "82d072fb2a123481e40ad4ef81aedf333715a6c9fc90f677a1bae53ac0c34015"
+  },
+  "binary_sha256": {
+    "out/pipeline_prover_gpu": "785a69647b0bdb650a080c891747c63a85f89bbff9db1e39a774d1a769debbe3",
+    "build/pipeline/prepare_worker": "35411ef371d39c23630b939cbd36204b5984042e70b8215dea6fe2a1e7211ca9"
+  },
+  "backend_sha256": {
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_device.so": "73f801d725652cf6b9053b5223ea003a7f721c547e7f49f1d3b3780cf62e8a70",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_field_bn254.so": "1d922ec53b5c77e40a5c80d11f6806beceba7126c2b8941ece436776761ab767",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/libicicle_curve_bn254.so": "fb529c07acdcc55ea17e37a1d6c6411227fb5c6168936729d1d53c28a2585f8c",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/cuda/libicicle_backend_cuda_device.so": "910a82f59a5202abff4683323eeeb40d4d02443f5df4c9b195a18d4658cadde0",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_curve_bn254.so": "cb49cd7c0b09e90ea39b7c4fe8f18cf7acf4c2235eb7d8df571334b66ed7eb75",
+    "/work/yuhan0916/zkla-pipeline-20261127/out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_field_bn254.so": "8d9ecd3cdbd9bd4eefeb806e9e6a20027e8b97cf8672c2a7ad2f50c4000e31ad"
+  },
+  "input_sha256": {
+    "out/sizes/epochs-2048/accounts-0000.json": "80d944262a2a8d62fa3cb36cbf5d3a9680c6853ac25f40d926e53f7097e4c46b",
+    "out/sizes/epochs-2048/accounts-0001.json": "42ef931d00778b401582d50441c45b33602e4a589955ae3d66768ec421bdfd3e",
+    "out/sizes/epochs-2048/accounts-0002.json": "26b9a9ca898f3dded618d8091ab2df03590da29a47ed80d9b9734a4bc5fb0e00",
+    "out/sizes/epochs-2048/accounts-0003.json": "c78c2e24da1e2827ad3901d73117c6fb8f401c3283d635273528780af825076f"
+  },
+  "key_sha256": {
+    "n.txt": "bfa0ec8bdf2946547879d50a68687ea32e2fa628db187357415858b633d194d9",
+    "pk.bin": "b2b522d9604eedf8080a76f6d922f3a468db3dd91e77ee0afb8bcd2532a856b6",
+    "circuit.bin": "c9cc796f47171ef28f18ec9fdefcf93259a608f2159987a83045839d357a133f",
+    "vk.bin": "6d43ce5468bbe63bc330802160c2dc2ac51ac30ba3992d0539633c54db2af6e7"
+  }
+}
