@@ -9,4 +9,4 @@ export CGO_LDFLAGS="-L$ICI_PREFIX/lib -Wl,-rpath,$ICI_PREFIX/lib"
 # of directory enumeration order in ICICLE's recursive dlopen loader.
 export LD_LIBRARY_PATH="$ICI_PREFIX/lib:$ICI_PREFIX/lib/backend/bn254/cuda:$ICI_PREFIX/lib/backend/cuda:$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export ICICLE_BACKEND_INSTALL_DIR="$ICI_PREFIX/lib/backend"
-[ -d "$ICI_PREFIX/lib" ] || echo "[prover] ICICLE not found in $ICI_PREFIX (see pipeline/README.md)" >&2
+[ -d "$ICI_PREFIX/lib" ] || echo "[prover] ICICLE not found in $ICI_PREFIX (see the build instructions in the top-level README.md)" >&2

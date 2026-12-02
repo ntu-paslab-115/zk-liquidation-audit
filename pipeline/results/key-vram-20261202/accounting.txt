@@ -1,0 +1,1 @@
+513569|COMPLETED|63|billing=12,cpu=12,gres/gpu=1,mem=105G,node=1|0:0

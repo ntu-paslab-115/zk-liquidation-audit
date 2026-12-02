@@ -114,7 +114,7 @@ flowchart TD
 | [merkle_tree/](merkle_tree/README.md) | 成員 1 的 CUDA Merkle library、測試、benchmarks |
 | [witness/](witness/README.md) | 成員 2 的 CUDA witness、健康檢查、loader 與 Python verifier |
 | [prover/](prover/README.md) | 成員 3 原始 circuit、CPU／GPU audit CLI 與共用 zkc |
-| [pipeline/](pipeline/README.md) | 成員 4 的排程、GPU worker、獨立 Go adapter、正式結果與論文素材 |
+| [pipeline/](pipeline/) | 成員 4 的排程、GPU worker、獨立 Go adapter、正式結果與論文素材 |
 | [baseline/](baseline/README.md) | 成員 6 CPU baseline、測試與效能實驗 |
 | [onchain/](onchain/README.md) | 成員 5 合約、Anvil、mock 模擬與真回鏈 runner |
 | [onchain/scripts/run_real_epoch.py](onchain/scripts/run_real_epoch.py) | 一鍵真 E2E、可調 GPU／worker／批次設定及配對比較 |
@@ -686,7 +686,7 @@ paslab36，1× RTX 4090、1 prover、4 Go threads、N=1024、8 個實際倉位�
 
 ## 成員 4 正式 pipeline 實驗結果
 
-本節整理 [pipeline/README.md](pipeline/README.md) 的 2026-11-29 正式結果。這是純鏈下 pipeline 的方法比較，不包含 Anvil；不要把本節的顯著性結論套到上節 3 組真回鏈 demo。
+本節整理 2026-11-29 的[雙平台三組比較紀錄](pipeline/results/baseline-20261129/)。這是純鏈下 pipeline 的方法比較，不包含 Anvil；不要把本節的顯著性結論套到上節 3 組真回鏈 demo。
 
 ### 三個配置與量測定義
 
@@ -801,6 +801,26 @@ python3 pipeline/scripts/plot_three_way.py out/my-three-way --title 'RTX 4090: t
 Nano 5 使用 [nano5_three_way.sbatch](pipeline/scripts/nano5_three_way.sbatch)，預期 out/epochs-1024/、out/keys-1024/ 與已建好的工具鏈，透過 Slurm、2 GPUs、16 CPUs 執行。先檢查可用額度與約定預算，再提交；不要在 login node 跑 GPU 工作，不使用 salloc 或自動重試。
 
 已完成的 job 507537 使用 328 秒、9.1111 SU，單次 allocation、無重試。原腳本上限 6 分鐘、最多 10 SU。wallet 當時不可用；舊紀錄的剩餘額度估計不是目前官方餘額，不應直接拿來決定新提交。
+
+### 12/1 跨規模實驗（每帳戶秒數）
+
+每個 epoch 稽核一份含 N 個帳戶的快照。CPU 與單卡 GPU 欄以暖機後的單期鏈下稽核時間除以 N，涵蓋前處理、proving、驗證和 proof 寫檔。雙卡欄以整批完成時間除以該批的帳戶總數（N × 已驗證 epochs），表示持續處理時每個帳戶分攤的秒數。各欄取量測批次的中位數，數值越低越快。
+
+| 每期帳戶 N | RTX 平台 CPU（s/帳戶） | RTX 4090 單卡（s/帳戶） | RTX 4090 雙卡批次（s/帳戶） | Nano 5 CPU（s/帳戶） | H100 單卡（s/帳戶） | H100 雙卡批次（s/帳戶） |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,024 | 0.0010187 | 0.0002977 | 0.0001599 | 0.0013566 | 0.0002676 | 0.0001425 |
+| 2,048 | 0.0009473 | 0.0002334 | 0.0001278 | 0.0012766 | 0.0002425 | 0.0001248 |
+| 4,096 | 0.0008959 | 0.0002479 | 0.0001343 | 0.0011852 | 0.0002419 | 0.0001164 |
+| 8,192 | 0.0008781 | 0.0002195 | 0.0001315 | 0.0010726 | 0.0002048 | 0.0001129 |
+| 16,384 | 0.0009312 | 0.0006378 | 0.0003152 | 0.0010858 | 0.0002108 | 0.0001247 |
+| 32,768 | 0.0008812 | 0.0006465 | 0.0004373 | 0.0011635 | 0.0002616 | 0.0001137 |
+| 65,536 | 0.0008849 | 0.0006571 | 0.0004442 | 0.0011798 | 0.0002647 | 0.0001514 |
+
+在 N=65,536 時，RTX 平台的 CPU 與單卡 GPU 分別耗時 **58.00 s 與 43.06 s（1.35×）**，Nano 5 分別為 **77.32 s 與 17.35 s（4.46×）**。這一列的單期 CPU 與 GPU 各量到一張 proof，加速比描述該次觀測。各規模的批次數、每批 proof 數與雙卡／單卡批次吞吐量比收錄於[每帳戶實測表](pipeline/results/evaluation-20261201/per-account.csv)。
+
+- Merkle 和 witness 各自有 kernel 計時、含傳輸計時及 16 執行緒 CPU 對照。[Kernel 實測](pipeline/results/evaluation-20261201/kernels.csv) · [H100 硬體計數器](pipeline/results/evaluation-20261201/roofline.csv) · [RTX 4090 硬體計數器](pipeline/results/evaluation-20261201/rtx-roofline.csv)
+- 每期計時可拆到前處理、載入、proving、驗證與寫檔。另有逐項停用優化的量測、MSM window 掃描和本機鏈上交易的 gas 紀錄。[分階段計時](pipeline/results/evaluation-20261201/audit-stages.csv) · [優化比較](pipeline/results/evaluation-20261201/audit-ablation.csv) · [MSM 掃描](pipeline/results/evaluation-20261201/msm-windows.csv) · [交易收據](pipeline/results/evaluation-20261201/chain-receipts.csv)
+- 兩台平台合計封存 459 張 proof，已逐張用對應規模的驗證金鑰在 CPU 重驗通過。另在 N=65,536 實測單一 H100 prover 的常駐 proving-key 群元素占用 **17.99 GB** 顯存。[Proof 清單](pipeline/results/evaluation-20261201/verification/manifest.csv) · [H100 顯存量測](pipeline/results/key-vram-20261202/measurement.json)
 
 ## 其他模組結果與 Gas
 

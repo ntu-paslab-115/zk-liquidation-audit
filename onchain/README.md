@@ -80,7 +80,7 @@ python3 onchain/scripts/run_real_epoch.py --keys out/my-keys
 
 這條流程使用**新啟動的本地 Anvil、真 GPU pipeline 與真 Groth16 verifier**，不使用 `MockVerifier`、空白 proof 或預存 proof。預設在鏈上開 8 個真實倉位（含多、空），匯出兩期快照；每期的電路容量為 1024，其餘位置依共用規格補零。需要全部位置都有真實倉位時，可加 `--accounts 1024`，開倉交易會較多。
 
-前提：已依 `pipeline/README.md` 建好 `build/pipeline/prepare_worker`、`out/pipeline_prover_gpu`、修補過的 `out/icicle-install`，並安裝 Go 1.24.4、Foundry、可供 `forge build --offline` 使用的 Solidity compiler。腳本會重建 CPU adapter，供 verifier 匯出與 proof 轉換；GPU worker 與 GPU preparation 使用現有建置。它會尋找 `$HOME/go-sdk/go/bin/go`，也可使用 PATH 上的 Go。預設使用 pipeline 的修補版 ICICLE，避免誤用舊環境的 `ICI_PREFIX`；其他安裝位置用 `--icicle-prefix` 指定。
+前提：已依 [專案 README 的建置說明](../README.md) 建好 `build/pipeline/prepare_worker`、`out/pipeline_prover_gpu`、修補過的 `out/icicle-install`，並安裝 Go 1.24.4、Foundry、可供 `forge build --offline` 使用的 Solidity compiler。腳本會重建 CPU adapter，供 verifier 匯出與 proof 轉換；GPU worker 與 GPU preparation 使用現有建置。它會尋找 `$HOME/go-sdk/go/bin/go`，也可使用 PATH 上的 Go。預設使用 pipeline 的修補版 ICICLE，避免誤用舊環境的 `ICI_PREFIX`；其他安裝位置用 `--icicle-prefix` 指定。
 
 `--keys` 必須是 pipeline 的完整金鑰目錄（`n.txt`、`circuit.bin`、`pk.bin`、`vk.bin`），其 n 須與 `--n` 相同。若沒有可重用的金鑰，省略 `--keys`，腳本會在此次輸出目錄產生一組；**只有這一次 Setup，其後 GPU prover 與 Solidity verifier 共用同一組 key**。不要拿只有 `vk.bin` 的 `onchain/gnark/keys1024/` 當作完整 key set。
 

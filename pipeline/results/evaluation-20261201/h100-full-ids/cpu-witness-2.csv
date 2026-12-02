@@ -1,0 +1,8 @@
+cpu,compiler,module,variant,threads,n,reps,warmup,ms_median,ms_min,ms_max,round
+Intel(R) Xeon(R) Platinum 8480CL,gcc 11.5.0,witness,omp,16,1024,65216,64806,0.00451,0.00364,0.02506,2
+Intel(R) Xeon(R) Platinum 8480CL,gcc 11.5.0,witness,omp,16,2048,56536,56613,0.00523,0.00420,0.03200,2
+Intel(R) Xeon(R) Platinum 8480CL,gcc 11.5.0,witness,omp,16,4096,47977,47176,0.00616,0.00510,0.03861,2
+Intel(R) Xeon(R) Platinum 8480CL,gcc 11.5.0,witness,omp,16,8192,33438,33557,0.00883,0.00794,0.03313,2
+Intel(R) Xeon(R) Platinum 8480CL,gcc 11.5.0,witness,omp,16,16384,21077,21079,0.01409,0.01310,0.02722,2
+Intel(R) Xeon(R) Platinum 8480CL,gcc 11.5.0,witness,omp,16,32768,12174,12150,0.02446,0.02324,0.03508,2
+Intel(R) Xeon(R) Platinum 8480CL,gcc 11.5.0,witness,omp,16,65536,6673,6676,0.04463,0.04342,0.06333,2

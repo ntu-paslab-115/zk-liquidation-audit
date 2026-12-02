@@ -1,0 +1,6 @@
+comparison,variant_ms,control_ms,variant_over_control
+Merkle: level-by-level / fused,3.77299,3.74152,1.008411020120165
+Merkle: AoS / SoA,3.75525,3.76493,0.9974289030606147
+Merkle: global / constant keys,3.70378,3.76493,0.9837579981566722
+Witness: naive / staged,0.0208,0.01482,1.4035087719298245
+Witness: coalesced / staged,0.02419,0.01482,1.6322537112010795

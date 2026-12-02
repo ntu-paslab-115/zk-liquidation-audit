@@ -1,0 +1,8 @@
+cpu,compiler,module,variant,threads,n,reps,warmup,ms_median,ms_min,ms_max,round
+Intel(R) Xeon(R) Platinum 8480+,gcc 11.5.0,merkle,omp_avx512,16,1024,1703,1700,0.17503,0.17202,0.21195,1
+Intel(R) Xeon(R) Platinum 8480+,gcc 11.5.0,merkle,omp_avx512,16,2048,1055,1054,0.28298,0.27753,0.33301,1
+Intel(R) Xeon(R) Platinum 8480+,gcc 11.5.0,merkle,omp_avx512,16,4096,597,600,0.50201,0.48758,0.86989,1
+Intel(R) Xeon(R) Platinum 8480+,gcc 11.5.0,merkle,omp_avx512,16,8192,323,325,0.93093,0.90990,0.98497,1
+Intel(R) Xeon(R) Platinum 8480+,gcc 11.5.0,merkle,omp_avx512,16,16384,170,170,1.76764,1.74806,1.82982,1
+Intel(R) Xeon(R) Platinum 8480+,gcc 11.5.0,merkle,omp_avx512,16,32768,87,87,3.45064,3.43466,3.51216,1
+Intel(R) Xeon(R) Platinum 8480+,gcc 11.5.0,merkle,omp_avx512,16,65536,45,45,6.80253,6.78933,6.85917,1

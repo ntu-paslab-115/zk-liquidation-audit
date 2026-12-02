@@ -1,0 +1,31 @@
+{
+  "job_id": 513569,
+  "accounts_per_epoch": 65536,
+  "devices": 1,
+  "device": "NVIDIA H100 80GB HBM3",
+  "resident_provers": 1,
+  "logical_cpu_allocation": 12,
+  "job_state": "COMPLETED",
+  "job_elapsed_seconds": 63,
+  "estimated_su_at_50_per_gpu_hour": 0.875,
+  "device_memory_total_bytes": 84929347584,
+  "free_before_key_setup_bytes": 84378779648,
+  "free_after_key_setup_bytes": 59804352512,
+  "device_slice_capacities_bytes": {
+    "G1.A": 3049255232,
+    "G1.B": 2524971392,
+    "G1.K": 3070226816,
+    "G1.Z": 4294967232,
+    "G2.B": 5049942784,
+    "commitment_bases": 0,
+    "polynomial_denominator": 2147483648
+  },
+  "key_group_bases_bytes": 17989363456,
+  "setup_free_memory_delta_bytes": 24574427136,
+  "measuring_method": "After device synchronization, read ICICLE available memory immediately before and after resident key/domain setup in a warm CUDA context. Read DeviceSlice.Cap() in bytes after upload for all persistent G1, G2 and commitment base slices. The device-wide free-memory delta also includes auxiliary allocations during setup. All metrics precede the first constraint solve.",
+  "on_disk_proving_key_bytes": 9090626765,
+  "proving_key_sha256": "2bd0c9926b099839889b8a8b6a85097ceb79b7672edba128362adc2db3a0cc97",
+  "proof_verified_by_worker": true,
+  "proof_verified_again_on_cpu": true,
+  "proof_file_sha256": "3c2b6740bd4279c086d5265901085c7767098ab4d22d18bef668cbeb53065fc0"
+}
