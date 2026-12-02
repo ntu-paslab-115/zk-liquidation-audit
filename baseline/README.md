@@ -188,6 +188,11 @@ members 1 and 2.
 | `scripts/nano5_ncu_check.sbatch`, `scripts/nano5_ncu_roofline.sbatch` | Nano 5 jobs: counter access check; Nsight Compute profiles + timing |
 | `scripts/ncu_summary.py` | per-kernel table and the roofline figure from the ncu raw CSVs |
 | `figures/roofline_h100.tex` | the roofline figure (generated, `pdflatex` it) |
+| `scripts/plot_figures.py` | the CPU scaling figure and the Merkle time vs. tree height figure from the benchmark CSVs |
+| `figures/cpu_scaling_a1.tex`, `figures/merkle_height_h100.tex` | those two figures (generated, `pdflatex` them) |
+| `bench/bench_hash_latency.cu` | GPU: one Poseidon2 hash in one thread (t_h) and one level of n hashes, with member 1's `poseidon2.cuh` |
+| `scripts/nano5_hash_latency.sbatch` | Nano 5 job: `bench_hash_latency` on the H100, three rounds |
+| `scripts/nano5_regcap.sbatch` | Nano 5 job: member 1's `bench_merkle` with and without the fused kernel's register cap, three rounds |
 
 Health check without negative numbers: with L = collateral · 10^10, M = |size| · |price − entry| · 10^4 and
 R = |size| · price · 500, margin_scaled = L + M − R if the position gains (long with price ≥ entry, or short with
@@ -269,6 +274,14 @@ median of the three per-round medians (`summarize_bench.py`); the last column is
   same one in every configuration (round 1 for Merkle `omp_avx512` with 36 threads, round 3 for the witness with
   1 and 36 threads), as expected from the clock moving between turbo levels; the median of three rounds is the
   number used. The load average after the rounds (19.2, 5.2, 5.3) includes the benchmark's own threads.
+
+Figure `figures/cpu_scaling_a1.pdf`: speedup over one thread against the thread count (Merkle `omp_avx512` and
+`omp` at 2^16, witness `omp` at 2^16, Merkle `omp_avx512` at 2^10; bars: min and max of the rounds). Regenerate:
+
+```bash
+python3 baseline/scripts/plot_figures.py --cpu results/baseline/paslab57_Xeon-w9-3475X_20261202_193056.csv
+cd baseline/figures && pdflatex cpu_scaling_a1.tex
+```
 
 ### Development runs (not for the paper)
 
@@ -384,3 +397,93 @@ Timing without the profiler, same node and build (boost clocks; a reference, the
 1's and 2's): Merkle at 2^16 `fused`, tile 256, SoA (the default) 3.720 ms, the best configuration (tile 512)
 3.216 ms, `naive` 3.769 ms; at 2^10 1.915 ms (best 1.787 ms). Witness at 2^16: `staged` kernel 15.0 µs, but the
 copies take 44.8 µs (accounts in) and 202.6 µs (witness out): 262.5 µs in total.
+
+Figure `figures/merkle_height_h100.pdf`: Merkle build time (kernel, SoA) against the tree height S = log2 N + 1,
+`naive` and `fused` tile 256, from this timing run. With one kernel per level each level adds 0.248 ms up to
+S = 16 and the 65,536-leaf level 0.521 ms. The two model lines (S · t_h, and the sum of single-level times) come
+from the hash latency run below:
+
+```bash
+python3 baseline/scripts/plot_figures.py --merkle results/ncu/nano5_H100_510920/bench_merkle_timing.csv \
+  --hash-latency results/hash_latency/nano5_H100_513289/round*.csv
+cd baseline/figures && pdflatex merkle_height_h100.tex
+```
+
+## Hash latency t_h on the GPU (for member 1's model)
+
+Member 1's model of the Merkle build time is S · t_h (S = log2 N + 1 levels, t_h = time of one hash in one
+thread) while N ≤ p. `bench/bench_hash_latency.cu` measures both with member 1's `poseidon2_compress` unchanged:
+
+- `chain`: one thread computes 64 hashes, each taking the previous result as its input, so they cannot overlap;
+  t_h = kernel time / 64. `clock64()` counts the SM cycles of the chain, so the cycles per hash (which do not
+  depend on the clock) and the SM clock during the run are reported as well.
+- `width`: n threads in blocks of 256 (as member 1's `k_level`) compute one hash each from registers,
+  n = 1 .. 2^17: the time of one level without the loads of the children.
+
+Timing as the CPU baseline: untimed runs for 300 ms (the GPU clock rises from idle: with only 50 ms the RTX 4080
+SUPER ran at 2550 instead of 2744 MHz and t_h was 124 instead of 115 µs, with the same cycles), then at least 20
+runs and 300 ms; median. Before timing, the GPU results are compared with the same `poseidon2_compress` run on the
+host. Build: CMake target `bench_hash_latency`, or `scripts/build_gpu_benches.sh` (Nano 5). H100:
+`sbatch baseline/scripts/nano5_hash_latency.sbatch` (three rounds, `results/hash_latency/nano5_H100_<job>/`).
+
+Development result on A1's RTX 4080 SUPER (CUDA 12.0, so not for the paper;
+`results/hash_latency/paslab57_RTX-4080-SUPER_cuda12.0_*`): t_h = 115.3 µs = 316,374 cycles at 2744 MHz (member 1
+estimated about 125 µs). One level takes 115 µs for n ≤ 128 (one block of up to 4 warps, one per scheduler of the
+SM), 180 µs for n = 256 .. 16,384 (blocks of 8 warps, two per scheduler, on up to 64 of the 80 SMs), and 333 µs
+for 32,768 (128 blocks on 80 SMs). So with blocks of 256 threads a level costs about 1.56 t_h, not t_h, and p is
+about 80 × 256 = 20,480 hashes on this GPU (132 × 256 = 33,792 on the H100, which agrees with the profile above:
+levels up to 32,768 hashes take the same time).
+
+**H100** (Nano 5 job 513289, `hgpn01`, CUDA 12.4, driver 550.127.08, 2026-12-02; `results/hash_latency/
+nano5_H100_513289/`, three rounds): t_h = 160.84 / 160.66 / 161.78 µs, median **161 µs** = 320,331 cycles at
+1992 MHz (the H100's maximum is 1980 MHz; the cycles per hash are within 1% of the RTX 4080 SUPER's). One level
+(medians of the rounds) takes 158 µs for n ≤ 128, 249–251 µs (about 1.55 t_h) for n = 256 .. 32,768 (up to 128
+blocks of 256 on the 132 SMs, one round), 515 µs for 65,536 (256 blocks, two rounds) and 983 µs for 131,072.
+
+Against the measured build (`bench_merkle_timing.csv` of job 510920, `naive`, SoA, kernel time):
+
+| S | N | build (ms) | sum of single levels (ms) | difference | S · t_h (ms) |
+| --- | --- | --- | --- | --- | --- |
+| 11 | 2^10 | 2.007 | 2.010 | +0.16% | 1.769 |
+| 12 | 2^11 | 2.255 | 2.259 | +0.17% | 1.930 |
+| 13 | 2^12 | 2.503 | 2.508 | +0.20% | 2.091 |
+| 14 | 2^13 | 2.752 | 2.758 | +0.23% | 2.252 |
+| 15 | 2^14 | 3.001 | 3.008 | +0.25% | 2.413 |
+| 16 | 2^15 | 3.248 | 3.259 | +0.32% | 2.573 |
+| 17 | 2^16 | 3.769 | 3.774 | +0.14% | 2.734 |
+
+The sum of the single-level times (1, 2, .., 2^(S-1) hashes) predicts the level-by-level build within 0.4%; S · t_h
+is 12–27% too low, because with blocks of 256 threads every level of 256 hashes or more takes about 1.55 t_h. At
+N = 2^10 the 11 levels are 3 of at least 256 hashes (3 × 0.249 ms) and 8 of at most 128 (8 × 0.158 ms): 2.01 ms.
+
+## Register cap of the fused Merkle kernel (ablation)
+
+Member 1's fused kernel is declared `__launch_bounds__(512, ZKLA_FUSED_MIN_BLOCKS)`; the default 2 caps it at 64
+registers per thread, 1 removes the cap. `scripts/build_gpu_benches.sh` builds `bench_merkle` (cap) and
+`bench_merkle_nocap` (`-DZKLA_FUSED_MIN_BLOCKS=1`) and writes the registers of both (`ptxas -v`) to
+`build/merkle_tree/ptxas_{cap,nocap}.txt`; `scripts/nano5_regcap.sbatch` runs both, fused, tiles 256 and 512,
+SoA, N = 2^10 .. 2^16, member 1's timing, three rounds with the two builds alternating.
+
+**H100** (Nano 5 job 513355 on `hgpn18`, CUDA 12.4, 2026-12-02; `results/merkle_regcap/nano5_H100_513355/`):
+64 registers with the cap (32–36 bytes spilled), 100–104 without (no spills). Medians of the three rounds,
+kernel time (ms); the rounds differ by at most 1%:
+
+| N | tile 256, cap | tile 256, no cap | no cap / cap | tile 512, cap | tile 512, no cap | no cap / cap |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2^10 | 1.942 | 1.927 | 0.993 | 2.235 | 2.221 | 0.994 |
+| 2^13 | 2.446 | 2.442 | 0.998 | 2.706 | 2.687 | 0.993 |
+| 2^14 | 2.591 | 2.623 | 1.013 | 2.881 | 2.878 | 0.999 |
+| 2^15 | 2.767 | 2.791 | 1.009 | 3.027 | 3.059 | 1.010 |
+| 2^16 | 3.809 | 3.898 | 1.023 | 3.237 | 3.300 | 1.019 |
+
+Without the cap the build at 2^16 is 2.3% slower, and up to 2^13 0.2–0.7% faster. This node is slower than
+`hgpn01` of job 510920: the default build at 2^16 takes 3.809 ms here and 3.720 ms there, so compare the two
+builds within this run only.
+
+**RTX 4080 SUPER** (A1, CUDA 12.0, one run, development; `results/merkle_regcap/
+paslab57_RTX-4080-SUPER_cuda12.0_20261202/`): 64 registers with the cap, 98–116 without; tile 256, SoA, 2^16:
+3.152 ms with the cap, 3.675 without (17% slower; member 1 measured 3.16 and 3.70 ms). Why the difference between
+the GPUs: without the cap a block of 256 threads needs 104–116 × 256 registers, so an SM (64K registers) holds two
+blocks, 512 threads. The 80 SMs of the RTX 4080 SUPER then hold 40,960 of the 65,536 leaf threads at once, and the
+remaining blocks wait for whole subtrees; the 132 SMs of the H100 hold 67,584, all of them. With the cap an SM holds
+four blocks on both GPUs.
