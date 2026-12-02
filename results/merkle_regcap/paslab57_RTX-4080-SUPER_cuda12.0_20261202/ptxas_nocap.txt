@@ -1,0 +1,17 @@
+ptxas info    : 0 bytes gmem, 1984 bytes cmem[3]
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb0EEEv10LeafSourcejjP2Fr' for 'sm_89'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb0EEEv10LeafSourcejjP2Fr
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 98 registers, 416 bytes cmem[0], 8 bytes cmem[2]
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb0EEEv10LeafSourcejjP2Fr' for 'sm_89'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb0EEEv10LeafSourcejjP2Fr
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 98 registers, 416 bytes cmem[0], 8 bytes cmem[2]
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb1EEEv10LeafSourcejjP2Fr' for 'sm_89'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb0ELb1EEEv10LeafSourcejjP2Fr
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, 416 bytes cmem[0], 8 bytes cmem[2]
+ptxas info    : Compiling entry function '_ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb1EEEv10LeafSourcejjP2Fr' for 'sm_89'
+ptxas info    : Function properties for _ZN48_GLOBAL__N__a1a2ca0e_15_merkle_fused_cu_f66ad3e59k_subtreeILb1ELb1EEEv10LeafSourcejjP2Fr
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 116 registers, 416 bytes cmem[0], 8 bytes cmem[2]
