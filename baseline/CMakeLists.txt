@@ -30,6 +30,10 @@ target_link_libraries(bench_merkle_cpu PRIVATE cpu_baseline)
 add_executable(bench_witness_cpu bench/bench_witness_cpu.cpp)
 target_link_libraries(bench_witness_cpu PRIVATE cpu_baseline)
 
+# GPU: latency of one Poseidon2 hash in one thread (t_h) with member 1's poseidon2.cuh, for the Merkle model.
+add_executable(bench_hash_latency bench/bench_hash_latency.cu)
+target_include_directories(bench_hash_latency PRIVATE ${ZKLA_MERKLE_DIR}/include)
+
 if(TARGET zkla_witness)
   # accounts.json -> witness.bin, all on the CPU (root from build_merkle_cpu, body from build_witness_cpu)
   add_executable(cpu_gen_witness tools/cpu_gen_witness.cpp)
