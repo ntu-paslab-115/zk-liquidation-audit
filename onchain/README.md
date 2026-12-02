@@ -7,11 +7,11 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
 | 日期 | 工作 | 狀態 | 說明 |
 |---|---|---|---|
 | 11/24 | 在 Anvil 開倉 | ✅ 完成 | 1,024 個客戶各用自己的帳號陸續開倉，押金用 MockUSDC 真的轉帳 |
-| 11/25–26 | `PerpMarket`、`AuditRegistry` 合約 | ✅ 完成 | `forge test` 56 個測試全部通過 |
+| 11/25–26 | `PerpMarket`、`AuditRegistry` 合約 | ✅ 完成 | `forge test` 55 個測試全部通過 |
 | 11/27 | 用 gnark verifier 測 `submitAudit()` | ✅ 完成 | 從成員 3 的 circuit 匯出 `Verifier.sol`，41 期真證明都通過，假證明全部被擋（見「真的檢查員」）；Anvil 模擬仍用假證明 |
 | 11/28 | 從 Anvil 匯出 `accounts.json` | ✅ 完成 | 2026-11-26 在 paslab36（RTX 4090、CUDA 12.6）實測：成員 1 的 GPU Merkle tree（`feature/merkle-tree` 81c201c）和成員 2 的 `gen_witness`（`main`）都能讀取；成員 1 的 GPU root、成員 2 `verify_witness.py --require-root` 重算的 root、我們 `poseidon2_root.py` 的 root 三方一致 |
 | 11/29 | 鏈 → GPU → 鏈 | ✅ 11/30 完整實跑通過 | `run_real_epoch.py`：兩期 Anvil 快照經 GPU pipeline，真 proof 回鏈均為 Verified；空白 proof 與重放遭拒絕 |
-| 11/30 | Gas 量測、崩盤模擬、稽核延遲 | 🟡 一半 | 全掃描 ✅（N = 2^4–2^16 實測）；稽核延遲 ✅（假證明，見下方）；Groth16 Gas ✅（`submitAudit` 257,548） |
+| 11/30 | Gas 量測、崩盤模擬、稽核延遲 | 🟡 一半 | 全掃描 ✅（N = 2^4–2^16 實測）；稽核延遲 ✅（假證明，見下方）；Groth16 Gas ✅；三種做法的比較表 ✅（見「Gas」） |
 
 ## 架構
 
@@ -62,7 +62,10 @@ Foundry 合約、Anvil 模擬（客戶開倉、預言機價格變動、keeper �
 | `scripts/poseidon2_root.py` | 照 `interfaces/zk_interface.json` 算 Poseidon2 Merkle root（每次先用 test vector 自我檢查） |
 | `results/epochs_normal.csv`、`results/epochs_skip.csv` | 每一期的摘要（區塊、時間、價格、帳戶數、root、清算數、結果） |
 | `results/gas_scan.csv` | 鏈上全掃描 Gas 量測結果 |
-| `results/gas_groth16.csv` | Groth16 鏈上驗證 Gas 量測結果 |
+| `results/gas_ops.csv` | 單筆操作的 Gas（liquidate、scanAll、commitSnapshot、submitAudit、verifyProof；Anvil 真交易收據） |
+| `results/gas_compare.csv` | 合約自己算 vs keeper 鏈外算 vs keeper + ZK 的比較 |
+| `scripts/measure_gas_ops.py` | 在 Anvil 上用真交易量單筆操作的 Gas → `results/gas_ops.csv` |
+| `scripts/gas_compare.py` | 算三種做法的比較表 → `results/gas_compare.csv` |
 | `epochs_normal/`、`epochs_skip/` | 每一期的 `accounts.json` 與 `liquidations.json`、全部清算紀錄（見「每期快照」） |
 
 ## 執行
@@ -301,19 +304,77 @@ epochs_normal/
 
 要重新產生就跑 `run_mock_epoch.sh`（同樣的 SEED 每次結果相同，只有區塊時間戳記會不同）。
 
-## Gas（執行 Gas，不含 21,000 基本費與 calldata）
+## Gas
 
-Groth16 鏈上驗證（`results/gas_groth16.csv`，`Groth16.t.sol` 實測，n = 1024、3 個公開輸入）：
+### 比較：合約自己算 vs keeper 鏈外算 vs keeper + ZK
 
-| 項目 | Gas |
-|---|---|
-| gnark `Verifier.verifyProof` | 209,938 |
-| 經過 `GnarkVerifierAdapter` | 216,808 |
-| `AuditRegistry.submitAudit`（含讀快照、寫狀態） | 257,548 |
+```
+python3 scripts/measure_gas_ops.py   # Anvil 真交易量單筆操作 → results/gas_ops.csv
+python3 scripts/gas_compare.py       # 算比較表 → results/gas_compare.csv
+```
 
-Groth16 驗證的 Gas 只和公開輸入數量有關，和帳戶數 N 無關；N = 2^16 也一樣。和全掃描比較：`submitAudit` 約等於掃 36 個帳戶，N ≥ 36 時 ZK 稽核就比較省，N = 2^16 時差約 1,800 倍。
+三種做法（Gas 都是**整筆交易**：執行 Gas + 21,000 基本費 + calldata，也就是實際要付的）：
 
-鏈上全掃描 `scanAll()`，N = 2^4–2^16 全部實測（`results/gas_scan.csv`）：
+| 做法 | 誰找該清算的人 | 鏈上要付什麼 |
+|---|---|---|
+| 合約自己算 | 合約：每次價格更新都把所有倉位掃一遍 | `scanAll` + 找到的人在同一筆交易裡清算 |
+| keeper 鏈外算 | keeper 在自己電腦上算（免費） | 只有清算交易，每人一筆 `liquidate` |
+| keeper + ZK | 同上，再由 ZK 每期稽核 keeper 有沒有漏 | 清算交易 + 每期 `commitSnapshot` + `submitAudit` |
+
+單筆操作（`results/gas_ops.csv`）：
+
+| 操作 | 整筆交易 | 執行 Gas |
+|---|---|---|
+| `liquidate`（一般：有獎金、keeper 已有餘額） | 67,626 | 46,422 |
+| `liquidate`（keeper 第一次領獎金） | 84,714 | 63,522 |
+| `liquidate`（虧超過押金：沒有獎金、記壞帳） | 52,416 | 31,212 |
+| `scanAll`（沒有倉位） | 29,015 | 7,951 |
+| `scanAll` 每多一個未平倉／已平倉倉位 | — | +7,168／+2,488 |
+| `commitSnapshot` | 137,092 | 115,060 |
+| `submitAudit`（真證明） | 256,376 | 230,796 |
+| gnark `Verifier.verifyProof`（直接呼叫） | 227,566 | 201,578 |
+
+**表一：一次價格更新，其中 3 人要清算**
+
+| 倉位數 N | 合約自己算 | keeper 鏈外算 | 省幾倍 | 合約自己算塞得進一個區塊（30M）嗎 |
+|---|---|---|---|---|
+| 16 | 282,969 | 202,878 | 1 倍 | 可以 |
+| 256 | 2,003,289 | 202,878 | 10 倍 | 可以 |
+| 1,024 | 7,508,313 | 202,878 | 37 倍 | 可以 |
+| 4,096 | 29,528,409 | 202,878 | 146 倍 | 勉強可以 |
+| 16,384 | 117,608,793 | 202,878 | 580 倍 | 不行（要 4 個區塊） |
+| 65,536 | 469,930,329 | 202,878 | 2,316 倍 | 不行（要 16 個區塊） |
+
+**表二：每 1 秒（4 次價格更新、1 期 ZK），市場平靜沒人要清算**
+
+| 倉位數 N | 合約自己算 | keeper 鏈外算 | keeper + ZK |
+|---|---|---|---|
+| 16 | 574,812 | 0 | 393,468 |
+| 256 | 7,456,092 | 0 | 393,468 |
+| 1,024 | 29,476,188 | 0 | 393,468 |
+| 4,096 | 117,556,572 | 0 | 393,468 |
+| 16,384 | 469,878,108 | 0 | 393,468 |
+| 65,536 | 1,879,164,252 | 0 | 393,468 |
+
+**表三：整段正常模擬**（`epochs_normal/` 實際資料逐區塊重算：163 個區塊 ≈ 41 秒、最多 1,024 個倉位、329 人被清算、41 期 ZK）
+
+| 做法 | 總 Gas | 單一區塊最多 | 相對 keeper + ZK |
+|---|---|---|---|
+| 合約自己算 | 740,028,851 | 8,426,259 | 19.3 倍 |
+| keeper 鏈外算 | 22,248,954 | — | 0.6 倍 |
+| keeper + ZK | 38,381,142 | 1,962,994 | 1.0 倍 |
+
+- 合約自己算的成本跟**倉位總數**成正比，而且每次價格更新都要付；keeper 的成本只跟**清算人數**有關，沒人要清算就是 0。
+- ZK 稽核每期固定 393,468，跟 N 無關。N ≥ 10 時，keeper + ZK 每秒的成本就比合約自己算低；N = 65,536 時低約 4,800 倍。
+- 合約自己算在 N 約 4,180 以上，一次掃描就塞不進一個 30M 的區塊，不是貴不貴的問題，是做不到。
+- 整段模擬裡，加上 ZK 後的總 Gas 是只有 keeper 的約 1.7 倍，換來每秒一次「keeper 沒有漏人」的數學保證；仍只有合約自己算的約 1/19。
+- 模型：`scanAll` = 29,015 + 7,168 × 未平倉 + 2,488 × 已平倉（已清算的倉位 `scanAll` 也要讀一次）；合約自己算時清算在同一筆交易裡，只加 `liquidate` 的執行 Gas。還開著的倉位沒有記開倉區塊，用它第一次出現的快照區塊代替，會讓「合約自己算」略為低估。
+- 30M 是以太坊主網的區塊上限；L2 的上限不同。Gas 價格另計，這裡只比 Gas 數量。
+- 量測方法：每個操作都是 Anvil 上一筆獨立交易，從收據的 `gasUsed` 扣掉 21,000 和 calldata 得到執行 Gas。之前在 Foundry 測試裡用 `gasleft()` 量，會把測試合約自己的呼叫開銷算進去，寫入資料的操作約多算 2.4–2.7 萬（例如 `submitAudit` 量成 257,548），已改用真交易收據；`submitAudit` 整筆 256,376 和成員 3 在 GPU 端到端流程量到的一致。
+
+### 鏈上全掃描隨 N 的變化（執行 Gas）
+
+`scanAll()`，N = 2^4–2^16 全部實測（`results/gas_scan.csv`，全部是未平倉倉位）：
 
 | N | Gas | 每帳戶 |
 |---|---|---|
@@ -326,11 +387,11 @@ Groth16 驗證的 Gas 只和公開輸入數量有關，和帳戶數 N 無關；N
 
 - 全掃描每帳戶約 7,170 Gas，完全線性；30M gas 的區塊最多掃約 4,180 個帳戶，N = 2^16 約需 16 個區塊。
 - N > 約 4,180 時，一次 `scanAll` 在真實鏈上無法用一筆交易完成；表中數字是在測試環境把 gas 上限調高（`foundry.toml` 的 `gas_limit = "max"`）量出的執行 Gas。
-- 量測方法：Foundry 測試中以 `gasleft()` 差值量測，量測前 `vm.cool()` 把 storage 設為冷狀態，模擬新交易第一次讀取。
+- 量測方法：Foundry 測試中以 `gasleft()` 差值量測，量測前 `vm.cool()` 把 storage 設為冷狀態，模擬新交易第一次讀取。每帳戶 7,169 和 Anvil 真交易量到的 7,168 一致（`scanAll` 不寫資料，測試的額外開銷只有約 3,000）。
 
 ## 限制
 
-- Anvil 模擬（`run_mock_epoch.sh`）還是接 MockVerifier、交空白 proof；真檢查員只在 `Groth16.t.sol` 用每期快照的真證明測過。稽核延遲裡的「證明時間」用實測的 0.3 秒代入。
+- 長時間的 keeper／價格模擬（`run_mock_epoch.sh`）還是接 MockVerifier、交空白 proof，稽核延遲裡的「證明時間」用實測的 0.3 秒代入。真證明回鏈由 `run_real_epoch.py` 完成，但只有 8 個健康倉位，沒有清算與 Unhealthy 的情境；`Groth16.t.sol` 則用每期快照（含漏報版本）的真證明測過。
 - `gnark/main.go` 的 circuit 是照抄的，成員 3 改 circuit 時要跟著改並重新 setup。
 - 證明的點不在曲線上時，BN254 precompile 會吃掉轉給它的全部 Gas（`GnarkVerifierAdapter` 仍回傳 false、交易 revert），交壞證明的人自己付這筆 Gas。
 - root 由 sequencer 提交，合約不檢查它是否符合鏈上真實帳戶；`position_id` 也不在 root 承諾內。

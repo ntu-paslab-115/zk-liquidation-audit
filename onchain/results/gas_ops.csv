@@ -1,0 +1,13 @@
+item,tx_gas,calldata_gas,exec_gas,note
+liquidate_first_reward,84714,192,63522,keeper 第一次領獎金（餘額 0 → 非 0）
+liquidate_typical,67626,204,46422,一般情況：有獎金、keeper 已有餘額
+liquidate_first_bad_debt,74316,204,53112,沒有獎金、合約第一次記壞帳
+liquidate_bad_debt,52416,204,31212,沒有獎金、記壞帳
+scanAll_no_positions,29015,64,7951,
+scanAll_64_open_4_closed,497684,64,476620,
+scanAll_256_open_4_closed,1873966,64,1852902,
+scanAll_per_open_position,,,7168,(256 個 − 64 個) / 192
+scanAll_per_closed_position,,,2488,(4 個已平倉 − 沒有倉位) / 4
+commitSnapshot,137092,1032,115060,
+submitAudit,256376,4580,230796,真證明（第 33 期）
+Verifier.verifyProof,227566,4988,201578,直接呼叫 gnark 檢查員

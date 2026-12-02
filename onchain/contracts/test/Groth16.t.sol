@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {Test, console} from "forge-std/Test.sol";
+import {Test} from "forge-std/Test.sol";
 import {AuditRegistry} from "../src/AuditRegistry.sol";
 import {Verifier} from "../src/Verifier.sol";
 import {GnarkVerifierAdapter} from "../src/GnarkVerifierAdapter.sol";
@@ -107,41 +107,5 @@ contract Groth16Test is Test {
         reg.submitAudit(1, p.proof);
         vm.expectRevert(abi.encodeWithSelector(AuditRegistry.NotCommitted.selector, 1));
         reg.submitAudit(1, p.proof);
-    }
-
-    function test_GasGroth16() public {
-        P memory p = load(normal, 32);
-        uint256[8] memory pp = abi.decode(p.proof, (uint256[8]));
-        uint256[3] memory inputs = [p.root, p.price, p.blockNumber];
-
-        uint256 g = gasleft();
-        gnark.verifyProof(pp, inputs);
-        uint256 gVerifier = g - gasleft();
-
-        g = gasleft();
-        assertTrue(adapter.verifyProof(p.proof, inputs));
-        uint256 gAdapter = g - gasleft();
-
-        reg.commitSnapshot(1, p.root, p.price, p.blockNumber);
-        g = gasleft();
-        reg.submitAudit(1, p.proof);
-        uint256 gSubmit = g - gasleft();
-
-        console.log("gnark Verifier.verifyProof gas = %d", gVerifier);
-        console.log("adapter.verifyProof gas        = %d", gAdapter);
-        console.log("submitAudit gas                = %d", gSubmit);
-        string memory csv = string.concat(
-            "item,gas\n",
-            "Verifier.verifyProof,",
-            vm.toString(gVerifier),
-            "\n",
-            "GnarkVerifierAdapter.verifyProof,",
-            vm.toString(gAdapter),
-            "\n",
-            "AuditRegistry.submitAudit,",
-            vm.toString(gSubmit),
-            "\n"
-        );
-        vm.writeFile("data/gas_groth16.csv", csv);
     }
 }
