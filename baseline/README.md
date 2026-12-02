@@ -230,6 +230,48 @@ CPU; 63% of the instructions on those ports are IFMA. Further gains would need f
 The spec files are reused, not copied: the round-key header and both test-vector generators are member 1's
 (`merkle_tree/params/`, `merkle_tree/tests/gen_*.py`), so a change to `zk_interface.json` reaches both modules.
 
+## Results on A1 (for the paper)
+
+`results/baseline/paslab57_Xeon-w9-3475X_20261202_193056.csv` and the env file of the same name: 2026-12-02,
+paslab57 = lab A1, Xeon w9-3475X 36 cores, gcc 13.3 `-O3 -march=native`, `run_bench.sh` with its defaults
+(minimum times, 3 rounds), load average 0.77 at the start, no compute process on the GPU (only the desktop's
+Xorg and gnome-shell; the 2026-12-01 run had ollama there). Each number is the
+median of the three per-round medians (`summarize_bench.py`); the last column is max / min of the three rounds.
+
+| median (ms) | 2^10 | 2^13 | 2^16 | 2^16 max/min |
+| --- | --- | --- | --- | --- |
+| merkle scalar | 10.50 | 84.55 | 695.1 | 1.02 |
+| merkle omp, 1 thread | 10.84 | 84.08 | 702.6 | 1.02 |
+| merkle omp, 36 threads | 0.485 | 3.43 | 26.65 | 1.18 |
+| merkle omp_avx512, 1 thread | 1.184 | 9.34 | 75.44 | 1.02 |
+| merkle omp_avx512, 16 threads | 0.161 | 0.797 | 5.91 | 1.16 |
+| merkle omp_avx512, 32 threads | 0.137 | 0.505 | 3.425 | 1.01 |
+| merkle omp_avx512, 36 threads | 0.141 | 0.497 | 3.129 | 1.10 |
+| witness scalar | 0.00747 | 0.0631 | 0.696 | 1.26 |
+| witness omp, 1 thread | 0.00778 | 0.0637 | 0.698 | 1.26 |
+| witness omp, 8 threads | 0.00389 | 0.0127 | 0.103 | 1.36 |
+| witness omp, 32 threads | 0.00916 | 0.0112 | 0.0303 | 1.08 |
+| witness omp, 36 threads | 0.0103 | 0.0119 | 0.0294 | 1.44 |
+
+- Merkle 2^16: on one core `omp_avx512` is 9.2× faster than `scalar` (75.4 vs 695 ms); with 36 threads it is
+  8.5× faster than `omp` (3.13 vs 26.65 ms). From 1 to 36 threads `omp_avx512` becomes 24.1× faster (`omp`:
+  26.4×). 36 threads is the fastest thread count for both, which settles the question of the development runs
+  below (there 36 threads was slower than 32 while another user's process held one core).
+- Merkle 2^10: 36 threads are 8.4× faster than one (`omp_avx512`), and 32 threads are slightly faster than 36
+  (0.137 ms). At the top levels `omp_avx512` hashes 8 nodes per call, so a level needs 36 × 8 = 288 nodes to give
+  every thread a call; at 2^10, 9 of the 11 levels have 256 nodes or fewer (at 2^16, 9 of 17).
+- Witness 2^16: 23.7× from 1 to 36 threads. One thread takes 0.698 ms, the time measured with `perf` at 4.1 GHz;
+  the old method (3 untimed + 20 timed runs) gave 0.85–0.89 ms because it timed the runs while the clock rose.
+  At 2^10 the best is 8 threads (0.0039 ms), and 36 threads (0.0103 ms) are slower than one (0.0078 ms):
+  starting and joining the threads costs more than the work.
+- Spread between rounds: max / min is 1.02 and 1.10 for the Merkle configurations the paper uses (`omp_avx512`
+  with 1 and 36 threads), 1.26 and 1.44 for the witness (`omp` with 1 and 36 threads). The slow round is not the
+  same one in every configuration (round 1 for Merkle `omp_avx512` with 36 threads, round 3 for the witness with
+  1 and 36 threads), as expected from the clock moving between turbo levels; the median of three rounds is the
+  number used. The load average after the rounds (19.2, 5.2, 5.3) includes the benchmark's own threads.
+
+### Development runs (not for the paper)
+
 **Development numbers** (paslab57 = lab A1, Xeon w9-3475X 36 cores, gcc 13.3 `-O3 -march=native`, 10 reps,
 2026-11-28; `results/baseline/paslab57_Xeon-w9-3475X_20261128_182249.csv`). **Not for the paper**: the load
 average was about 3 (other users' jobs), so these were run with `ZKLA_FORCE=1`.
@@ -295,11 +337,16 @@ Two runs at an idle start on 2026-12-01 (`..._20261201_122735.csv`, `..._2026120
 0.82 and 0.87 at the start, 3 untimed + 20 timed runs, before the minimum times above) found the clock problem:
 the Merkle tree agreed between the runs (2^16 `omp_avx512`: 3.119 / 3.106 ms with 36 threads, 74.99 / 74.70 ms
 with 1; `scalar` 706 / 711 ms), the witness did not (2^16, 36 threads: 0.041 / 0.028 ms; 26 of 56 rows more than
-10% apart). Superseded by the next run with the new method.
+10% apart). Superseded by the official run ("Results on A1" above).
 
-Not done yet: measurements on an idle machine with the new method; an AVX-512 version of the witness (per account it does a few
-multiplications and writes 160 bytes; whether the writes or the arithmetic limit it is not measured yet, and at
-2^16 the whole witness takes 0.04 to 0.9 ms, against 3.4 to 654 ms for the Merkle tree).
+A third run on 2026-12-01, with the new method (`..._20261201_134517.csv`, 3 rounds), had another user's
+process (ollama) on the machine and is slower than the official run: `omp_avx512` at 2^16 81.9 instead of
+75.4 ms with 1 thread and 3.42 instead of 3.13 ms with 36, `omp` with 36 threads 42.1 instead of 26.7 ms. Not
+for the paper.
+
+Not done yet: an AVX-512 version of the witness (per account it does a few multiplications and writes 160 bytes;
+whether the writes or the arithmetic limit it is not measured yet, and at 2^16 the whole witness takes 0.03 to
+0.7 ms, against 3.1 to 695 ms for the Merkle tree).
 
 ## GPU kernels on the H100: Nsight Compute (Nano 5)
 
@@ -327,7 +374,7 @@ the witness do integer arithmetic only, so the roofline counts integer instructi
 
 Merkle tree: memory is not the limit (DRAM below 0.2% of its peak in every kernel), and neither is the integer
 throughput. A level's time does not depend on how many hashes it has: in the naive builder the level with 32,768
-hashes takes 338.6 µs and the one with 512 takes 343.4 µs; levels of at most 128 hashes (one block) take 232 µs.
+hashes takes 338.6 µs and the one with 512 takes 343.4 µs; levels of at most 256 hashes (one block of 256 threads; the top 9 levels) take 232 µs.
 One hash is about 127,000 integer instructions (4.16 × 10^9 for 32,768 hashes) executed one after the other by one
 thread, so a level costs at least the time of one hash, and the tree at 2^16 has 17 levels in sequence. In the
 fused builder, the second kernel (one block, the top 8 levels) is 34% of the time on one SM. At 2^10 only 4 blocks
