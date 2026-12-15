@@ -1,0 +1,101 @@
+{
+  "a": {
+    "nvtx_start_ns": 61484998823,
+    "duration_ns": 4419184657,
+    "provers": [
+      2226668
+    ],
+    "context_slices": 16,
+    "scheduled_pid_transitions": 0,
+    "context_overlap_ns": 0,
+    "context_time_by_pid_count_ns": {
+      "1": 1276957373
+    },
+    "kernels": 10832,
+    "kernels_by_pid": {
+      "2226668": 10832
+    },
+    "distinct_prover_pids_active_ns": {
+      "1": 962623662
+    },
+    "prover_union_ns": 962623662,
+    "concurrent_prover_ns": 0,
+    "concurrent_fraction_of_union": 0.0,
+    "prover_duty": 0.2178283409079097,
+    "all_kernel_duty": 0.2249597152328274,
+    "pid_transitions": 0
+  },
+  "c1-t2": {
+    "nvtx_start_ns": 65904461866,
+    "duration_ns": 6729093322,
+    "provers": [
+      2227175
+    ],
+    "context_slices": 2,
+    "scheduled_pid_transitions": 0,
+    "context_overlap_ns": 0,
+    "context_time_by_pid_count_ns": {
+      "1": 6202677575
+    },
+    "kernels": 10832,
+    "kernels_by_pid": {
+      "2227175": 10832
+    },
+    "distinct_prover_pids_active_ns": {
+      "1": 979215762
+    },
+    "prover_union_ns": 979215762,
+    "concurrent_prover_ns": 0,
+    "concurrent_fraction_of_union": 0.0,
+    "prover_duty": 0.1455197179088847,
+    "all_kernel_duty": 0.14994065198966786,
+    "pid_transitions": 0
+  },
+  "d": {
+    "nvtx_start_ns": 72633864383,
+    "duration_ns": 1771719527,
+    "provers": [
+      2227175,
+      2227176,
+      2227177,
+      2227178,
+      2227179,
+      2227180,
+      2227181,
+      2227182
+    ],
+    "context_slices": 750,
+    "scheduled_pid_transitions": 748,
+    "context_overlap_ns": 0,
+    "context_time_by_pid_count_ns": {
+      "1": 1371283204
+    },
+    "kernels": 10832,
+    "kernels_by_pid": {
+      "2227175": 1352,
+      "2227176": 1354,
+      "2227179": 1354,
+      "2227180": 1354,
+      "2227177": 1354,
+      "2227182": 1354,
+      "2227178": 1356,
+      "2227181": 1354
+    },
+    "distinct_prover_pids_active_ns": {
+      "1": 160047606,
+      "2": 104460063,
+      "3": 76878748,
+      "4": 128233735,
+      "5": 133585281,
+      "6": 163879046,
+      "7": 199317936,
+      "8": 129634604
+    },
+    "prover_union_ns": 1096037019,
+    "concurrent_prover_ns": 935989413,
+    "concurrent_fraction_of_union": 0.8539760945793383,
+    "prover_duty": 0.6186289659830565,
+    "all_kernel_duty": 0.6353595492092807,
+    "pid_transitions": 531
+  }
+}

@@ -111,7 +111,7 @@ class Runtime:
         self.prover_devices = [device for device in self.prover_devices for _ in range(args.provers_per_gpu)]
         if args.backend == 'none':
             self.prover_devices = []
-        self.prep_mode = args.prep_mode or ('serial' if args.mode == 'serial' else 'overlap')
+        self.prep_mode = args.prep_mode or ('overlap' if args.mode == 'pipeline' else 'serial')
         start = time.perf_counter()
         try:
             parallel = args.startup == 'parallel'
@@ -187,6 +187,8 @@ class Runtime:
 
     def _batch(self, out, mode, epochs, prover_indices=None):
         args = self.args
+        if mode == 'phased' and epochs > args.queue_depth:
+            raise ValueError('phased mode must hold all prepared epochs within the queue depth')
         prep = self.prep
         indices = list(range(len(self.provers))) if prover_indices is None else list(prover_indices)
         if (len(set(indices)) != len(indices) or any(i < 0 or i >= len(self.provers) for i in indices)
@@ -217,6 +219,7 @@ class Runtime:
             finally:
                 pool.put((wi, w))
         pending = set()
+        prepared = []
         with cf.ThreadPoolExecutor(max_workers=count) as executor:
             for epoch in range(epochs):
                 # A future owns its witness until verification completes; bounded admission
@@ -236,8 +239,14 @@ class Runtime:
                     rows.append(row)
                 elif mode == 'serial':
                     rows.append(prove(row))
+                elif mode == 'phased':
+                    prepared.append(row)
                 else:
                     pending.add(executor.submit(prove, row))
+            # One batch barrier keeps preparation and proving disjoint while
+            # allowing multiple proof workers to run after the barrier.
+            for row in prepared:
+                pending.add(executor.submit(prove, row))
             for f in cf.as_completed(pending):
                 rows.append(f.result())
         elapsed = now()
@@ -297,7 +306,8 @@ def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('inputs', nargs='+', help='epoch snapshots, cycled in the supplied order')
     p.add_argument('--out', required=True, help='new run directory')
-    p.add_argument('--mode', choices=['serial','pipeline'], default='pipeline')
+    p.add_argument('--mode', choices=['serial','phased','pipeline'], default='pipeline',
+                   help='phased prepares the full batch before dispatching concurrent proofs')
     p.add_argument('--prep-mode', choices=['serial','overlap'], help='override for ablation')
     p.add_argument('--backend', choices=['cpu','gpu','none'], default='cpu')
     p.add_argument('--gpus', default='0', help='ordinals within current CUDA_VISIBLE_DEVICES')

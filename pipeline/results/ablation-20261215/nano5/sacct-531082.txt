@@ -1,0 +1,5 @@
+JobID|State|Elapsed|Start|End|NodeList|AllocTRES|ExitCode
+531082|COMPLETED|00:01:23|2026-12-15T19:36:36|2026-12-15T19:37:59|hgpn01|billing=16,cpu=16,gres/gpu=2,mem=60G,node=1|0:0
+531082.batch|COMPLETED|00:01:23|2026-12-15T19:36:36|2026-12-15T19:37:59|hgpn01|cpu=16,gres/gpu=2,mem=60G,node=1|0:0
+531082.extern|COMPLETED|00:01:23|2026-12-15T19:36:36|2026-12-15T19:37:59|hgpn01|billing=16,cpu=16,gres/gpu=2,mem=60G,node=1|0:0
+531082.0|COMPLETED|00:01:22|2026-12-15T19:36:37|2026-12-15T19:37:59|hgpn01|cpu=16,gres/gpu=2,mem=60G,node=1|0:0

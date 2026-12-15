@@ -1,0 +1,240 @@
+{
+  "job": "531054",
+  "host": "hgpn17",
+  "n": 1024,
+  "cpus": [
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    84,
+    85,
+    86,
+    87
+  ],
+  "device": {
+    "ordinal": 0,
+    "uuid": "GPU-f44ea00e-724b-49b9-1f7c-4c33af0ac4b0",
+    "name": "NVIDIA H100 80GB HBM3"
+  },
+  "profile": false,
+  "seed": 20261129,
+  "orders": [
+    [
+      "a",
+      "d",
+      "c4",
+      "c1",
+      "c4-t2",
+      "c8-streams",
+      "c2",
+      "c1-t2",
+      "c2-t2",
+      "c8",
+      "b"
+    ],
+    [
+      "c8-streams",
+      "a",
+      "b",
+      "c1-t2",
+      "c2-t2",
+      "c4-t2",
+      "d",
+      "c2",
+      "c1",
+      "c8",
+      "c4"
+    ],
+    [
+      "c4-t2",
+      "a",
+      "c8-streams",
+      "c2",
+      "c4",
+      "c1-t2",
+      "c2-t2",
+      "b",
+      "c8",
+      "c1",
+      "d"
+    ],
+    [
+      "a",
+      "c4-t2",
+      "d",
+      "c8-streams",
+      "c2",
+      "c8",
+      "c4",
+      "c1",
+      "c2-t2",
+      "c1-t2",
+      "b"
+    ],
+    [
+      "c4-t2",
+      "a",
+      "c8",
+      "c1-t2",
+      "c2",
+      "b",
+      "c4",
+      "c8-streams",
+      "d",
+      "c1",
+      "c2-t2"
+    ],
+    [
+      "c8",
+      "c4-t2",
+      "b",
+      "d",
+      "c8-streams",
+      "c1",
+      "c1-t2",
+      "c4",
+      "c2",
+      "a",
+      "c2-t2"
+    ],
+    [
+      "c4",
+      "c8",
+      "c1",
+      "c2",
+      "a",
+      "c8-streams",
+      "c1-t2",
+      "c2-t2",
+      "b",
+      "d",
+      "c4-t2"
+    ],
+    [
+      "c2",
+      "c1-t2",
+      "c8-streams",
+      "c2-t2",
+      "c1",
+      "c8",
+      "a",
+      "c4-t2",
+      "d",
+      "b",
+      "c4"
+    ]
+  ],
+  "epochs": 48,
+  "warmup_per_pool": 24,
+  "configs": {
+    "a": {
+      "mode": "serial",
+      "prep": "serial",
+      "k": 1,
+      "threads": 16
+    },
+    "b": {
+      "mode": "pipeline",
+      "prep": "overlap",
+      "k": 1,
+      "threads": 16
+    },
+    "c1": {
+      "mode": "phased",
+      "prep": "serial",
+      "k": 1,
+      "threads": 16
+    },
+    "c2": {
+      "mode": "phased",
+      "prep": "serial",
+      "k": 2,
+      "threads": 8
+    },
+    "c4": {
+      "mode": "phased",
+      "prep": "serial",
+      "k": 4,
+      "threads": 4
+    },
+    "c8": {
+      "mode": "phased",
+      "prep": "serial",
+      "k": 8,
+      "threads": 2
+    },
+    "d": {
+      "mode": "pipeline",
+      "prep": "overlap",
+      "k": 8,
+      "threads": 2
+    },
+    "c1-t2": {
+      "mode": "phased",
+      "prep": "serial",
+      "k": 1,
+      "threads": 2
+    },
+    "c2-t2": {
+      "mode": "phased",
+      "prep": "serial",
+      "k": 2,
+      "threads": 2
+    },
+    "c4-t2": {
+      "mode": "phased",
+      "prep": "serial",
+      "k": 4,
+      "threads": 2
+    },
+    "c8-streams": {
+      "mode": "phased",
+      "prep": "overlap",
+      "k": 8,
+      "threads": 2
+    }
+  },
+  "source_and_binary_sha256": {
+    "pipeline/run.py": "c25ee0d266bd03d0d5c5a54ca34251306bdb8a84d72091885baad2c3e938a323",
+    "pipeline/cuda_devices.py": "f4c898bc1c7ae5812b4fef0c505ad219b20bcfc2078cab925a004e6823088018",
+    "pipeline/prover/main.go": "e9d52f1aea39baae3ff475c83648832aecc27cc2e736ffcd56e0ff675691a483",
+    "pipeline/src/prepare.cu": "51a7a4df17781cf0c9e2dc9a5de5e3768178c4dc84d06d14fccca928432c973a",
+    "pipeline/scripts/ablation.py": "7b2231c9f23d1e7ece48cf9ffd4d8b40a2c73f46c9110b8b90efa8ebf91d61c3",
+    "pipeline/scripts/build_ablation.sh": "95760822e94398acc899fab0c52c610b2ca9ae546c1192437b6b88dd705ec1c2",
+    "pipeline/scripts/nano5_ablation.sbatch": "76a5ecf7f35641c9e40df201a69668348fb061fe7cdeff4819134275bdf3d1b6",
+    "pipeline/scripts/patch_icicle_lifetimes.py": "f5dc328b56c1d52df262d8b8082f08086415f9bac79788a524809bde57598a05",
+    "out/gnark-overlay/measure.go": "056550b3d40ab25f614dcdefebf0381641cbbc00ef0ca30695d07e9fa61dcc3d",
+    "out/gnark-overlay/main.go": "27790822ee99e2ceaa40da6ee1f5f93794f5589e4772bd79785d84ce6accb570",
+    "out/gnark-overlay/device.go": "e952fea95cc165975bfd274b1d5ddbfa93f90da3d0f9acf13cc12f629ef0f7a6",
+    "build/pipeline/prepare_worker": "35411ef371d39c23630b939cbd36204b5984042e70b8215dea6fe2a1e7211ca9",
+    "out/ablation_gpu": "13066212992f91046a10a9b50f173c400c5bcbe43a7d47bfcfaad3ba43ac4266",
+    "out/ablation_cpu": "d4502e580e882ab6bb634d54f407dbbffd11f9406462923cbeba7e3af5a004ea",
+    "out/icicle-install/lib/libicicle_device.so": "73f801d725652cf6b9053b5223ea003a7f721c547e7f49f1d3b3780cf62e8a70",
+    "out/icicle-install/lib/libicicle_field_bn254.so": "1d922ec53b5c77e40a5c80d11f6806beceba7126c2b8941ece436776761ab767",
+    "out/icicle-install/lib/libicicle_curve_bn254.so": "fb529c07acdcc55ea17e37a1d6c6411227fb5c6168936729d1d53c28a2585f8c",
+    "out/icicle-install/lib/backend/cuda/libicicle_backend_cuda_device.so": "910a82f59a5202abff4683323eeeb40d4d02443f5df4c9b195a18d4658cadde0",
+    "out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_curve_bn254.so": "cb49cd7c0b09e90ea39b7c4fe8f18cf7acf4c2235eb7d8df571334b66ed7eb75",
+    "out/icicle-install/lib/backend/bn254/cuda/libicicle_backend_cuda_field_bn254.so": "8d9ecd3cdbd9bd4eefeb806e9e6a20027e8b97cf8672c2a7ad2f50c4000e31ad"
+  },
+  "inputs_sha256": {
+    "out/epochs-1024/accounts-0000.json": "5c2479a4668255a7de33ef7a074626755a69536b4aac7b64b771b3dbbd79f3d6",
+    "out/epochs-1024/accounts-0001.json": "40144d54530f8e61c90ad30ce4dc6d7bbcd387890e84dd14ff37ea6f35cec012",
+    "out/epochs-1024/accounts-0002.json": "49b91f25f534dcebf33b44bf5f5986864a12c3b0277c104121dd98aa24440ba7",
+    "out/epochs-1024/accounts-0003.json": "391349d005348224ec1616a89ad5a63e8d13273cdba64e20e06dad6448b22587"
+  },
+  "keys_sha256": {
+    "circuit.bin": "318889bf53a2ef2d9e1f37c720716ad173b12c7c0fb13aa214914736398f7b7a",
+    "pk.bin": "4e5f8093422a833b5d4f8a09cba2bbb6fe94fed4a4aee25c6feb06f5ec6f5f59",
+    "n.txt": "e39eef82f61b21e2e7f762fcc4307358f165757f2e77ec855d6992f7e0191932",
+    "vk.bin": "3812913769298362ff876659a1246d46ebd7e25315847b0e7f1feab680581265"
+  }
+}

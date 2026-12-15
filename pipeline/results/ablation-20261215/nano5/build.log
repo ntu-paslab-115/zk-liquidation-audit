@@ -1,0 +1,8 @@
+-----------------
+loading CUDA 12.4
+-----------------
+
+out/gnark-overlay/overlay.json
+ok  	zkpipeline	0.676s
+ok  	zkpipeline/circuit	0.010s
+Build finished
